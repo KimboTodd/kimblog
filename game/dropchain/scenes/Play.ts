@@ -142,6 +142,12 @@ export class Play extends Phaser.Scene implements TestTarget {
       const uninstall = installTestApi(this)
       this.events.once(Phaser.Scenes.Events.DESTROY, uninstall)
     }
+    // Ready marker for E2E waits (ships in prod; no test API needed).
+    const container = this.scale.parent
+    container.dataset.scene = 'play'
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => {
+      delete container.dataset.scene
+    })
     EventBus.emit(EVENTS.sceneReady, this)
   }
 
