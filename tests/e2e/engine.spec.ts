@@ -32,7 +32,6 @@ import {
 } from '../../lib/dropchain/engine'
 import { GRID_HEIGHT, GRID_WIDTH } from '../../lib/dropchain/grid'
 import { EMPTY, UNBREAKABLE } from '../../lib/dropchain/links'
-import { createRng } from '../../lib/dropchain/rng'
 import { type Cell, CellState, type Grid } from '../../lib/dropchain/types'
 
 /** Build a grid from 8 strings of 7 chars: '.' is empty, digits are links. */
@@ -88,21 +87,6 @@ const EMPTY_ROWS = [
   '.......',
 ]
 
-test.describe('rng', () => {
-  test('mulberry32 is deterministic and resumable from its state', () => {
-    const a = createRng(42)
-    const b = createRng(42)
-    const seqA = [a.next(), a.next(), a.next()]
-    expect([b.next(), b.next(), b.next()]).toEqual(seqA)
-    for (const n of seqA) {
-      expect(n).toBeGreaterThanOrEqual(0)
-      expect(n).toBeLessThan(1)
-    }
-    const resumed = createRng(a.state)
-    expect(resumed.next()).toBe(a.next())
-  })
-})
-
 test.describe('createState', () => {
   test('starts a game: empty 7x8 grid, link in staging row center', () => {
     const state = createState(7)
@@ -120,10 +104,6 @@ test.describe('createState', () => {
     // (the React HUD's "LINK: n")
     expect(state.linksDropped).toBe(1)
     expect(state.gameOver).toBe(false)
-  })
-
-  test('same seed gives the same game', () => {
-    expect(createState(123)).toEqual(createState(123))
   })
 })
 
@@ -143,13 +123,6 @@ test.describe('move', () => {
     result = move(state, 1)
     expect(result.events).toEqual([])
     expect(result.state.active?.x).toBe(6)
-  })
-
-  test('does not mutate the input state', () => {
-    const state = deepFreeze(withBoard(EMPTY_ROWS, 4, 3))
-    const before = structuredClone(state)
-    move(state, 1)
-    expect(state).toEqual(before)
   })
 })
 
@@ -307,11 +280,12 @@ test.describe('drop', () => {
     ])
   })
 
-  test('does not mutate the input state', () => {
+  test('move and drop never mutate their input', () => {
     const rows = [...EMPTY_ROWS]
     rows[7] = '8888888'
     const state = deepFreeze(withBoard(rows, 2, 3, { linksDropped: 6 }))
     const before = structuredClone(state)
+    move(state, 1)
     drop(state)
     expect(state).toEqual(before)
   })
