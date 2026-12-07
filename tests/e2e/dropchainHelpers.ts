@@ -155,7 +155,7 @@ export const startButtonPoint = (page: Page) =>
 /** One of the HUD's buttons, wherever the current layout puts it. */
 export const hudPoint = async (
   page: Page,
-  name: 'help' | 'left' | 'drop' | 'right',
+  name: 'help' | 'mute' | 'left' | 'drop' | 'right',
 ) => {
   const { orientation } = await getLayout(page)
   const { x, y } = HUD[orientation][name]
