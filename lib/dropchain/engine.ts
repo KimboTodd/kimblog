@@ -33,6 +33,20 @@ export type EngineState = {
   linksDropped: number
   gameOver: boolean
   rngState: number
+  /**
+   * Upcoming link values that come before the seeded RNG (preset boards such
+   * as the tutorial). Absent in normal games.
+   */
+  queue?: number[]
+}
+
+/** A preset start: settled cells, fixed upcoming links, links already played. */
+export type Preset = {
+  grid?: Grid
+  /** Link values to play first (the first is the active link). */
+  queue?: number[]
+  /** Links already put in play before the active one (default 0). */
+  linksDropped?: number
 }
 
 export type CellValue = Position & { value: number }
@@ -86,23 +100,33 @@ const copyGrid = (grid: Grid): Grid =>
 
 const emptyCell = (): Cell => [EMPTY, CellState.Clear]
 
-const spawn = (rng: Rng): ActiveLink => ({
+/** The next link: from the queue while it lasts (consuming it), else the RNG. */
+const spawn = (rng: Rng, queue?: number[]): ActiveLink => ({
   x: SPAWN_X,
   y: 0,
-  value: randomLink(rng).content,
+  value: queue?.shift() ?? randomLink(rng).content,
 })
 
-export const createState = (seed: number): EngineState => {
+/**
+ * A new game. `preset` starts from a given board and fixed upcoming links
+ * (used by the tutorial); the rules are the same either way.
+ */
+export const createState = (seed: number, preset: Preset = {}): EngineState => {
   const rng = createRng(seed)
-  const active = spawn(rng)
+  const queue = preset.queue && [...preset.queue]
+  const active = spawn(rng, queue)
+  const grid = preset.grid
+    ? copyGrid(preset.grid)
+    : createGrid().map(row => row.map(emptyCell))
   return {
-    grid: createGrid().map(row => row.map(emptyCell)),
+    grid,
     active,
     score: 0,
     level: 1,
-    linksDropped: 1,
+    linksDropped: (preset.linksDropped ?? 0) + 1,
     gameOver: false,
     rngState: rng.state,
+    ...(queue ? { queue } : {}),
   }
 }
 
@@ -181,6 +205,7 @@ const gravityPass = (grid: Grid): { from: Position; to: Position }[] => {
 
 type Working = {
   grid: Grid
+  queue?: number[]
   score: number
   level: number
   linksDropped: number
@@ -268,6 +293,7 @@ const finish = (
     linksDropped: w.linksDropped,
     gameOver,
     rngState: w.rng.state,
+    ...(w.queue ? { queue: w.queue } : {}),
   },
   events: w.events,
 })
@@ -287,6 +313,7 @@ export const drop = (state: EngineState): EngineResult => {
     linksDropped: state.linksDropped,
     rng: createRng(state.rngState),
     events: [],
+    ...(state.queue ? { queue: [...state.queue] } : {}),
   }
 
   // Fall one row at a time until the next row is the floor or a settled cell.
@@ -305,7 +332,7 @@ export const drop = (state: EngineState): EngineResult => {
   w.events.push({ type: 'landed', x, y, value })
   resolveCascade(w)
 
-  const next = spawn(w.rng)
+  const next = spawn(w.rng, w.queue)
   w.linksDropped += 1
   w.events.push({ type: 'spawned', ...next })
 
