@@ -2,9 +2,8 @@ import * as Phaser from 'phaser'
 import { Boot } from './scenes/Boot'
 import { Play } from './scenes/Play'
 import { Preload } from './scenes/Preload'
+import { GAME_HEIGHT, GAME_WIDTH } from './view/layout'
 
-export const GAME_WIDTH = 720
-export const GAME_HEIGHT = 1280
 export const BACKGROUND = '#0f172a' // slate-900
 
 export function createGame(parent: HTMLElement): Phaser.Game {
