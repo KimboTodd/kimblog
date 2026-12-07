@@ -19,6 +19,13 @@ test.describe('Post page', () => {
     await backLink.dispatchEvent('click')
     await expect(page).toHaveURL('/')
   })
+
+  test('dropchain post links to the local game', async ({ page }) => {
+    await page.goto('/posts/dropchain')
+    await expect(
+      page.getByRole('link', { name: 'Dropchain', exact: true }).first(),
+    ).toHaveAttribute('href', '/dropchain')
+  })
 })
 
 test.describe('404 page', () => {

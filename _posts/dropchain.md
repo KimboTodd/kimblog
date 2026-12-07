@@ -2,7 +2,7 @@
 title: 'Exploring Languages Through Game Dev'
 excerpt: 'I am Building the same game in a few different languages.'
 coverImage: '/assets/blog/dropchainCover.png'
-coverLink: 'https://www.kimbo.dev/dropchain-react/'
+coverLink: '/dropchain'
 date: '2023-08-14T05:35:07.322Z'
 author:
   name: Kim Todd
@@ -37,7 +37,7 @@ Let me introduce you to the game – Dropchain. Think of it as a number matching
 
 After a collision, I need to scan for contiguous chains of non-empty cells, both vertically and horizontally. Comparing the chain's length with the values in each contiguous cell is the key. If a match is found, the cell is removed, making room for more cells that continue falling. There's a twist though – the falling speed increases over time, demanding quick decisions akin to Tetris. And, to set it apart, every seven cells materializes a fresh row at the base, pushing all the rest of the cells upwards, adding a layer of complexity. The game ends when there is no more room for the player to land another cell.
 
-Check out the current iteration here: [Dropchain React](https://www.kimbo.dev/dropchain-react/)
+Check out the current iteration here: [Dropchain](/dropchain)
 
 ## Learning and Adapting
 
@@ -91,5 +91,5 @@ Update: the Blazor version is now a work in progress! Because I'd like to be abl
 
 The inspiration for this game is Blockchain, a game within a game. But Blockchain itself appears to be another game, originally called Drop7, that's no longer available. Here is a video so you can see Blockchain in action: [Blockchain Game Video](https://youtu.be/r11NsHGLExU?t=130/).
 
-Here is my version in React: [Dropchain React](https://www.kimbo.dev/dropchain-react/)
+Here is my version in Phaser: [Dropchain](/dropchain)
 And Blazor: [Dropchain Blazor](https://dropchain.azurewebsites.net/)
