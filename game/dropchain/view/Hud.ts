@@ -25,6 +25,7 @@ export type HudHandlers = {
   act: (action: Action) => boolean
   showInstructions: () => void
   toggleMute: () => void
+  toggleEffects: () => void
 }
 
 /**
@@ -42,13 +43,14 @@ export class Hud {
   private readonly startButton: Button
   private readonly help: Button
   private readonly mute: Button
+  private readonly fx: Button
   private readonly pips: PipRow
   private readonly hint: Phaser.GameObjects.Text
   private readonly pad: { left: Button; drop: Button; right: Button }
 
   constructor(
     scene: Phaser.Scene,
-    { act, showInstructions, toggleMute }: HudHandlers,
+    { act, showInstructions, toggleMute, toggleEffects }: HudHandlers,
   ) {
     const text = (size: number): Phaser.Types.GameObjects.Text.TextStyle => ({
       fontFamily: 'monospace',
@@ -68,6 +70,9 @@ export class Hud {
     this.pips = new PipRow(scene)
     this.mute = addButton(scene, 0, 0, 1, 1, '♪', toggleMute, 36)
     this.mute.bg.setStrokeStyle(2, COLORS.green, 0.6)
+
+    this.fx = addButton(scene, 0, 0, 1, 1, 'FX ON', toggleEffects, 32)
+    this.fx.bg.setStrokeStyle(2, COLORS.green, 0.6)
 
     this.hint = scene.add
       .text(0, 0, '', { ...text(22), lineSpacing: 10 })
@@ -132,6 +137,7 @@ export class Hud {
     this.pips.place(orientation)
     this.help.place(l.help)
     this.mute.place(l.mute)
+    this.fx.place(l.fx)
     this.hint
       .setText(l.hint.text)
       .setPosition(l.hint.x, l.hint.y)
@@ -144,6 +150,13 @@ export class Hud {
   /** Shows the mute icon: a note, struck out while muted. */
   setMuted(muted: boolean): void {
     this.mute.label.setText(muted ? '♪×' : '♪').setAlpha(muted ? 0.5 : 0.8)
+  }
+
+  /** Shows the effects toggle: "FX ON", or "FX OFF" while reduced. */
+  setReducedEffects(reduced: boolean): void {
+    this.fx.label
+      .setText(reduced ? 'FX OFF' : 'FX ON')
+      .setAlpha(reduced ? 0.5 : 0.8)
   }
 
   setStats({ score, level, linksDropped }: Stats): void {

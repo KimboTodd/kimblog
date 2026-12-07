@@ -37,6 +37,9 @@ export type BestsInfo = MergeResult & { run: Bests }
 /** The row-push countdown: pips still filled, and warnings shown so far. */
 export type PipsInfo = { remaining: number; warnings: number }
 
+/** Reduced-effects state. */
+export type EffectsInfo = { reduced: boolean }
+
 /**
  * `window.__DROPCHAIN__`: a read-mostly handle for E2E tests. Installed only
  * when `createGame` gets `testApi: true` (the page passes it for `?e2e=1`).
@@ -76,6 +79,8 @@ export type DropchainTestApi = {
   bests(): BestsInfo | null
   /** Audio settings in effect; `applied` is the sound manager's mute flag. */
   audio(): AudioInfo
+  /** Whether reduced effects is on. */
+  effects(): EffectsInfo
   /** Seed for the next `start` (otherwise random). */
   seed(n: number): void
   /** Same path as keys and buttons; false when ignored or rejected. */
@@ -98,6 +103,7 @@ export type TestTarget = {
   readonly beats: BeatRecord[]
   readonly audioInfo: AudioInfo
   readonly pips: PipsInfo
+  readonly effectsInfo: EffectsInfo
   readonly bestsInfo: BestsInfo | null
   readonly tutorialInfo: TutorialInfo | null
   setNextSeed(n: number): void
@@ -146,6 +152,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
       target.engineState ? structuredClone(target.engineState) : null,
     beats: () => structuredClone(target.beats),
     pips: () => ({ ...target.pips }),
+    effects: () => ({ ...target.effectsInfo }),
     bests: () => structuredClone(target.bestsInfo),
     audio: () => ({ ...target.audioInfo }),
     tutorial: () => structuredClone(target.tutorialInfo),

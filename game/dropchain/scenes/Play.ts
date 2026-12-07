@@ -27,6 +27,7 @@ import {
 } from '../audio'
 import { browserBestsStorage } from '../bestsStore'
 import { EVENTS, EventBus } from '../EventBus'
+import { reducedEffects, setReducedEffects } from '../effects'
 import {
   type Action,
   bindControls,
@@ -38,6 +39,7 @@ import {
   type AudioInfo,
   type BeatRecord,
   type BestsInfo,
+  type EffectsInfo,
   installTestApi,
   type Phase,
   type PipsInfo,
@@ -143,7 +145,9 @@ export class Play extends Phaser.Scene implements TestTarget {
       act: a => this.act(a),
       showInstructions: () => this.showInstructions(),
       toggleMute: () => toggleMute(this),
+      toggleEffects: () => this.toggleEffects(),
     })
+    this.hud.setReducedEffects(reducedEffects())
     applyAudio(this)
     this.hud.setMuted(audioSettings().muted)
     const offAudio = onAudioChange(s => this.hud.setMuted(s.muted))
@@ -205,6 +209,10 @@ export class Play extends Phaser.Scene implements TestTarget {
     return !this.busy
   }
 
+  get effectsInfo(): EffectsInfo {
+    return { reduced: reducedEffects() }
+  }
+
   get audioInfo(): AudioInfo {
     return { ...audioSettings(), applied: this.sound.mute }
   }
@@ -239,6 +247,12 @@ export class Play extends Phaser.Scene implements TestTarget {
   setTimingScale(scale: number): void {
     this.timing = scaleTiming(scale)
     this.board.timing = this.timing
+  }
+
+  private toggleEffects(): void {
+    if (this.locked) return
+    setReducedEffects(!reducedEffects())
+    this.hud.setReducedEffects(reducedEffects())
   }
 
   private showTitle(): void {

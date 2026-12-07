@@ -11,7 +11,6 @@ import {
   CELL,
   cellCenterX,
   cellCenterY,
-  GAME_WIDTH,
   GAP,
   TUTORIAL_PANEL,
 } from '../../game/dropchain/view/layout'
@@ -21,7 +20,13 @@ import {
   type EngineEvent,
   move,
 } from '../../lib/dropchain/engine'
-import { cssScale, helpButtonPoint, swipe, toPage } from './dropchainHelpers'
+import {
+  cssScale,
+  helpButtonPoint,
+  startButtonPoint,
+  swipe,
+  toPage,
+} from './dropchainHelpers'
 
 // --- Helpers -------------------------------------------------------------
 
@@ -263,7 +268,7 @@ test.describe('DropChain tutorial on a phone', () => {
     page,
   }) => {
     await openGame(page)
-    const start = await toPage(page, GAME_WIDTH / 2, cellCenterY(5))
+    const start = await startButtonPoint(page)
     await page.touchscreen.tap(start.x, start.y)
     await page.waitForFunction(() => window.__DROPCHAIN__?.tutorial() !== null)
     const first = await tutorial(page)
@@ -287,7 +292,7 @@ test.describe('DropChain tutorial on a phone', () => {
 
   test('swipes play the steps too', async ({ page }) => {
     await openGame(page)
-    const start = await toPage(page, GAME_WIDTH / 2, cellCenterY(5))
+    const start = await startButtonPoint(page)
     await page.touchscreen.tap(start.x, start.y)
     await page.waitForFunction(() => window.__DROPCHAIN__?.tutorial() !== null)
     const first = await tutorial(page)

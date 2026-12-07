@@ -80,7 +80,7 @@ test.describe('DropChain on a phone', () => {
     expect(scrollWidth).toBeLessThanOrEqual(innerWidth)
     const scale = await cssScale(page)
     const { orientation } = await getLayout(page)
-    for (const name of ['help', 'left', 'drop', 'right'] as const) {
+    for (const name of ['help', 'fx', 'left', 'drop', 'right'] as const) {
       const { width, height } = HUD[orientation][name]
       expect(width * scale, name).toBeGreaterThanOrEqual(44)
       expect(height * scale, name).toBeGreaterThanOrEqual(44)
@@ -179,7 +179,7 @@ test.describe('DropChain on a phone', () => {
     )
     // Landscape touch targets stay ≥ 44 CSS px.
     const scale = await cssScale(page)
-    for (const name of ['help', 'left', 'drop', 'right'] as const) {
+    for (const name of ['help', 'fx', 'left', 'drop', 'right'] as const) {
       const { width, height } = HUD.landscape[name]
       expect(width * scale, name).toBeGreaterThanOrEqual(44)
       expect(height * scale, name).toBeGreaterThanOrEqual(44)

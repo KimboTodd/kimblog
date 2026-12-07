@@ -2,7 +2,7 @@ import { GRID_HEIGHT, GRID_WIDTH } from '../../../lib/dropchain/grid'
 
 /** Logical game size (portrait). Scale.FIT maps it onto the screen. */
 export const GAME_WIDTH = 720
-export const GAME_HEIGHT = 1180
+export const GAME_HEIGHT = 1240
 
 export const COLS = GRID_WIDTH
 export const ROWS = GRID_HEIGHT
@@ -23,6 +23,8 @@ export const PAD = {
   side: 120,
   gap: 16,
 } as const
+/** Width of the portrait FX toggle. */
+const FX_WIDTH = 200
 /** Portrait top bar: score, level and link count, and the small "?" button. */
 const STAT_Y = 56
 
@@ -39,6 +41,8 @@ export type HudLayout = {
   pips: { x: number; y: number; radius: number; spacing: number }
   help: Box
   mute: Box
+  /** Reduced-effects toggle. */
+  fx: Box
   hint: { x: number; y: number; wrap: number; text: string }
   left: Box
   drop: Box
@@ -81,6 +85,13 @@ const portraitHud = (): HudLayout => {
     pips: { x: BOARD_LEFT + 8, y: BOARD_TOP - 18, radius: 7, spacing: 24 },
     help,
     mute,
+    // Under the pad, so it never crowds the top bar or the pips.
+    fx: {
+      x: BOARD_LEFT + BOARD_WIDTH - FX_WIDTH / 2,
+      y: PAD.y + PAD.height / 2 + 10 + size / 2,
+      width: FX_WIDTH,
+      height: size,
+    },
     hint: {
       x: GAME_WIDTH / 2,
       y: BOARD_BOTTOM + 56,
@@ -122,6 +133,8 @@ const landscapeHud = (): HudLayout => {
     pips: { x: left + 10, y: scrollY + 165, radius: 10, spacing: 30 },
     help,
     mute,
+    // In the empty band between the hint and the pad.
+    fx: { x: left + colWidth / 2, y: scrollY + 540, width: 240, height: size },
     hint: {
       x: left + colWidth / 2,
       y: scrollY + 340,
