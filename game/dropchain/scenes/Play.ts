@@ -14,7 +14,12 @@ import {
   type EngineState,
   move,
 } from '../../../lib/dropchain/engine'
-import { dropsUntilPush, isPushWarning } from '../../../lib/dropchain/pips'
+import {
+  isPushWarning,
+  landedDrops,
+  type PipMeter,
+  pipMeter,
+} from '../../../lib/dropchain/pips'
 import { addDrop, bestLines } from '../../../lib/dropchain/runStats'
 import {
   applyAudio,
@@ -129,8 +134,10 @@ export class Play extends Phaser.Scene implements TestTarget {
   fastForwards = 0
   /** Inputs rejected with a nudge (for the test API). */
   rejected = 0
-  /** Last-drop warnings shown so far (for the test API). */
+  /** Full-meter warnings shown so far (for the test API). */
   pushWarnings = 0
+  /** The fill meter as drawn (for the test API). */
+  private shownMeter: PipMeter = pipMeter(0)
   /** Camera shakes started so far (for the test API). */
   shakes = 0
   /** The latest beat's ladder step and rate (for the test API). */
@@ -273,11 +280,18 @@ export class Play extends Phaser.Scene implements TestTarget {
   }
 
   get pips(): PipsInfo {
-    const linksDropped = this.state?.linksDropped ?? 0
-    return {
-      remaining: dropsUntilPush(linksDropped),
-      warnings: this.pushWarnings,
-    }
+    const { filled, total } = this.shownMeter
+    return { filled, total, warnings: this.pushWarnings }
+  }
+
+  private showMeter(meter: PipMeter): void {
+    this.shownMeter = meter
+    this.hud.setPips(meter)
+  }
+
+  /** The meter at rest: a push, if one was due, has already happened. */
+  private settleMeter(linksDropped: number): void {
+    this.showMeter(pipMeter(landedDrops(linksDropped), true))
   }
 
   setNextSeed(seed: number): void {
@@ -325,6 +339,7 @@ export class Play extends Phaser.Scene implements TestTarget {
   private showTitle(): void {
     this.board.render(emptyModel())
     this.hud.setStats({ score: 0, level: 1, linksDropped: 0 })
+    this.settleMeter(0)
     this.hud.showOverlay('DROPCHAIN', 'PRESS S OR TAP START', 'START')
     this.phase = 'title'
   }
@@ -371,6 +386,7 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.model = modelFromState(this.state)
     this.board.render(this.model)
     this.hud.setStats(this.state)
+    this.settleMeter(this.state.linksDropped)
     this.hud.hideOverlay()
     this.phase = 'playing'
     this.run = emptyBests()
@@ -533,6 +549,8 @@ export class Play extends Phaser.Scene implements TestTarget {
         case 'dropStep':
           break
         case 'landed': {
+          // The staged link is already counted in linksDropped.
+          const landed = landedDrops(prev.linksDropped) + 1
           const rows = e.y - prev.active.y
           playSound(this, 'step')
           this.board.drop(e.x, e.y, rows)
@@ -542,6 +560,7 @@ export class Play extends Phaser.Scene implements TestTarget {
             playSound(this, 'land')
             this.board.land(e.x, e.y)
             this.track(e)
+            this.showMeter(pipMeter(landed))
           })
           cursor += t.land
           break
@@ -581,9 +600,15 @@ export class Play extends Phaser.Scene implements TestTarget {
           })
           break
         case 'rowPushed':
+          // Full strip: warn, hold a beat so the tick reads, then push.
+          this.at(cursor, () =>
+            this.warnPush(pipMeter(landedDrops(state.linksDropped))),
+          )
+          cursor += t.pushWarn
           this.at(cursor, () => {
             this.board.comboEnd()
             this.track(e)
+            this.settleMeter(state.linksDropped)
             this.board.pushRow()
             this.shake('rowPush')
           })
@@ -610,7 +635,6 @@ export class Play extends Phaser.Scene implements TestTarget {
     }
     this.at(cursor, () => {
       this.board.comboEnd()
-      this.warnIfLastDrop(state)
       // Moves during the replay advanced this.state past the drop's state.
       this.finishReplay(this.state ?? state)
     })
@@ -687,10 +711,9 @@ export class Play extends Phaser.Scene implements TestTarget {
     return { end: fallAt + fallDuration(t, longest), combo }
   }
 
-  /** One pip left: a short quiet tick and a pulse on the countdown. */
-  private warnIfLastDrop(state: EngineState): void {
-    if (state.gameOver || this.tutorialStep !== null) return
-    if (!isPushWarning(dropsUntilPush(state.linksDropped))) return
+  /** Meter full: a short quiet tick and a pulse; the push follows. */
+  private warnPush(meter: PipMeter): void {
+    if (this.tutorialStep !== null || !isPushWarning(meter)) return
     this.pushWarnings += 1
     playSound(this, 'step', { gain: 0.6, rate: 1.8 })
     this.hud.warnPush()
@@ -707,6 +730,7 @@ export class Play extends Phaser.Scene implements TestTarget {
     }
     this.model = target
     this.hud.setStats(state)
+    this.settleMeter(state.linksDropped)
     this.timers = []
     this.busy = false
     this.setSpeed(1)
@@ -753,6 +777,7 @@ export class Play extends Phaser.Scene implements TestTarget {
       this.model = modelFromState(this.state)
       this.board.render(this.model)
       this.hud.setStats(this.state)
+      this.settleMeter(this.state.linksDropped)
     }
     this.tutorialView.show(step, index, TUTORIAL.length, this.inputMode)
   }

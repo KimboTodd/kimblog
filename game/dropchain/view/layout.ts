@@ -37,8 +37,8 @@ export type Box = { x: number; y: number; width: number; height: number }
 export type HudLayout = {
   score: { x: number; y: number; originX: number }
   stats: { x: number; y: number; originX: number }
-  /** Row-push countdown: x is the first pip's center. */
-  pips: { x: number; y: number; radius: number; spacing: number }
+  /** Row-push fill meter: left edge, vertical center, width and bar height. */
+  meter: { x: number; y: number; width: number; height: number; gap: number }
   help: Box
   mute: Box
   /** Reduced-effects toggle. */
@@ -63,6 +63,20 @@ export const WORLD = {
   },
 } as const
 
+/**
+ * Row-push meter: a bar the board's width, just under the bottom row (row 7
+ * ends at BOARD_BOTTOM). Same in both orientations, since the board never
+ * moves. It spans BOARD_BOTTOM+10..+22, inside the landscape crop (+30) and
+ * above the portrait hint (about +31).
+ */
+const METER = {
+  x: BOARD_LEFT,
+  y: BOARD_BOTTOM + 16,
+  width: BOARD_WIDTH,
+  height: 12,
+  gap: GAP,
+} as const
+
 const TOUCH_HINT = 'TAP OR SWIPE ◀ ▶ TO AIM, ▼ TO DROP'
 const KEYS_HINT = 'KEYS: ← → MOVE   ↓ DROP   S START   M MUTE'
 
@@ -81,8 +95,7 @@ const portraitHud = (): HudLayout => {
   return {
     score: { x: BOARD_LEFT, y: STAT_Y, originX: 0 },
     stats: { x: mute.x - size / 2 - 14, y: STAT_Y, originX: 1 },
-    // Under the score, in the gap between the top bar and the board.
-    pips: { x: BOARD_LEFT + 8, y: BOARD_TOP - 18, radius: 7, spacing: 24 },
+    meter: METER,
     help,
     mute,
     // Under the pad, so it never crowds the top bar or the pips.
@@ -129,8 +142,7 @@ const landscapeHud = (): HudLayout => {
   return {
     score: { x: left, y: scrollY + 60, originX: 0 },
     stats: { x: left, y: scrollY + 110, originX: 0 },
-    // Under the stats line, left of the help and mute buttons.
-    pips: { x: left + 10, y: scrollY + 165, radius: 10, spacing: 30 },
+    meter: METER,
     help,
     mute,
     // In the empty band between the hint and the pad.

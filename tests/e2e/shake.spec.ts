@@ -59,7 +59,8 @@ test.describe('shake in the game', () => {
     // Six quiet drops in distinct columns end with the first row push.
     await playDrops(page, [0, 1, 2, 3, 4, 5])
     expect(await page.evaluate(() => window.__DROPCHAIN__?.pips())).toEqual({
-      remaining: 7,
+      filled: 0,
+      total: 7,
       warnings: 1,
     })
     expect(await shakes(page)).toBe(1)

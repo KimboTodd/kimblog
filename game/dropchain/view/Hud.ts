@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser'
-import { dropsUntilPush } from '../../../lib/dropchain/pips'
+import type { PipMeter as Meter } from '../../../lib/dropchain/pips'
 import type { Action } from '../input/controls'
 import { addButton, type Button } from './Button'
 import {
@@ -13,7 +13,7 @@ import {
   type Orientation,
   START_BUTTON,
 } from './layout'
-import { PipRow } from './PipRow'
+import { PipMeter } from './PipMeter'
 
 /** Overlay offsets from the board top (the button's top edge is at 440). */
 const DETAIL_TOP = 270
@@ -44,7 +44,7 @@ export class Hud {
   private readonly help: Button
   private readonly mute: Button
   private readonly fx: Button
-  private readonly pips: PipRow
+  private readonly pips: PipMeter
   private readonly hint: Phaser.GameObjects.Text
   private readonly pad: { left: Button; drop: Button; right: Button }
 
@@ -67,7 +67,7 @@ export class Hud {
     this.help.bg.setStrokeStyle(2, COLORS.green, 0.6)
     this.help.label.setAlpha(0.8)
 
-    this.pips = new PipRow(scene)
+    this.pips = new PipMeter(scene)
     this.mute = addButton(scene, 0, 0, 1, 1, '♪', toggleMute, 36)
     this.mute.bg.setStrokeStyle(2, COLORS.green, 0.6)
 
@@ -162,10 +162,14 @@ export class Hud {
   setStats({ score, level, linksDropped }: Stats): void {
     this.score.setText(`SCORE ${score}`)
     this.stats.setText(`LVL ${level}  LINK ${linksDropped}`)
-    this.pips.set(dropsUntilPush(linksDropped))
   }
 
-  /** Pulses the countdown pips (the last drop before a row push). */
+  /** Draws the row-push fill meter. */
+  setPips(meter: Meter): void {
+    this.pips.set(meter)
+  }
+
+  /** Pulses the full meter (the push is due). */
   warnPush(): void {
     this.pips.pulse()
   }

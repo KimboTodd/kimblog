@@ -34,8 +34,8 @@ export type BeatRecord = {
 /** The finished run's records and the bests after merging it. */
 export type BestsInfo = MergeResult & { run: Bests }
 
-/** The row-push countdown: pips still filled, and warnings shown so far. */
-export type PipsInfo = { remaining: number; warnings: number }
+/** The row-push fill meter as drawn, and warnings shown so far. */
+export type PipsInfo = { filled: number; total: number; warnings: number }
 
 /** Reduced-effects state, and the camera shakes and flashes started. */
 export type EffectsInfo = { reduced: boolean; shakes: number; flashes: number }

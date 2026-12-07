@@ -41,6 +41,8 @@ export const TIMING = {
   stepPeriodMin: 320,
   /** Row push: the board slides up one row. */
   rowPush: 220,
+  /** Full meter: wait after the warning tick so it reads before the push. */
+  pushWarn: 400,
   /** Tutorial: pause after a step's drop before the next board. */
   tutorialPause: 700,
 } as const
