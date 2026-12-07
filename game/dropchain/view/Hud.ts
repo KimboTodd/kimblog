@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser'
+import { dropsUntilPush } from '../../../lib/dropchain/pips'
 import type { Action } from '../input/controls'
 import { addButton, type Button } from './Button'
 import {
@@ -12,6 +13,7 @@ import {
   type Orientation,
   START_BUTTON,
 } from './layout'
+import { PipRow } from './PipRow'
 
 export type Stats = { score: number; level: number; linksDropped: number }
 
@@ -35,6 +37,7 @@ export class Hud {
   private readonly startButton: Button
   private readonly help: Button
   private readonly mute: Button
+  private readonly pips: PipRow
   private readonly hint: Phaser.GameObjects.Text
   private readonly pad: { left: Button; drop: Button; right: Button }
 
@@ -57,6 +60,7 @@ export class Hud {
     this.help.bg.setStrokeStyle(2, COLORS.green, 0.6)
     this.help.label.setAlpha(0.8)
 
+    this.pips = new PipRow(scene)
     this.mute = addButton(scene, 0, 0, 1, 1, '♪', toggleMute, 36)
     this.mute.bg.setStrokeStyle(2, COLORS.green, 0.6)
 
@@ -111,6 +115,7 @@ export class Hud {
     const l = HUD[orientation]
     this.score.setPosition(l.score.x, l.score.y).setOrigin(l.score.originX, 0.5)
     this.stats.setPosition(l.stats.x, l.stats.y).setOrigin(l.stats.originX, 0.5)
+    this.pips.place(orientation)
     this.help.place(l.help)
     this.mute.place(l.mute)
     this.hint
@@ -130,6 +135,12 @@ export class Hud {
   setStats({ score, level, linksDropped }: Stats): void {
     this.score.setText(`SCORE ${score}`)
     this.stats.setText(`LVL ${level}  LINK ${linksDropped}`)
+    this.pips.set(dropsUntilPush(linksDropped))
+  }
+
+  /** Pulses the countdown pips (the last drop before a row push). */
+  warnPush(): void {
+    this.pips.pulse()
   }
 
   showOverlay(title: string, subtitle: string, button: string): void {

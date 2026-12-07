@@ -30,6 +30,9 @@ export type BeatRecord = {
   at: number
 }
 
+/** The row-push countdown: pips still filled, and warnings shown so far. */
+export type PipsInfo = { remaining: number; warnings: number }
+
 /**
  * `window.__DROPCHAIN__`: a read-mostly handle for E2E tests. Installed only
  * when `createGame` gets `testApi: true` (the page passes it for `?e2e=1`).
@@ -63,6 +66,8 @@ export type DropchainTestApi = {
   tutorial(): TutorialInfo | null
   /** Beats shown so far for the latest drop, in order. */
   beats(): BeatRecord[]
+  /** Drops left until the next row push, and last-drop warnings shown. */
+  pips(): PipsInfo
   /** Audio settings in effect; `applied` is the sound manager's mute flag. */
   audio(): AudioInfo
   /** Seed for the next `start` (otherwise random). */
@@ -86,6 +91,7 @@ export type TestTarget = {
   readonly engineState: EngineState | null
   readonly beats: BeatRecord[]
   readonly audioInfo: AudioInfo
+  readonly pips: PipsInfo
   readonly tutorialInfo: TutorialInfo | null
   setNextSeed(n: number): void
   setTimingScale(scale: number): void
@@ -132,6 +138,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     state: () =>
       target.engineState ? structuredClone(target.engineState) : null,
     beats: () => structuredClone(target.beats),
+    pips: () => ({ ...target.pips }),
     audio: () => ({ ...target.audioInfo }),
     tutorial: () => structuredClone(target.tutorialInfo),
     seed: n => target.setNextSeed(n),

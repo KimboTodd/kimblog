@@ -35,6 +35,8 @@ export type Box = { x: number; y: number; width: number; height: number }
 export type HudLayout = {
   score: { x: number; y: number; originX: number }
   stats: { x: number; y: number; originX: number }
+  /** Row-push countdown: x is the first pip's center. */
+  pips: { x: number; y: number; radius: number; spacing: number }
   help: Box
   mute: Box
   hint: { x: number; y: number; wrap: number; text: string }
@@ -75,6 +77,8 @@ const portraitHud = (): HudLayout => {
   return {
     score: { x: BOARD_LEFT, y: STAT_Y, originX: 0 },
     stats: { x: mute.x - size / 2 - 14, y: STAT_Y, originX: 1 },
+    // Under the score, in the gap between the top bar and the board.
+    pips: { x: BOARD_LEFT + 8, y: BOARD_TOP - 18, radius: 7, spacing: 24 },
     help,
     mute,
     hint: {
@@ -114,6 +118,8 @@ const landscapeHud = (): HudLayout => {
   return {
     score: { x: left, y: scrollY + 60, originX: 0 },
     stats: { x: left, y: scrollY + 110, originX: 0 },
+    // Under the stats line, left of the help and mute buttons.
+    pips: { x: left + 10, y: scrollY + 165, radius: 10, spacing: 30 },
     help,
     mute,
     hint: {

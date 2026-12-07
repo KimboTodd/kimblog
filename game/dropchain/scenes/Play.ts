@@ -7,6 +7,7 @@ import {
   type EngineState,
   move,
 } from '../../../lib/dropchain/engine'
+import { dropsUntilPush, isPushWarning } from '../../../lib/dropchain/pips'
 import {
   applyAudio,
   audioSettings,
@@ -29,6 +30,7 @@ import {
   type BeatRecord,
   installTestApi,
   type Phase,
+  type PipsInfo,
   type TestTarget,
   type TutorialInfo,
 } from '../testApi'
@@ -98,6 +100,8 @@ export class Play extends Phaser.Scene implements TestTarget {
   fastForwards = 0
   /** Inputs rejected with a nudge (for the test API). */
   rejected = 0
+  /** Last-drop warnings shown so far (for the test API). */
+  pushWarnings = 0
   /** Beats shown for the latest drop, in order (for the test API). */
   beats: BeatRecord[] = []
   /** True while the React instructions modal covers the game. */
@@ -203,6 +207,14 @@ export class Play extends Phaser.Scene implements TestTarget {
       index: this.tutorialStep,
       total: TUTORIAL.length,
       prompt: step.prompt[this.inputMode],
+    }
+  }
+
+  get pips(): PipsInfo {
+    const linksDropped = this.state?.linksDropped ?? 0
+    return {
+      remaining: dropsUntilPush(linksDropped),
+      warnings: this.pushWarnings,
     }
   }
 
@@ -474,6 +486,7 @@ export class Play extends Phaser.Scene implements TestTarget {
     }
     this.at(cursor, () => {
       this.board.comboEnd()
+      this.warnIfLastDrop(state)
       // Moves during the replay advanced this.state past the drop's state.
       this.finishReplay(this.state ?? state)
     })
@@ -542,6 +555,15 @@ export class Play extends Phaser.Scene implements TestTarget {
       this.board.fall(falls)
     })
     return { end: fallAt + fallDuration(t, longest), combo }
+  }
+
+  /** One pip left: a short quiet tick and a pulse on the countdown. */
+  private warnIfLastDrop(state: EngineState): void {
+    if (state.gameOver || this.tutorialStep !== null) return
+    if (!isPushWarning(dropsUntilPush(state.linksDropped))) return
+    this.pushWarnings += 1
+    playSound(this, 'step', { gain: 0.6, rate: 1.8 })
+    this.hud.warnPush()
   }
 
   private finishReplay(state: EngineState): void {

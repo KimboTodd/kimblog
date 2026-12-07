@@ -76,11 +76,20 @@ export const onAudioChange = (
 /**
  * Plays a sound if it loaded, at the SFX volume. A missing or undecodable
  * file stays silent. Repeated sounds get a small random detune so they don't
- * sound machine-gunned (WebAudio only; HTML5 audio ignores it).
+ * sound machine-gunned (WebAudio only; HTML5 audio ignores it). `gain` scales
+ * the SFX volume and `rate` the pitch/speed.
  */
-export const playSound = (scene: Phaser.Scene, key: SoundKey): void => {
+export const playSound = (
+  scene: Phaser.Scene,
+  key: SoundKey,
+  { gain = 1, rate = 1 }: { gain?: number; rate?: number } = {},
+): void => {
   if (!scene.cache.audio.exists(key)) return
-  scene.sound.play(key, { volume: audioSettings().sfx, detune: sfxDetune() })
+  scene.sound.play(key, {
+    volume: audioSettings().sfx * gain,
+    rate,
+    detune: sfxDetune(),
+  })
 }
 
 /**
