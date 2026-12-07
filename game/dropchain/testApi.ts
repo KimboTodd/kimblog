@@ -40,6 +40,8 @@ export type DropchainTestApi = {
   /** No engine events are still being shown (safe to read and act). */
   readonly idle: boolean
   readonly phase: Phase
+  /** The game is frozen behind the "Tap to resume" cover. */
+  readonly paused: boolean
   /** Replays whose final board differed from the engine state (expect 0). */
   readonly mismatches: number
   /**
@@ -74,6 +76,7 @@ export type DropchainTestApi = {
 /** What the Play scene exposes to the test API. */
 export type TestTarget = {
   readonly phase: Phase
+  readonly paused: boolean
   readonly idle: boolean
   readonly mismatches: number
   readonly actions: number
@@ -104,6 +107,9 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     },
     get phase() {
       return target.phase
+    },
+    get paused() {
+      return target.paused
     },
     get mismatches() {
       return target.mismatches

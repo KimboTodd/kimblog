@@ -23,6 +23,7 @@ import {
   setKeyboardCapture,
 } from '../input/controls'
 import { REGISTRY } from '../options'
+import { bindAutoPause, nextPaused } from '../pause'
 import {
   type AudioInfo,
   type BeatRecord,
@@ -50,6 +51,7 @@ import {
 import { BoardView } from '../view/BoardView'
 import { Hud, type Stats } from '../view/Hud'
 import type { Orientation } from '../view/layout'
+import { PauseView } from '../view/PauseView'
 import {
   applyViewEvent,
   type BoardModel,
@@ -102,6 +104,9 @@ export class Play extends Phaser.Scene implements TestTarget {
   private locked = false
   private nextSeed: number | null = null
   private tutorialView!: TutorialView
+  private pauseView!: PauseView
+  /** True while the page is hidden or blurred until the player resumes. */
+  paused = false
   /** Index of the tutorial step on screen; null outside the tutorial. */
   private tutorialStep: number | null = null
   /** Run the tutorial on the first Start until it's done (GameOptions). */
@@ -125,6 +130,8 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.hud.setMuted(audioSettings().muted)
     const offAudio = onAudioChange(s => this.hud.setMuted(s.muted))
     this.tutorialView = new TutorialView(this, () => this.skipTutorial())
+    this.pauseView = new PauseView(this, () => this.resume())
+    bindAutoPause(this, () => this.pause())
     this.orientationNow = bindOrientation(this, o => this.hud.place(o))
     this.autoTutorial = this.registry.get(REGISTRY.tutorial) ?? true
     this.inputMode = guessInputMode()
@@ -215,6 +222,34 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.phase = 'title'
   }
 
+  /**
+   * Freezes the replay (timers and tweens keep their progress) and covers
+   * the board. Engine state is untouched.
+   */
+  private pause(): void {
+    const paused = nextPaused(this.paused, 'interrupt', {
+      phase: this.phase,
+      locked: this.locked,
+    })
+    if (paused === this.paused) return
+    this.paused = paused
+    this.time.paused = true
+    this.tweens.pauseAll()
+    this.pauseView.show()
+  }
+
+  /** Continues exactly where the replay stopped: nothing skipped or repeated. */
+  private resume(): void {
+    if (!this.paused) return
+    this.paused = nextPaused(this.paused, 'resume', {
+      phase: this.phase,
+      locked: this.locked,
+    })
+    this.time.paused = false
+    this.tweens.resumeAll()
+    this.pauseView.hide()
+  }
+
   private showInstructions(): void {
     this.locked = true
     setKeyboardCapture(this, false)
@@ -240,6 +275,11 @@ export class Play extends Phaser.Scene implements TestTarget {
    */
   act(action: Action): boolean {
     if (this.locked) return false
+    // The first press only resumes; it must not also move or drop.
+    if (this.paused) {
+      this.resume()
+      return false
+    }
     if (action === 'start') {
       // During the tutorial only SKIP leaves it.
       if (this.busy || this.tutorialStep !== null) return false
@@ -260,6 +300,10 @@ export class Play extends Phaser.Scene implements TestTarget {
 
   /** Tap on a column: move the link there, or drop it if it's already there. */
   aim(column: number): boolean {
+    if (this.paused) {
+      this.resume()
+      return false
+    }
     if (this.locked || this.phase !== 'playing') return false
     const { state } = this
     if (!state?.active) return false
