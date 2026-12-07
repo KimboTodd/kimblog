@@ -1,6 +1,12 @@
 import { expect, type Page, test } from '@playwright/test'
-import { CELL, GAP, HUD } from '../../game/dropchain/view/layout'
 import {
+  CELL,
+  GAP,
+  HUD,
+  SETTINGS_PANEL,
+} from '../../game/dropchain/view/layout'
+import {
+  clickSettingsRow,
   columnPoint,
   counter,
   cssScale,
@@ -8,15 +14,27 @@ import {
   getMismatches,
   getPhase,
   getState,
-  helpButtonPoint,
   hudPoint,
   openGame,
+  openSettings,
   settle,
   setUpCascade,
   startButtonPoint,
   swipe,
   waitForOrientation,
 } from './dropchainHelpers'
+
+/** The tappable boxes of a layout plus the settings panel's rows. */
+const touchTargets = (hud: (typeof HUD)['portrait']) =>
+  Object.entries({
+    settings: hud.settings,
+    left: hud.left,
+    drop: hud.drop,
+    right: hud.right,
+    ...Object.fromEntries(
+      Object.entries(SETTINGS_PANEL.rows).map(([k, v]) => [`row ${k}`, v]),
+    ),
+  })
 
 // Runs only in the `mobile` project (Pixel 7, touch); see playwright.config.ts.
 test.describe('DropChain on a phone', () => {
@@ -59,10 +77,10 @@ test.describe('DropChain on a phone', () => {
     expect(state?.grid[7][4][0]).toBeGreaterThan(0)
   })
 
-  test('tapping ? opens how to play', async ({ page }) => {
+  test('settings > HOW TO PLAY opens the instructions', async ({ page }) => {
     await openGame(page)
-    const help = await helpButtonPoint(page)
-    await page.touchscreen.tap(help.x, help.y)
+    await openSettings(page, 'touch')
+    await clickSettingsRow(page, 'help', 'touch')
     // The dialog wrapper has no box of its own; its heading does.
     await expect(
       page.getByRole('dialog').getByRole('heading', { name: 'HOW TO PLAY' }),
@@ -80,8 +98,7 @@ test.describe('DropChain on a phone', () => {
     expect(scrollWidth).toBeLessThanOrEqual(innerWidth)
     const scale = await cssScale(page)
     const { orientation } = await getLayout(page)
-    for (const name of ['help', 'fx', 'left', 'drop', 'right'] as const) {
-      const { width, height } = HUD[orientation][name]
+    for (const [name, { width, height }] of touchTargets(HUD[orientation])) {
       expect(width * scale, name).toBeGreaterThanOrEqual(44)
       expect(height * scale, name).toBeGreaterThanOrEqual(44)
     }
@@ -179,8 +196,7 @@ test.describe('DropChain on a phone', () => {
     )
     // Landscape touch targets stay ≥ 44 CSS px.
     const scale = await cssScale(page)
-    for (const name of ['help', 'fx', 'left', 'drop', 'right'] as const) {
-      const { width, height } = HUD.landscape[name]
+    for (const [name, { width, height }] of touchTargets(HUD.landscape)) {
       expect(width * scale, name).toBeGreaterThanOrEqual(44)
       expect(height * scale, name).toBeGreaterThanOrEqual(44)
     }

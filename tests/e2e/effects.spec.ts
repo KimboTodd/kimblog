@@ -11,7 +11,7 @@ import {
 } from '../../game/dropchain/effects'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
-import { hudPoint, openGame } from './dropchainHelpers'
+import { clickSettingsRow, openGame, openSettings } from './dropchainHelpers'
 
 test.describe('reduced effects settings (pure)', () => {
   test('a stored choice wins over the system preference', () => {
@@ -40,8 +40,8 @@ const stored = (page: Page) =>
   page.evaluate(k => window.localStorage.getItem(k), EFFECTS_KEY)
 
 const clickToggle = async (page: Page) => {
-  const { x, y } = await hudPoint(page, 'fx')
-  await page.mouse.click(x, y)
+  await openSettings(page)
+  await clickSettingsRow(page, 'fx')
 }
 
 test.describe('reduced effects toggle', () => {
@@ -62,7 +62,7 @@ test.describe('reduced effects toggle', () => {
     expect(await stored(page)).toBeNull()
   })
 
-  test('the HUD toggle flips it, saves it and survives a reload', async ({
+  test('the settings FX row flips it, saves it and survives a reload', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })

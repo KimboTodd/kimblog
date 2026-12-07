@@ -2,7 +2,7 @@ import { GRID_HEIGHT, GRID_WIDTH } from '../../../lib/dropchain/grid'
 
 /** Logical game size (portrait). Scale.FIT maps it onto the screen. */
 export const GAME_WIDTH = 720
-export const GAME_HEIGHT = 1240
+export const GAME_HEIGHT = 1180
 
 export const COLS = GRID_WIDTH
 export const ROWS = GRID_HEIGHT
@@ -23,8 +23,6 @@ export const PAD = {
   side: 120,
   gap: 16,
 } as const
-/** Width of the portrait FX toggle. */
-const FX_WIDTH = 200
 /** Portrait top bar: score, level and link count, and the small "?" button. */
 const STAT_Y = 56
 
@@ -39,10 +37,8 @@ export type HudLayout = {
   stats: { x: number; y: number; originX: number }
   /** Row-push fill meter: left edge, vertical center, width and bar height. */
   meter: { x: number; y: number; width: number; height: number; gap: number }
-  help: Box
-  mute: Box
-  /** Reduced-effects toggle. */
-  fx: Box
+  /** The gear (top bar, far right) that opens the settings panel. */
+  settings: Box
   hint: { x: number; y: number; wrap: number; text: string }
   left: Box
   drop: Box
@@ -83,28 +79,19 @@ const KEYS_HINT = 'KEYS: ← → MOVE   ↓ DROP   S START   M MUTE'
 const portraitHud = (): HudLayout => {
   // 88 logical px stays ≥ 44 CSS px down to a 360 px wide screen.
   const size = 88
-  const help = {
+  const settings = {
     x: BOARD_LEFT + BOARD_WIDTH - 44,
     y: STAT_Y,
     width: size,
     height: size,
   }
-  const mute = { ...help, x: help.x - size - 8 }
   const { side, gap, height } = PAD
   const dropWidth = BOARD_WIDTH - 2 * (side + gap)
   return {
     score: { x: BOARD_LEFT, y: STAT_Y, originX: 0 },
-    stats: { x: mute.x - size / 2 - 14, y: STAT_Y, originX: 1 },
+    stats: { x: settings.x - size / 2 - 14, y: STAT_Y, originX: 1 },
     meter: METER,
-    help,
-    mute,
-    // Under the pad, so it never crowds the top bar or the pips.
-    fx: {
-      x: BOARD_LEFT + BOARD_WIDTH - FX_WIDTH / 2,
-      y: PAD.y + PAD.height / 2 + 10 + size / 2,
-      width: FX_WIDTH,
-      height: size,
-    },
+    settings,
     hint: {
       x: GAME_WIDTH / 2,
       y: BOARD_BOTTOM + 56,
@@ -129,13 +116,12 @@ const landscapeHud = (): HudLayout => {
   const colWidth = right - left
   // 110 logical px stays ≥ 44 CSS px down to a 360 px tall screen.
   const size = 110
-  const help = {
+  const settings = {
     x: right - size / 2,
     y: scrollY + 20 + size / 2,
     width: size,
     height: size,
   }
-  const mute = { ...help, y: help.y + size + 10 }
   const { side, height } = PAD
   const gap = 12
   const padY = BOARD_BOTTOM - height / 2
@@ -143,10 +129,7 @@ const landscapeHud = (): HudLayout => {
     score: { x: left, y: scrollY + 60, originX: 0 },
     stats: { x: left, y: scrollY + 110, originX: 0 },
     meter: METER,
-    help,
-    mute,
-    // In the empty band between the hint and the pad.
-    fx: { x: left + colWidth / 2, y: scrollY + 540, width: 240, height: size },
+    settings,
     hint: {
       x: left + colWidth / 2,
       y: scrollY + 340,
@@ -168,6 +151,47 @@ export const HUD: Record<Orientation, HudLayout> = {
   portrait: portraitHud(),
   landscape: landscapeHud(),
 }
+
+/**
+ * Settings panel over the middle of the board (the board never moves, so one
+ * layout serves both orientations). Rows are 110 logical px tall: ≥ 44 CSS px
+ * down to a 412 px tall landscape screen.
+ */
+export const SETTINGS_PANEL = (() => {
+  const width = 560
+  const rowHeight = 110
+  const rowGap = 16
+  const pad = 24
+  const titleHeight = 70
+  const height = pad + titleHeight + 3 * rowHeight + 2 * rowGap + pad
+  const x = GAME_WIDTH / 2
+  const y = (BOARD_TOP + BOARD_BOTTOM) / 2
+  const top = y - height / 2
+  const rowWidth = width - 2 * pad
+  const firstRowY = top + pad + titleHeight + rowHeight / 2
+  return {
+    x,
+    y,
+    width,
+    height,
+    title: { x, y: top + pad + titleHeight / 2 },
+    rows: {
+      fx: { x, y: firstRowY, width: rowWidth, height: rowHeight },
+      sound: {
+        x,
+        y: firstRowY + rowHeight + rowGap,
+        width: rowWidth,
+        height: rowHeight,
+      },
+      help: {
+        x,
+        y: firstRowY + 2 * (rowHeight + rowGap),
+        width: rowWidth,
+        height: rowHeight,
+      },
+    },
+  } as const
+})()
 
 /** Landscape when the screen is wider than tall. */
 export const orientationOf = (width: number, height: number): Orientation =>

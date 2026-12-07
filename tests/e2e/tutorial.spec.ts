@@ -21,8 +21,9 @@ import {
   move,
 } from '../../lib/dropchain/engine'
 import {
+  clickSettingsRow,
   cssScale,
-  helpButtonPoint,
+  openSettings,
   startButtonPoint,
   swipe,
   toPage,
@@ -219,8 +220,8 @@ test.describe('DropChain tutorial', () => {
     await page.keyboard.press('s')
     await page.waitForFunction(() => window.__DROPCHAIN__?.phase === 'playing')
 
-    const help = await helpButtonPoint(page)
-    await page.mouse.click(help.x, help.y)
+    await openSettings(page)
+    await clickSettingsRow(page, 'help')
     const heading = page.getByRole('heading', { name: 'HOW TO PLAY' })
     await expect(heading).toBeVisible()
     await page.getByRole('button', { name: 'REPLAY TUTORIAL' }).click()

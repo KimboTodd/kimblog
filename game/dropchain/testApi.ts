@@ -55,6 +55,7 @@ export type DropchainTestApi = {
   readonly phase: Phase
   /** The game is frozen behind the "Tap to resume" cover. */
   readonly paused: boolean
+  readonly settingsOpen: boolean
   /** Replays whose final board differed from the engine state (expect 0). */
   readonly mismatches: number
   /**
@@ -98,6 +99,7 @@ export type DropchainTestApi = {
 export type TestTarget = {
   readonly phase: Phase
   readonly paused: boolean
+  readonly settingsOpen: boolean
   readonly idle: boolean
   readonly mismatches: number
   readonly actions: number
@@ -135,6 +137,9 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     },
     get paused() {
       return target.paused
+    },
+    get settingsOpen() {
+      return target.settingsOpen
     },
     get mismatches() {
       return target.mismatches

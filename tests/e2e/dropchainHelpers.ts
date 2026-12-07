@@ -5,6 +5,7 @@ import {
   cellCenterX,
   cellCenterY,
   HUD,
+  SETTINGS_PANEL,
   START_BUTTON,
 } from '../../game/dropchain/view/layout'
 
@@ -155,15 +156,56 @@ export const startButtonPoint = (page: Page) =>
 /** One of the HUD's buttons, wherever the current layout puts it. */
 export const hudPoint = async (
   page: Page,
-  name: 'help' | 'mute' | 'fx' | 'left' | 'drop' | 'right',
+  name: 'settings' | 'left' | 'drop' | 'right',
 ) => {
   const { orientation } = await getLayout(page)
   const { x, y } = HUD[orientation][name]
   return toPage(page, x, y)
 }
 
-/** The top bar's "?" (how to play) button. */
-export const helpButtonPoint = (page: Page) => hudPoint(page, 'help')
+/** A row of the settings panel (open it first with `openSettings`). */
+export const settingsRowPoint = (
+  page: Page,
+  row: keyof typeof SETTINGS_PANEL.rows,
+) => {
+  const { x, y } = SETTINGS_PANEL.rows[row]
+  return toPage(page, x, y)
+}
+
+/** Clicks (or taps) a page point. */
+const press = async (
+  page: Page,
+  { x, y }: { x: number; y: number },
+  via: 'mouse' | 'touch',
+) => {
+  if (via === 'touch') await page.touchscreen.tap(x, y)
+  else await page.mouse.click(x, y)
+}
+
+/** Opens the settings panel with its gear and waits until it shows. */
+export const openSettings = async (
+  page: Page,
+  via: 'mouse' | 'touch' = 'mouse',
+) => {
+  await press(page, await hudPoint(page, 'settings'), via)
+  await page.waitForFunction(() => window.__DROPCHAIN__?.settingsOpen === true)
+}
+
+/** Closes the settings panel by tapping the gear's spot (the backdrop). */
+export const closeSettings = async (
+  page: Page,
+  via: 'mouse' | 'touch' = 'mouse',
+) => {
+  await press(page, await hudPoint(page, 'settings'), via)
+  await page.waitForFunction(() => window.__DROPCHAIN__?.settingsOpen === false)
+}
+
+/** Clicks a row of the open settings panel. */
+export const clickSettingsRow = async (
+  page: Page,
+  row: keyof typeof SETTINGS_PANEL.rows,
+  via: 'mouse' | 'touch' = 'mouse',
+) => press(page, await settingsRowPoint(page, row), via)
 
 /** CSS pixels per logical game pixel (after FIT scaling). */
 export const cssScale = async (page: Page) => {

@@ -154,6 +154,12 @@ export class Play extends Phaser.Scene implements TestTarget {
   bestsInfo: BestsInfo | null = null
   /** True while the React instructions modal covers the game. */
   private locked = false
+  /**
+   * True while the settings panel is open. Like the modal it blocks the
+   * board's input, and (also like the modal) it leaves pause alone: opening
+   * it never pauses or resumes. Its backdrop already stops pointer taps.
+   */
+  settingsOpen = false
   private nextSeed: number | null = null
   private tutorialView!: TutorialView
   private pauseView!: PauseView
@@ -178,6 +184,9 @@ export class Play extends Phaser.Scene implements TestTarget {
       showInstructions: () => this.showInstructions(),
       toggleMute: () => toggleMute(this),
       toggleEffects: () => this.toggleEffects(),
+      onSettings: open => {
+        this.settingsOpen = open
+      },
     })
     this.hud.setReducedEffects(reducedEffects())
     // Faint tint over the canvas for the level-up flash (under the pause cover).
@@ -416,7 +425,7 @@ export class Play extends Phaser.Scene implements TestTarget {
    * nudge the staging link.
    */
   act(action: Action): boolean {
-    if (this.locked) return false
+    if (this.locked || this.settingsOpen) return false
     // The first press only resumes; it must not also move or drop.
     if (this.paused) {
       this.resume()
@@ -446,7 +455,9 @@ export class Play extends Phaser.Scene implements TestTarget {
       this.resume()
       return false
     }
-    if (this.locked || this.phase !== 'playing') return false
+    if (this.locked || this.settingsOpen || this.phase !== 'playing') {
+      return false
+    }
     const { state } = this
     if (!state?.active) return false
     if (column === state.active.x) return this.act('drop')

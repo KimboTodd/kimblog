@@ -12,7 +12,7 @@ import {
 } from '../../game/dropchain/audioSettings'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
-import { hudPoint, openGame } from './dropchainHelpers'
+import { clickSettingsRow, openGame, openSettings } from './dropchainHelpers'
 
 test.describe('audio settings', () => {
   test('parseAudioSettings keeps valid stored settings', () => {
@@ -96,12 +96,12 @@ test.describe('mute', () => {
     expect(await audio(page)).toMatchObject({ muted: false, applied: false })
   })
 
-  test('the HUD icon toggles mute and it survives a reload', async ({
+  test('the settings SOUND row toggles mute and it survives a reload', async ({
     page,
   }) => {
     await openGame(page)
-    const { x, y } = await hudPoint(page, 'mute')
-    await page.mouse.click(x, y)
+    await openSettings(page)
+    await clickSettingsRow(page, 'sound')
     await waitForMuted(page, true)
 
     await openGame(page)
@@ -109,8 +109,8 @@ test.describe('mute', () => {
     await resume(page)
     await waitForMuted(page, true)
 
-    const again = await hudPoint(page, 'mute')
-    await page.mouse.click(again.x, again.y)
+    await openSettings(page)
+    await clickSettingsRow(page, 'sound')
     await waitForMuted(page, false)
     expect(JSON.parse((await stored(page)) ?? 'null')).toMatchObject({
       muted: false,

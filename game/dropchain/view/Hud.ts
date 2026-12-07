@@ -14,10 +14,28 @@ import {
   START_BUTTON,
 } from './layout'
 import { PipMeter } from './PipMeter'
+import { SettingsView } from './SettingsView'
 
 /** Overlay offsets from the board top (the button's top edge is at 440). */
 const DETAIL_TOP = 270
 const DETAIL_LIFT = 90
+
+/** A gear centered on the origin: a ring with eight teeth. */
+const drawGear = (g: Phaser.GameObjects.Graphics): void => {
+  const ring = 16
+  g.lineStyle(5, COLORS.green, 0.9)
+  g.strokeCircle(0, 0, ring)
+  g.lineStyle(8, COLORS.green, 0.9)
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4
+    g.lineBetween(
+      Math.cos(a) * (ring + 2),
+      Math.sin(a) * (ring + 2),
+      Math.cos(a) * (ring + 12),
+      Math.sin(a) * (ring + 12),
+    )
+  }
+}
 
 export type Stats = { score: number; level: number; linksDropped: number }
 
@@ -26,10 +44,12 @@ export type HudHandlers = {
   showInstructions: () => void
   toggleMute: () => void
   toggleEffects: () => void
+  /** The settings panel opened (true) or closed (false). */
+  onSettings: (open: boolean) => void
 }
 
 /**
- * In-canvas HUD: stats, the ◀ DROP ▶ pad, the help button and a title or
+ * In-canvas HUD: stats, the ◀ DROP ▶ pad, the settings gear (FX, sound, how to play) and a title or
  * game-over overlay with a start button. `place` lays it out for an
  * orientation: below the board in portrait, in a side column in landscape.
  */
@@ -41,16 +61,22 @@ export class Hud {
   private readonly subtitle: Phaser.GameObjects.Text
   private readonly detail: Phaser.GameObjects.Text
   private readonly startButton: Button
-  private readonly help: Button
-  private readonly mute: Button
-  private readonly fx: Button
+  private readonly gear: Button
+  private readonly gearIcon: Phaser.GameObjects.Graphics
+  private readonly settings: SettingsView
   private readonly pips: PipMeter
   private readonly hint: Phaser.GameObjects.Text
   private readonly pad: { left: Button; drop: Button; right: Button }
 
   constructor(
     scene: Phaser.Scene,
-    { act, showInstructions, toggleMute, toggleEffects }: HudHandlers,
+    {
+      act,
+      showInstructions,
+      toggleMute,
+      toggleEffects,
+      onSettings,
+    }: HudHandlers,
   ) {
     const text = (size: number): Phaser.Types.GameObjects.Text.TextStyle => ({
       fontFamily: 'monospace',
@@ -62,17 +88,19 @@ export class Hud {
 
     this.score = scene.add.text(0, 0, '', text(30))
     this.stats = scene.add.text(0, 0, '', text(30))
-    // Low-key help in the top bar; opens the instructions overlay.
-    this.help = addButton(scene, 0, 0, 1, 1, '?', showInstructions, 36)
-    this.help.bg.setStrokeStyle(2, COLORS.green, 0.6)
-    this.help.label.setAlpha(0.8)
 
     this.pips = new PipMeter(scene)
-    this.mute = addButton(scene, 0, 0, 1, 1, '♪', toggleMute, 36)
-    this.mute.bg.setStrokeStyle(2, COLORS.green, 0.6)
-
-    this.fx = addButton(scene, 0, 0, 1, 1, 'FX ON', toggleEffects, 32)
-    this.fx.bg.setStrokeStyle(2, COLORS.green, 0.6)
+    // Gear in the top bar; opens the settings panel (FX and sound).
+    this.gear = addButton(scene, 0, 0, 1, 1, '', () => this.settings.toggle())
+    this.gear.bg.setStrokeStyle(2, COLORS.green, 0.6)
+    this.gearIcon = scene.add.graphics()
+    drawGear(this.gearIcon)
+    this.settings = new SettingsView(scene, {
+      toggleEffects,
+      toggleSound: toggleMute,
+      showInstructions,
+      onToggle: onSettings,
+    })
 
     this.hint = scene.add
       .text(0, 0, '', { ...text(22), lineSpacing: 10 })
@@ -135,9 +163,8 @@ export class Hud {
     this.score.setPosition(l.score.x, l.score.y).setOrigin(l.score.originX, 0.5)
     this.stats.setPosition(l.stats.x, l.stats.y).setOrigin(l.stats.originX, 0.5)
     this.pips.place(orientation)
-    this.help.place(l.help)
-    this.mute.place(l.mute)
-    this.fx.place(l.fx)
+    this.gear.place(l.settings)
+    this.gearIcon.setPosition(l.settings.x, l.settings.y)
     this.hint
       .setText(l.hint.text)
       .setPosition(l.hint.x, l.hint.y)
@@ -147,16 +174,18 @@ export class Hud {
     this.pad.right.place(l.right)
   }
 
-  /** Shows the mute icon: a note, struck out while muted. */
+  /** Shows the sound row: "SOUND ON", or "SOUND OFF" while muted. */
   setMuted(muted: boolean): void {
-    this.mute.label.setText(muted ? '♪×' : '♪').setAlpha(muted ? 0.5 : 0.8)
+    this.settings.setMuted(muted)
   }
 
-  /** Shows the effects toggle: "FX ON", or "FX OFF" while reduced. */
+  /** Shows the effects row: "FX ON", or "FX OFF" while reduced. */
   setReducedEffects(reduced: boolean): void {
-    this.fx.label
-      .setText(reduced ? 'FX OFF' : 'FX ON')
-      .setAlpha(reduced ? 0.5 : 0.8)
+    this.settings.setReducedEffects(reduced)
+  }
+
+  get settingsOpen(): boolean {
+    return this.settings.isOpen
   }
 
   setStats({ score, level, linksDropped }: Stats): void {
