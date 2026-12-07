@@ -188,8 +188,35 @@ export class Hud {
     return this.settings.isOpen
   }
 
-  setStats({ score, level, linksDropped }: Stats): void {
+  /** The score as drawn (it lags the engine's while counting up). */
+  shownScore = 0
+
+  /** Where the score text's centre is (the cascade total flies here). */
+  get scorePosition(): { x: number; y: number } {
+    const b = this.score.getBounds()
+    return { x: b.centerX, y: b.centerY }
+  }
+
+  /** Draws `score` alone (the count-up calls this each frame). */
+  setScore(score: number): void {
+    this.shownScore = score
     this.score.setText(`SCORE ${score}`)
+  }
+
+  /** A short scale punch as the count-up lands. */
+  punchScore(duration: number): void {
+    this.score.scene.tweens.killTweensOf(this.score)
+    this.score.setScale(1.2)
+    this.score.scene.tweens.add({
+      targets: this.score,
+      scale: 1,
+      duration,
+      ease: 'Quad.easeOut',
+    })
+  }
+
+  setStats({ score, level, linksDropped }: Stats): void {
+    this.setScore(score)
     this.stats.setText(`LVL ${level}  LINK ${linksDropped}`)
   }
 

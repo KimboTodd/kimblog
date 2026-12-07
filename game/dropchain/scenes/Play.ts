@@ -48,6 +48,7 @@ import {
 import { ladderRate, ladderStep } from '../ladder'
 import { REGISTRY } from '../options'
 import { bindAutoPause, nextPaused } from '../pause'
+import { cascadeTotal, runningTotals } from '../score'
 import {
   type AudioInfo,
   type BeatRecord,
@@ -58,6 +59,7 @@ import {
   type LadderInfo,
   type Phase,
   type PipsInfo,
+  type ScoreInfo,
   type TestTarget,
   type TutorialInfo,
 } from '../testApi'
@@ -164,6 +166,12 @@ export class Play extends Phaser.Scene implements TestTarget {
   flashes = 0
   private lastFlashAt = Number.NEGATIVE_INFINITY
   private flashCover!: Phaser.GameObjects.Rectangle
+  /** Step points of the current (or last) cascade, in order (for the test API). */
+  private cascadeSteps: number[] = []
+  /** True while a cascade's total flies or counts into the score. */
+  private counting = false
+  private flyText!: Phaser.GameObjects.Text
+  private countTween: Phaser.Tweens.Tween | null = null
   /** Beats shown for the latest drop, in order (for the test API). */
   beats: BeatRecord[] = []
   /** This run's records, folded from each drop's events (see runStats). */
@@ -213,6 +221,21 @@ export class Play extends Phaser.Scene implements TestTarget {
     )
     this.hud.setReducedEffects(reducedEffects())
     // Faint tint over the canvas for the level-up flash (under the pause cover).
+    // The cascade total flies from the board to the HUD score: HUD layer.
+    this.flyText = this.rig.build('hud', () =>
+      this.add
+        .text(0, 0, '', {
+          fontFamily: 'monospace',
+          fontSize: '40px',
+          fontStyle: 'bold',
+          color: '#ffffff',
+          stroke: '#0f172a',
+          strokeThickness: 6,
+        })
+        .setOrigin(0.5)
+        .setDepth(5)
+        .setVisible(false),
+    )
     this.flashCover = this.rig.build('hud', () =>
       this.add
         .rectangle(
@@ -299,6 +322,16 @@ export class Play extends Phaser.Scene implements TestTarget {
       reduced: reducedEffects(),
       shakes: this.shakes,
       flashes: this.flashes,
+    }
+  }
+
+  get scoreInfo(): ScoreInfo {
+    const totals = runningTotals(this.cascadeSteps)
+    return {
+      displayed: this.hud.shownScore,
+      cascadeTotal: totals[totals.length - 1] ?? 0,
+      steps: [...this.cascadeSteps],
+      counting: this.counting,
     }
   }
 
@@ -572,6 +605,11 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.timers = []
     this.busy = false
     this.setSpeed(1)
+    this.countTween?.remove()
+    this.countTween = null
+    this.counting = false
+    this.flyText.setVisible(false)
+    this.tweens.killTweensOf(this.flyText)
   }
 
   /** Runs `run` at `ms` after the replay started (now if `ms` is 0). */
@@ -609,9 +647,19 @@ export class Play extends Phaser.Scene implements TestTarget {
     let cursor = 0
     // Beats so far in the current cascade (the row push starts a new one).
     let combo = 0
+    // Step points of the open cascade; committed to the score when it ends.
+    let open: number[] | null = null
+    const commit = () => {
+      if (!open) return
+      cursor = this.commitCascade(cursor, stats, cascadeTotal(open), combo)
+      open = null
+    }
 
     for (let i = 0; i < ordered.length; i++) {
       const e = ordered[i]
+      if (e.type !== 'scored' && e.type !== 'gravity' && e.type !== 'levelUp') {
+        commit()
+      }
       switch (e.type) {
         case 'spawned':
           // Shown first: the next link waits in the staging row (see viewOrder).
@@ -649,6 +697,12 @@ export class Play extends Phaser.Scene implements TestTarget {
             else break
             i += 1
           }
+          if (!open) {
+            open = []
+            this.at(cursor, () => {
+              this.cascadeSteps = []
+            })
+          }
           const done = this.cascadeStep(
             cursor,
             combo,
@@ -656,6 +710,7 @@ export class Play extends Phaser.Scene implements TestTarget {
             gravity,
             levelUp,
             stats,
+            open,
           )
           cursor = done.end
           combo = done.combo
@@ -704,6 +759,7 @@ export class Play extends Phaser.Scene implements TestTarget {
           break
       }
     }
+    commit()
     this.at(cursor, () => {
       this.board.comboEnd()
       // Moves during the replay advanced this.state past the drop's state.
@@ -725,6 +781,7 @@ export class Play extends Phaser.Scene implements TestTarget {
     gravity: GravityEvent[],
     levelUp: number | null,
     stats: Stats,
+    steps: number[],
   ): { end: number; combo: number } {
     const t = this.timing
     const beats = beatsOf(e)
@@ -733,6 +790,7 @@ export class Play extends Phaser.Scene implements TestTarget {
     beats.forEach((beat, i) => {
       const n = combo + i + 1
       const last = i === beats.length - 1
+      steps.push(beat.points)
       this.at(cursor, () => this.board.glow(beat.cells, beat.unlocked, n))
       breakAt = cursor + t.glow + hitStop(t, n)
       this.at(breakAt, () => {
@@ -745,12 +803,12 @@ export class Play extends Phaser.Scene implements TestTarget {
           cells: beat.chain.map(({ x, y }) => ({ x, y })),
           at: this.time.now,
         })
-        this.board.combo(n)
+        this.cascadeSteps.push(beat.points)
+        this.board.combo(n, cascadeTotal(this.cascadeSteps))
         // One shake per cascade, when the chain reaches 3 links.
         if (n === CHAIN_SHAKE_AT) this.shake('chain')
         this.board.break(beat.cells, n)
         this.board.pop(beat.chain, beat.points, n)
-        stats.score += beat.points
         // The model drops the whole step at its last beat.
         if (last) {
           this.track(e)
@@ -780,6 +838,78 @@ export class Play extends Phaser.Scene implements TestTarget {
       this.board.fall(falls)
     })
     return { end: fallAt + fallDuration(t, longest), combo }
+  }
+
+  /**
+   * Ends a cascade at `start`: its running total flies to the HUD score and
+   * the score counts up to the new value, then a chime. Returns when it ends.
+   * With reduced effects there is no fly or punch and the score updates at
+   * once (the pops and the total already carried the information).
+   */
+  private commitCascade(
+    start: number,
+    stats: Stats,
+    total: number,
+    combo: number,
+  ): number {
+    const t = this.timing
+    // `stats.score` is what the HUD shows; it only changes when a count lands.
+    let from = 0
+    const to = () => from + total
+    const chime = () => {
+      stats.score = to()
+      this.hud.setScore(stats.score)
+      this.counting = false
+      this.countTween = null
+      if (this.tutorialStep === null) playBeat(this, combo + 1)
+    }
+    if (reducedEffects()) {
+      this.at(start, () => {
+        from = stats.score
+        this.board.comboClear()
+        chime()
+      })
+      return start
+    }
+    const target = this.hud.scorePosition
+    const source = this.board.comboPosition
+    this.at(start, () => {
+      from = stats.score
+      this.counting = true
+      this.board.comboClear()
+      this.tweens.killTweensOf(this.flyText)
+      this.flyText
+        .setText(`+${total}`)
+        .setPosition(source.x, source.y)
+        .setAlpha(1)
+        .setScale(1)
+        .setVisible(true)
+      this.tweens.add({
+        targets: this.flyText,
+        x: target.x,
+        y: target.y,
+        scale: 0.6,
+        duration: t.scoreFly,
+        ease: 'Cubic.easeIn',
+        onComplete: () => this.flyText.setVisible(false),
+      })
+    })
+    this.at(start + t.scoreFly, () => {
+      this.hud.punchScore(t.scoreCount)
+      this.countTween = this.tweens.addCounter({
+        from,
+        to: to(),
+        duration: t.scoreCount,
+        ease: 'Quad.easeOut',
+        onUpdate: tween =>
+          this.hud.setScore(Math.round(tween.getValue() ?? to())),
+      })
+    })
+    this.at(start + t.scoreFly + t.scoreCount, () => {
+      this.countTween?.remove()
+      chime()
+    })
+    return start + t.scoreFly + t.scoreCount
   }
 
   /** Meter full: a short quiet tick and a pulse; the push follows. */

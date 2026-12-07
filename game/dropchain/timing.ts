@@ -32,6 +32,9 @@ export const TIMING = {
   break: 260,
   /** "+points" pop rises and fades. */
   scorePop: 1000,
+  /** Score build-up: the cascade total flies to the HUD score, then the score counts up. */
+  scoreFly: 350,
+  scoreCount: 450,
   /** Gravity: first row of a fall; each extra row adds `gravityRow`. */
   gravity: 240,
   gravityRow: 60,

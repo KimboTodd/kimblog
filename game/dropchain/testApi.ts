@@ -46,6 +46,18 @@ export type CameraOffsets = {
   hud: { x: number; y: number }
 }
 
+/** The score build-up: what the HUD shows and the running cascade sum. */
+export type ScoreInfo = {
+  /** The score as the HUD shows it (lags the engine's while counting up). */
+  displayed: number
+  /** Running total of the current (or last) cascade's step points. */
+  cascadeTotal: number
+  /** That cascade's step points, in order. */
+  steps: number[]
+  /** A cascade total is flying to the score or the score is counting up. */
+  counting: boolean
+}
+
 /** The latest cascade beat's place on the pentatonic ladder. */
 export type LadderInfo = { beat: number; step: number; rate: number }
 
@@ -95,6 +107,8 @@ export type DropchainTestApi = {
   boardOffset(): { x: number; y: number }
   /** The HUD camera's current shake offset: stays zero (only the board shakes). */
   hudOffset(): { x: number; y: number }
+  /** The displayed score, the cascade's running total and its step points. */
+  score(): ScoreInfo
   /** The last beat's ladder step and playback rate; null before one. */
   ladder(): LadderInfo | null
   /** Seed for the next `start` (otherwise random). */
@@ -123,6 +137,7 @@ export type TestTarget = {
   readonly effectsInfo: EffectsInfo
   readonly cameraOffsets: CameraOffsets
   readonly ladderInfo: LadderInfo | null
+  readonly scoreInfo: ScoreInfo
   readonly bestsInfo: BestsInfo | null
   readonly tutorialInfo: TutorialInfo | null
   setNextSeed(n: number): void
@@ -177,6 +192,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     effects: () => ({ ...target.effectsInfo }),
     boardOffset: () => ({ ...target.cameraOffsets.board }),
     hudOffset: () => ({ ...target.cameraOffsets.hud }),
+    score: () => structuredClone(target.scoreInfo),
     ladder: () => (target.ladderInfo ? { ...target.ladderInfo } : null),
     bests: () => structuredClone(target.bestsInfo),
     audio: () => ({ ...target.audioInfo }),

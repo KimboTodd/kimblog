@@ -335,16 +335,30 @@ export class BoardView {
     })
   }
 
-  /** Combo readout above the board: "CHAIN ×n", punched on every beat. */
-  combo(n: number): void {
+  /**
+   * Combo readout above the board: "CHAIN ×n +total" (the running cascade
+   * sum), punched on every beat.
+   */
+  combo(n: number, total: number): void {
     this.scene.tweens.killTweensOf(this.comboText)
-    this.comboText.setText(`CHAIN ×${n}`).setAlpha(1).setScale(1.35)
+    this.comboText.setText(`CHAIN ×${n}  +${total}`).setAlpha(1).setScale(1.35)
     this.scene.tweens.add({
       targets: this.comboText,
       scale: 1,
       duration: this.timing.break,
       ease: 'Back.easeOut',
     })
+  }
+
+  /** Where the combo readout sits (the cascade total flies from here). */
+  get comboPosition(): { x: number; y: number } {
+    return { x: this.comboText.x, y: this.comboText.y }
+  }
+
+  /** Hides the combo readout at once (its total is flying to the score). */
+  comboClear(): void {
+    this.scene.tweens.killTweensOf(this.comboText)
+    this.comboText.setAlpha(0)
   }
 
   /** Fades the combo readout at the end of a cascade. */
