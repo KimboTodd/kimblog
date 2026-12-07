@@ -52,7 +52,7 @@ export function ChatLine({ role = 'assistant', content }: ChatGPTMessage) {
               name={'kimbot'}
               picture={'/assets/blog/kimbotAvatarSmall.png'}
             />
-            <p className={'text font-'}>{formattedMessage}</p>
+            <p className={'text'}>{formattedMessage}</p>
           </div>
         </div>
       </div>
