@@ -40,6 +40,7 @@ import {
   bindControls,
   setKeyboardCapture,
 } from '../input/controls'
+import { ladderRate, ladderStep } from '../ladder'
 import { REGISTRY } from '../options'
 import { bindAutoPause, nextPaused } from '../pause'
 import {
@@ -48,6 +49,7 @@ import {
   type BestsInfo,
   type EffectsInfo,
   installTestApi,
+  type LadderInfo,
   type Phase,
   type PipsInfo,
   type TestTarget,
@@ -131,6 +133,8 @@ export class Play extends Phaser.Scene implements TestTarget {
   pushWarnings = 0
   /** Camera shakes started so far (for the test API). */
   shakes = 0
+  /** The latest beat's ladder step and rate (for the test API). */
+  ladderInfo: LadderInfo | null = null
   /** Level-up flashes shown so far (for the test API). */
   flashes = 0
   private lastFlashAt = Number.NEGATIVE_INFINITY
@@ -638,6 +642,7 @@ export class Play extends Phaser.Scene implements TestTarget {
       breakAt = cursor + t.glow + hitStop(t, n)
       this.at(breakAt, () => {
         playBeat(this, n)
+        this.ladderInfo = { beat: n, step: ladderStep(n), rate: ladderRate(n) }
         this.beats.push({
           combo: n,
           axis: beat.axis,

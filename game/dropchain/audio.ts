@@ -6,6 +6,7 @@ import {
   saveAudioSettings,
   sfxDetune,
 } from './audioSettings'
+import { ladderRate } from './ladder'
 
 /** Sound keys → file names (without extension) under the asset base. */
 export const SOUNDS = {
@@ -93,14 +94,15 @@ export const playSound = (
 }
 
 /**
- * The sound of cascade beat `beat` (1-based): the break sample, a little
- * higher each beat. Phase 3's pentatonic chain ladder replaces this body.
+ * The sound of cascade beat `beat` (1-based): the break sample one step
+ * higher on a major-pentatonic ladder each beat (see `ladderRate`). No
+ * detune, so the notes stay in tune; mute and the SFX volume still apply.
  */
 export const playBeat = (scene: Phaser.Scene, beat: number): void => {
   if (!scene.cache.audio.exists('score')) return
   scene.sound.play('score', {
     volume: audioSettings().sfx,
-    rate: Math.min(2, 1 + 0.08 * (beat - 1)),
+    rate: ladderRate(beat),
   })
 }
 

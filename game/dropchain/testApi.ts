@@ -40,6 +40,9 @@ export type PipsInfo = { remaining: number; warnings: number }
 /** Reduced-effects state, and the camera shakes and flashes started. */
 export type EffectsInfo = { reduced: boolean; shakes: number; flashes: number }
 
+/** The latest cascade beat's place on the pentatonic ladder. */
+export type LadderInfo = { beat: number; step: number; rate: number }
+
 /**
  * `window.__DROPCHAIN__`: a read-mostly handle for E2E tests. Installed only
  * when `createGame` gets `testApi: true` (the page passes it for `?e2e=1`).
@@ -81,6 +84,8 @@ export type DropchainTestApi = {
   audio(): AudioInfo
   /** Reduced effects on/off, and the shakes and flashes started so far. */
   effects(): EffectsInfo
+  /** The last beat's ladder step and playback rate; null before one. */
+  ladder(): LadderInfo | null
   /** Seed for the next `start` (otherwise random). */
   seed(n: number): void
   /** Same path as keys and buttons; false when ignored or rejected. */
@@ -104,6 +109,7 @@ export type TestTarget = {
   readonly audioInfo: AudioInfo
   readonly pips: PipsInfo
   readonly effectsInfo: EffectsInfo
+  readonly ladderInfo: LadderInfo | null
   readonly bestsInfo: BestsInfo | null
   readonly tutorialInfo: TutorialInfo | null
   setNextSeed(n: number): void
@@ -153,6 +159,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     beats: () => structuredClone(target.beats),
     pips: () => ({ ...target.pips }),
     effects: () => ({ ...target.effectsInfo }),
+    ladder: () => (target.ladderInfo ? { ...target.ladderInfo } : null),
     bests: () => structuredClone(target.bestsInfo),
     audio: () => ({ ...target.audioInfo }),
     tutorial: () => structuredClone(target.tutorialInfo),
