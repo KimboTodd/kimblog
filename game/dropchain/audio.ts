@@ -12,9 +12,9 @@ export type SoundKey = keyof typeof SOUNDS
 
 /**
  * Formats to offer the loader, in preference order; Phaser picks the first one
- * the browser can play. Add 'm4a' here once m4a siblings exist (iOS < 18.4).
+ * the browser can play. m4a covers iOS Safari before 18.4 (no Ogg).
  */
-export const AUDIO_FORMATS: readonly string[] = ['ogg']
+export const AUDIO_FORMATS: readonly string[] = ['ogg', 'm4a']
 
 export const loadSounds = (scene: Phaser.Scene, base: string): void => {
   for (const [key, file] of Object.entries(SOUNDS)) {
