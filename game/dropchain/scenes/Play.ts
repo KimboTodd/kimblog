@@ -1,5 +1,12 @@
 import * as Phaser from 'phaser'
 import {
+  type Bests,
+  emptyBests,
+  loadBests,
+  mergeBests,
+  saveBests,
+} from '../../../lib/dropchain/bests'
+import {
   createState,
   drop,
   type EngineEvent,
@@ -8,6 +15,7 @@ import {
   move,
 } from '../../../lib/dropchain/engine'
 import { dropsUntilPush, isPushWarning } from '../../../lib/dropchain/pips'
+import { addDrop, bestLines } from '../../../lib/dropchain/runStats'
 import {
   applyAudio,
   audioSettings,
@@ -17,6 +25,7 @@ import {
   resumeAudio,
   toggleMute,
 } from '../audio'
+import { browserBestsStorage } from '../bestsStore'
 import { EVENTS, EventBus } from '../EventBus'
 import {
   type Action,
@@ -28,6 +37,7 @@ import { bindAutoPause, nextPaused } from '../pause'
 import {
   type AudioInfo,
   type BeatRecord,
+  type BestsInfo,
   installTestApi,
   type Phase,
   type PipsInfo,
@@ -104,6 +114,10 @@ export class Play extends Phaser.Scene implements TestTarget {
   pushWarnings = 0
   /** Beats shown for the latest drop, in order (for the test API). */
   beats: BeatRecord[] = []
+  /** This run's records, folded from each drop's events (see runStats). */
+  private run: Bests = emptyBests()
+  /** The game over's merged bests; set once (the save guard), reset by a new game. */
+  bestsInfo: BestsInfo | null = null
   /** True while the React instructions modal covers the game. */
   private locked = false
   private nextSeed: number | null = null
@@ -276,6 +290,23 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.hud.setStats(this.state)
     this.hud.hideOverlay()
     this.phase = 'playing'
+    this.run = emptyBests()
+    this.bestsInfo = null
+  }
+
+  /**
+   * Merges the finished run into the saved bests and returns the overlay
+   * lines. Runs at most once per game; a repeat shows the same result.
+   */
+  private saveRun(): string[] {
+    if (!this.bestsInfo) {
+      const storage = browserBestsStorage()
+      const merged = mergeBests(loadBests(storage), this.run)
+      saveBests(storage, merged.bests)
+      this.bestsInfo = { run: { ...this.run }, ...merged }
+    }
+    const info = this.bestsInfo
+    return info ? bestLines(info.run, info) : []
   }
 
   /** The single entry point for player actions (keys, buttons, test API). */
@@ -391,6 +422,7 @@ export class Play extends Phaser.Scene implements TestTarget {
     const prev = this.state
     if (!prev?.active || events.length === 0) return false
     this.state = state
+    if (this.tutorialStep === null) this.run = addDrop(this.run, events, state)
     this.busy = true
     this.actions += 1
     this.beats = []
@@ -479,7 +511,13 @@ export class Play extends Phaser.Scene implements TestTarget {
             this.track(e)
             this.board.setActive(null, false)
             this.phase = 'over'
-            this.hud.showOverlay('GAME OVER', `SCORE ${stats.score}`, 'RESTART')
+            const lines = this.tutorialStep === null ? this.saveRun() : []
+            this.hud.showOverlay(
+              'GAME OVER',
+              lines.length > 0 ? 'THIS RUN' : `SCORE ${stats.score}`,
+              'RESTART',
+              lines,
+            )
           })
           break
       }

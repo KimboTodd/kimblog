@@ -15,6 +15,10 @@ import {
 } from './layout'
 import { PipRow } from './PipRow'
 
+/** Overlay offsets from the board top (the button's top edge is at 440). */
+const DETAIL_TOP = 270
+const DETAIL_LIFT = 90
+
 export type Stats = { score: number; level: number; linksDropped: number }
 
 export type HudHandlers = {
@@ -34,6 +38,7 @@ export class Hud {
   private readonly overlay: Phaser.GameObjects.Container
   private readonly title: Phaser.GameObjects.Text
   private readonly subtitle: Phaser.GameObjects.Text
+  private readonly detail: Phaser.GameObjects.Text
   private readonly startButton: Button
   private readonly help: Button
   private readonly mute: Button
@@ -88,6 +93,14 @@ export class Hud {
     this.subtitle = scene.add
       .text(cx, BOARD_TOP + 330, '', text(36))
       .setOrigin(0.5)
+    // Game-over bests: four lines between the subtitle and the button.
+    this.detail = scene.add
+      .text(cx, BOARD_TOP + DETAIL_TOP, '', {
+        ...text(24),
+        lineSpacing: 8,
+        align: 'left',
+      })
+      .setOrigin(0.5, 0)
     this.startButton = addButton(
       scene,
       START_BUTTON.x,
@@ -102,6 +115,7 @@ export class Hud {
         backdrop,
         this.title,
         this.subtitle,
+        this.detail,
         this.startButton.bg,
         this.startButton.label,
       ])
@@ -143,9 +157,17 @@ export class Hud {
     this.pips.pulse()
   }
 
-  showOverlay(title: string, subtitle: string, button: string): void {
-    this.title.setText(title)
-    this.subtitle.setText(subtitle)
+  /** `detail` lines (optional) move the title up to make room. */
+  showOverlay(
+    title: string,
+    subtitle: string,
+    button: string,
+    detail: string[] = [],
+  ): void {
+    const lift = detail.length > 0 ? DETAIL_LIFT : 0
+    this.title.setText(title).setY(BOARD_TOP + 220 - lift)
+    this.subtitle.setText(subtitle).setY(BOARD_TOP + 330 - lift)
+    this.detail.setText(detail.join('\n'))
     this.startButton.label.setText(button)
     this.overlay.setVisible(true)
   }

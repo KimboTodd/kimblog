@@ -1,3 +1,4 @@
+import type { Bests, MergeResult } from '../../lib/dropchain/bests'
 import type { EngineState } from '../../lib/dropchain/engine'
 import type { AudioSettings } from './audioSettings'
 import type { Action } from './input/controls'
@@ -29,6 +30,9 @@ export type BeatRecord = {
   /** Scene time (ms) when the beat broke. */
   at: number
 }
+
+/** The finished run's records and the bests after merging it. */
+export type BestsInfo = MergeResult & { run: Bests }
 
 /** The row-push countdown: pips still filled, and warnings shown so far. */
 export type PipsInfo = { remaining: number; warnings: number }
@@ -68,6 +72,8 @@ export type DropchainTestApi = {
   beats(): BeatRecord[]
   /** Drops left until the next row push, and last-drop warnings shown. */
   pips(): PipsInfo
+  /** The latest game over's run, merged bests and deltas; null before one. */
+  bests(): BestsInfo | null
   /** Audio settings in effect; `applied` is the sound manager's mute flag. */
   audio(): AudioInfo
   /** Seed for the next `start` (otherwise random). */
@@ -92,6 +98,7 @@ export type TestTarget = {
   readonly beats: BeatRecord[]
   readonly audioInfo: AudioInfo
   readonly pips: PipsInfo
+  readonly bestsInfo: BestsInfo | null
   readonly tutorialInfo: TutorialInfo | null
   setNextSeed(n: number): void
   setTimingScale(scale: number): void
@@ -139,6 +146,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
       target.engineState ? structuredClone(target.engineState) : null,
     beats: () => structuredClone(target.beats),
     pips: () => ({ ...target.pips }),
+    bests: () => structuredClone(target.bestsInfo),
     audio: () => ({ ...target.audioInfo }),
     tutorial: () => structuredClone(target.tutorialInfo),
     seed: n => target.setNextSeed(n),
