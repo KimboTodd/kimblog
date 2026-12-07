@@ -4,17 +4,17 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 import {
-  MOVE_TICK_GAIN,
-  MOVE_TICK_RATE,
-  shouldTickMove,
-} from '../../game/dropchain/audio'
-import {
   AUDIO_KEY,
   DEFAULT_AUDIO,
   MAX_DETUNE_CENTS,
   parseAudioSettings,
   sfxDetune,
 } from '../../game/dropchain/audioSettings'
+import {
+  MOVE_TICK_GAIN,
+  MOVE_TICK_RATE,
+  shouldTickMove,
+} from '../../game/dropchain/sound/cueSound'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
 import { clickSettingsRow, openGame, openSettings } from './dropchainHelpers'

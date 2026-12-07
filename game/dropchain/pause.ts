@@ -45,3 +45,23 @@ export const bindAutoPause = (
   scene.events.once('shutdown', off)
   scene.events.once('destroy', off)
 }
+
+/**
+ * Freezes the replay: timers and tweens keep their progress. Camera effects
+ * keep their own clock, so an unfinished shake is ended to leave the board at
+ * rest.
+ */
+export const freezeReplay = (
+  scene: Phaser.Scene,
+  board: Phaser.Cameras.Scene2D.Camera,
+): void => {
+  scene.time.paused = true
+  scene.tweens.pauseAll()
+  board.shakeEffect.reset()
+}
+
+/** Continues exactly where `freezeReplay` stopped. */
+export const thawReplay = (scene: Phaser.Scene): void => {
+  scene.time.paused = false
+  scene.tweens.resumeAll()
+}

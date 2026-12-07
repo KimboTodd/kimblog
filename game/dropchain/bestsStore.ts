@@ -1,4 +1,11 @@
-import type { BestsStorage } from '../../lib/dropchain/bests'
+import {
+  type Bests,
+  type BestsStorage,
+  loadBests,
+  type MergeResult,
+  mergeBests,
+  saveBests,
+} from '../../lib/dropchain/bests'
 
 const noStore: BestsStorage = { getItem: () => null, setItem: () => {} }
 
@@ -18,4 +25,12 @@ export const browserBestsStorage = (): BestsStorage => {
   } catch {
     return noStore
   }
+}
+
+/** Merges a finished run into the saved bests, saves them and returns the result. */
+export const saveRunBests = (run: Bests): MergeResult => {
+  const storage = browserBestsStorage()
+  const merged = mergeBests(loadBests(storage), run)
+  saveBests(storage, merged.bests)
+  return merged
 }

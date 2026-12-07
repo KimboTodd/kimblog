@@ -1,0 +1,410 @@
+/**
+ * Replay choreography: turns one drop's engine events into timed view steps
+ * (drop, landing, each cascade beat, score count-up, row push, game over).
+ * Owner: gameplay sequencing. It decides WHEN things happen and emits cues
+ * (see `cues.ts`) for sound and effects; it never picks a sound or an effect.
+ * Phaser objects it drives: BoardView, Hud and the score fly-out text. The
+ * Play scene owns input, pause, the tutorial and engine state, and supplies
+ * them through `DirectorHost`.
+ */
+import * as Phaser from 'phaser'
+import type {
+  EngineEvent,
+  EngineResult,
+  EngineState,
+} from '../../lib/dropchain/engine'
+import {
+  isPushWarning,
+  type PipMeter,
+  pipMeter,
+} from '../../lib/dropchain/pips'
+import type { Cue } from './cues'
+import { reducedEffects } from './effects'
+import { cascadeTotal } from './score'
+import { ladderFor } from './sound/cueSound'
+import type { BeatRecord, LadderInfo } from './testApi'
+import { fallDuration, hitStop, stepPeriod, type Timing } from './timing'
+import type { BoardView } from './view/BoardView'
+import type { CameraRig } from './view/cameras'
+import type { Hud, Stats } from './view/Hud'
+import {
+  type BoardModel,
+  beatsOf,
+  mergeFalls,
+  type ScoredEvent,
+  viewOrder,
+} from './view/replay'
+
+type GravityEvent = Extract<EngineEvent, { type: 'gravity' }>
+
+/** What the director needs from the scene. */
+export type DirectorHost = {
+  board: BoardView
+  hud: Hud
+  timing(): Timing
+  inTutorial(): boolean
+  /** The replayed model, for the staging link. */
+  model(): BoardModel | null
+  /** Sound and effects for a moment (see `cues.ts`). */
+  cue(cue: Cue): void
+  /** Applies a view event to the replayed model. */
+  track(e: EngineEvent): void
+  showMeter(meter: PipMeter): void
+  settleMeter(linksDropped: number): void
+  /** Game over: track it, show the overlay, save the run. */
+  gameOver(e: EngineEvent, stats: Stats): void
+  /** The replay ended; `fallback` is the drop's final engine state. */
+  finish(fallback: EngineState): void
+}
+
+export class ReplayDirector {
+  /** Beats shown for the latest drop, in order (for the test API). */
+  beats: BeatRecord[] = []
+  /** The latest beat's ladder step and rate (for the test API). */
+  ladderInfo: LadderInfo | null = null
+  /** Step points of the current (or last) cascade, in order (for the test API). */
+  cascadeSteps: number[] = []
+  /** True while a cascade's total flies or counts into the score. */
+  counting = false
+  /** Full-meter warnings shown so far (for the test API). */
+  pushWarnings = 0
+  private timers: Phaser.Time.TimerEvent[] = []
+  private countTween: Phaser.Tweens.Tween | null = null
+  private readonly flyText: Phaser.GameObjects.Text
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    rig: CameraRig,
+    private readonly host: DirectorHost,
+  ) {
+    // The cascade total flies from the board to the HUD score: HUD layer.
+    this.flyText = rig.build('hud', () =>
+      scene.add
+        .text(0, 0, '', {
+          fontFamily: 'monospace',
+          fontSize: '40px',
+          fontStyle: 'bold',
+          color: '#ffffff',
+          stroke: '#0f172a',
+          strokeThickness: 6,
+        })
+        .setOrigin(0.5)
+        .setDepth(5)
+        .setVisible(false),
+    )
+  }
+
+  /** Runs `run` at `ms` after the replay started (now if `ms` is 0). */
+  at(ms: number, run: () => void): void {
+    if (ms <= 0) run()
+    else this.timers.push(this.scene.time.delayedCall(ms, run))
+  }
+
+  /** Forgets finished timers (the replay ended). */
+  clearTimers(): void {
+    this.timers = []
+  }
+
+  /** Stops the scheduled steps and the score fly-out. */
+  cancel(): void {
+    for (const t of this.timers) t.remove(false)
+    this.timers = []
+    this.countTween?.remove()
+    this.countTween = null
+    this.counting = false
+    this.flyText.setVisible(false)
+    this.scene.tweens.killTweensOf(this.flyText)
+  }
+
+  /**
+   * Replays a drop whose engine result is already applied: the drop and
+   * landing, each cascade step (glow → hit-stop → break → gravity) on a beat
+   * that tightens per step, row pushes and game over.
+   */
+  play(prev: EngineState, { state, events }: EngineResult): void {
+    const { host } = this
+    const { board, hud } = host
+    const t = host.timing()
+    this.beats = []
+    const active = prev.active
+    if (!active) return
+    const stats: Stats = {
+      score: prev.score,
+      level: prev.level,
+      linksDropped: prev.linksDropped,
+    }
+    const ordered = viewOrder(events)
+    const pushes = ordered.some(e => e.type === 'rowPushed')
+    let cursor = 0
+    // Beats so far in the current cascade (the row push starts a new one).
+    let combo = 0
+    // Step points of the open cascade; committed to the score when it ends.
+    let open: number[] | null = null
+    const commit = () => {
+      if (!open) return
+      cursor = this.commitCascade(cursor, stats, cascadeTotal(open), combo)
+      open = null
+    }
+
+    for (let i = 0; i < ordered.length; i++) {
+      const e = ordered[i]
+      if (e.type !== 'scored' && e.type !== 'gravity' && e.type !== 'levelUp') {
+        commit()
+      }
+      switch (e.type) {
+        case 'spawned':
+          // Shown first: the next link waits in the staging row (see viewOrder).
+          // The dropped link leaves the row in the same frame.
+          host.track(e)
+          stats.linksDropped += 1
+          hud.setStats(stats)
+          // A push-triggering spawn fills box 7 with its warning (rowPushed).
+          if (!pushes) host.showMeter(pipMeter(stats.linksDropped))
+          break
+        case 'dropStep':
+          break
+        case 'landed': {
+          const rows = e.y - active.y
+          host.cue({ type: 'drop' })
+          board.drop(e.x, e.y, rows)
+          board.setActive(host.model()?.active ?? null)
+          cursor += rows * t.dropRow
+          this.at(cursor, () => {
+            host.cue({ type: 'land' })
+            board.land(e.x, e.y)
+            host.track(e)
+          })
+          cursor += t.land
+          break
+        }
+        case 'scored': {
+          // Gravity and level-ups that belong to this step follow it.
+          const gravity: GravityEvent[] = []
+          let levelUp: number | null = null
+          while (i + 1 < ordered.length) {
+            const next = ordered[i + 1]
+            if (next.type === 'gravity') gravity.push(next)
+            else if (next.type === 'levelUp') levelUp = next.level
+            else break
+            i += 1
+          }
+          if (!open) {
+            open = []
+            this.at(cursor, () => {
+              this.cascadeSteps = []
+            })
+          }
+          const done = this.cascadeStep(
+            cursor,
+            combo,
+            e,
+            gravity,
+            levelUp,
+            stats,
+            open,
+          )
+          cursor = done.end
+          combo = done.combo
+          break
+        }
+        case 'gravity':
+          // Only reachable without a preceding `scored` (not emitted today).
+          this.at(cursor, () => host.track(e))
+          break
+        case 'levelUp':
+          this.at(cursor, () => {
+            stats.level = e.level
+            hud.setStats(stats)
+            host.cue({ type: 'levelUp' })
+          })
+          break
+        case 'rowPushed':
+          // Full strip: warn, hold a beat so the tick reads, then push.
+          this.at(cursor, () => this.warnPush(pipMeter(state.linksDropped)))
+          cursor += t.pushWarn
+          this.at(cursor, () => {
+            board.comboEnd()
+            host.track(e)
+            host.settleMeter(state.linksDropped)
+            board.pushRow()
+            host.cue({ type: 'rowPush' })
+          })
+          cursor += t.rowPush
+          combo = 0
+          break
+        case 'gameOver':
+          this.at(cursor, () => {
+            host.cue({ type: 'gameOver' })
+            host.gameOver(e, stats)
+          })
+          break
+      }
+    }
+    commit()
+    this.at(cursor, () => {
+      board.comboEnd()
+      host.finish(state)
+    })
+  }
+
+  /**
+   * Schedules one cascade step from `start` and returns when it ends. Each
+   * chain in the step is its own beat (glow → hit-stop → break, sound and
+   * "+points"), on a beat period that tightens with the combo count; then
+   * the step's gravity falls.
+   */
+  private cascadeStep(
+    start: number,
+    combo: number,
+    e: ScoredEvent,
+    gravity: GravityEvent[],
+    levelUp: number | null,
+    stats: Stats,
+    steps: number[],
+  ): { end: number; combo: number } {
+    const { host } = this
+    const { board, hud } = host
+    const t = host.timing()
+    const beats = beatsOf(e)
+    let cursor = start
+    let breakAt = start
+    beats.forEach((beat, i) => {
+      const n = combo + i + 1
+      const last = i === beats.length - 1
+      steps.push(beat.points)
+      this.at(cursor, () => board.glow(beat.cells, beat.unlocked, n))
+      breakAt = cursor + t.glow + hitStop(t, n)
+      this.at(breakAt, () => {
+        host.cue({ type: 'beat', n })
+        this.ladderInfo = ladderFor(n)
+        this.beats.push({
+          combo: n,
+          axis: beat.axis,
+          points: beat.points,
+          cells: beat.chain.map(({ x, y }) => ({ x, y })),
+          at: this.scene.time.now,
+        })
+        this.cascadeSteps.push(beat.points)
+        board.combo(n, cascadeTotal(this.cascadeSteps))
+        board.break(beat.cells, n)
+        host.cue({
+          type: 'popBeat',
+          n,
+          points: beat.points,
+          cells: beat.chain,
+        })
+        // The model drops the whole step at its last beat.
+        if (last) {
+          host.track(e)
+          if (levelUp !== null) {
+            stats.level = levelUp
+            host.cue({ type: 'levelUp' })
+          }
+        }
+        hud.setStats(stats)
+      })
+      // Next beat's break lands one beat period after this one.
+      const next = n + 1
+      cursor = Math.max(
+        breakAt,
+        breakAt + stepPeriod(t, n) - t.glow - hitStop(t, next),
+      )
+    })
+    combo += beats.length
+    if (gravity.length === 0) return { end: breakAt + t.break, combo }
+    // Cells start falling while the last break fades, so the break-to-fall
+    // gap is the beat period too.
+    const fallAt = breakAt + Math.max(0, stepPeriod(t, combo) - t.gravity)
+    const falls = mergeFalls(gravity)
+    const longest = Math.max(...falls.map(f => f.rows))
+    this.at(fallAt, () => {
+      for (const g of gravity) host.track(g)
+      if (!host.inTutorial()) host.cue({ type: 'fall', groups: falls.length })
+      board.fall(falls)
+    })
+    return { end: fallAt + fallDuration(t, longest), combo }
+  }
+
+  /**
+   * Ends a cascade at `start`: its running total flies to the HUD score and
+   * the score counts up to the new value, then a chime. Returns when it ends.
+   * With reduced effects there is no fly or punch and the score updates at
+   * once (the pops and the total already carried the information).
+   */
+  private commitCascade(
+    start: number,
+    stats: Stats,
+    total: number,
+    combo: number,
+  ): number {
+    const { host, flyText } = this
+    const { board, hud } = host
+    const { tweens } = this.scene
+    const t = host.timing()
+    // `stats.score` is what the HUD shows; it only changes when a count lands.
+    let from = 0
+    const to = () => from + total
+    const chime = () => {
+      stats.score = to()
+      hud.setScore(stats.score)
+      this.counting = false
+      this.countTween = null
+      if (!host.inTutorial()) host.cue({ type: 'scoreCommit', beat: combo + 1 })
+    }
+    if (reducedEffects()) {
+      this.at(start, () => {
+        from = stats.score
+        board.comboClear()
+        chime()
+      })
+      return start
+    }
+    const target = hud.scorePosition
+    const source = board.comboPosition
+    this.at(start, () => {
+      from = stats.score
+      this.counting = true
+      board.comboClear()
+      tweens.killTweensOf(flyText)
+      flyText
+        .setText(`+${total}`)
+        .setPosition(source.x, source.y)
+        .setAlpha(1)
+        .setScale(1)
+        .setVisible(true)
+      tweens.add({
+        targets: flyText,
+        x: target.x,
+        y: target.y,
+        scale: 0.6,
+        duration: t.scoreFly,
+        ease: 'Cubic.easeIn',
+        onComplete: () => flyText.setVisible(false),
+      })
+    })
+    this.at(start + t.scoreFly, () => {
+      hud.punchScore(t.scoreCount)
+      this.countTween = tweens.addCounter({
+        from,
+        to: to(),
+        duration: t.scoreCount,
+        ease: 'Quad.easeOut',
+        onUpdate: tween => hud.setScore(Math.round(tween.getValue() ?? to())),
+      })
+    })
+    this.at(start + t.scoreFly + t.scoreCount, () => {
+      this.countTween?.remove()
+      chime()
+    })
+    return start + t.scoreFly + t.scoreCount
+  }
+
+  /** Meter full: a short quiet tick and a pulse; the push follows. */
+  private warnPush(meter: PipMeter): void {
+    if (!isPushWarning(meter)) return
+    this.host.showMeter(meter)
+    if (this.host.inTutorial()) return
+    this.pushWarnings += 1
+    this.host.cue({ type: 'pushWarn' })
+  }
+}

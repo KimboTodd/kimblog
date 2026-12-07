@@ -1,8 +1,18 @@
+import type * as Phaser from 'phaser'
 import type { Bests, MergeResult } from '../../lib/dropchain/bests'
 import type { EngineState } from '../../lib/dropchain/engine'
-import type { SoundLabel } from './audio'
+import type { PipMeter } from '../../lib/dropchain/pips'
+import { audioSettings, type SoundLabel, soundCounts } from './audio'
 import type { AudioSettings } from './audioSettings'
+import type { ReplayDirector } from './director'
+import { reducedEffects } from './effects'
+import type { CueFx } from './fx/cueFx'
 import type { Action } from './input/controls'
+import type { RunRecord } from './runRecord'
+import { runningTotals } from './score'
+import type { TutorialFlow } from './tutorialFlow'
+import type { CameraRig } from './view/cameras'
+import type { Hud } from './view/Hud'
 import { type Orientation, WORLD } from './view/layout'
 
 export type Phase = 'title' | 'playing' | 'over'
@@ -134,16 +144,15 @@ export type TestTarget = {
   readonly rejected: number
   readonly orientation: Orientation
   readonly engineState: EngineState | null
-  readonly beats: BeatRecord[]
-  readonly audioInfo: AudioInfo
-  readonly soundInfo: Record<SoundLabel, number>
-  readonly pips: PipsInfo
-  readonly effectsInfo: EffectsInfo
-  readonly cameraOffsets: CameraOffsets
-  readonly ladderInfo: LadderInfo | null
-  readonly scoreInfo: ScoreInfo
-  readonly bestsInfo: BestsInfo | null
-  readonly tutorialInfo: TutorialInfo | null
+  readonly fx: CueFx
+  readonly director: ReplayDirector
+  readonly hud: Hud
+  readonly rig: CameraRig
+  readonly tutorial: TutorialFlow
+  readonly sound: { mute: boolean }
+  /** The pip meter as drawn. */
+  readonly shownMeter: PipMeter
+  readonly record: RunRecord
   setNextSeed(n: number): void
   setTimingScale(scale: number): void
   act(action: Action): boolean
@@ -153,6 +162,15 @@ declare global {
   interface Window {
     __DROPCHAIN__?: DropchainTestApi
   }
+}
+
+/** A camera's current shake offset (logical px); zero when it is not shaking. */
+const shakeOffset = (camera: Phaser.Cameras.Scene2D.Camera) => {
+  const { _offsetX: x, _offsetY: y } = camera.shakeEffect as unknown as {
+    _offsetX: number
+    _offsetY: number
+  }
+  return { x, y }
 }
 
 /** Installs the API; returns an uninstaller. */
@@ -191,17 +209,34 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     },
     state: () =>
       target.engineState ? structuredClone(target.engineState) : null,
-    beats: () => structuredClone(target.beats),
-    pips: () => ({ ...target.pips }),
-    effects: () => ({ ...target.effectsInfo }),
-    boardOffset: () => ({ ...target.cameraOffsets.board }),
-    hudOffset: () => ({ ...target.cameraOffsets.hud }),
-    score: () => structuredClone(target.scoreInfo),
-    ladder: () => (target.ladderInfo ? { ...target.ladderInfo } : null),
-    bests: () => structuredClone(target.bestsInfo),
-    audio: () => ({ ...target.audioInfo }),
-    sounds: () => ({ ...target.soundInfo }),
-    tutorial: () => structuredClone(target.tutorialInfo),
+    beats: () => structuredClone(target.director.beats),
+    pips: () => {
+      const { filled, total } = target.shownMeter
+      return { filled, total, warnings: target.director.pushWarnings }
+    },
+    effects: () => ({
+      reduced: reducedEffects(),
+      shakes: target.fx.shakes,
+      flashes: target.fx.flashes,
+    }),
+    boardOffset: () => shakeOffset(target.rig.board),
+    hudOffset: () => shakeOffset(target.rig.hud),
+    score: () => {
+      const { cascadeSteps, counting } = target.director
+      const totals = runningTotals(cascadeSteps)
+      return {
+        displayed: target.hud.shownScore,
+        cascadeTotal: totals[totals.length - 1] ?? 0,
+        steps: [...cascadeSteps],
+        counting,
+      }
+    },
+    ladder: () =>
+      target.director.ladderInfo ? { ...target.director.ladderInfo } : null,
+    bests: () => structuredClone(target.record.info),
+    audio: () => ({ ...audioSettings(), applied: target.sound.mute }),
+    sounds: () => soundCounts(),
+    tutorial: () => structuredClone(target.tutorial.info),
     seed: n => target.setNextSeed(n),
     act: action => target.act(action),
     setTimingScale: scale => target.setTimingScale(scale),
