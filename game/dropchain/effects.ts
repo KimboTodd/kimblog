@@ -1,6 +1,7 @@
 /**
- * The reduced-effects setting: no Phaser, no Next, so specs can import it.
- * Screen shake and flashes do nothing while it is on.
+ * The reduced-effects setting and the shake and flash presets: no Phaser, no
+ * Next, so specs can import it. Screen shake and flashes do nothing while
+ * reduced effects is on.
  */
 
 /** localStorage key for the saved choice ("true" or "false"). */
@@ -51,5 +52,27 @@ export const setReducedEffects = (value: boolean): void => {
     window.localStorage.setItem(EFFECTS_KEY, String(value))
   } catch {
     // Applies for this session only.
+  }
+}
+
+export type ShakeKind = 'rowPush' | 'chain' | 'gameOver'
+export type Shake = { duration: number; intensity: number }
+
+/** Hard ceilings: a shake is at most this strong (fraction of the canvas) and long. */
+export const MAX_SHAKE_INTENSITY = 0.012
+export const MAX_SHAKE_MS = 320
+
+const SHAKES: Record<ShakeKind, Shake> = {
+  rowPush: { duration: 160, intensity: 0.006 },
+  chain: { duration: 140, intensity: 0.005 },
+  gameOver: { duration: 300, intensity: 0.01 },
+}
+
+/** The camera shake for `kind`, clamped to the ceilings. */
+export const shakeFor = (kind: ShakeKind): Shake => {
+  const { duration, intensity } = SHAKES[kind]
+  return {
+    duration: Math.min(MAX_SHAKE_MS, duration),
+    intensity: Math.min(MAX_SHAKE_INTENSITY, intensity),
   }
 }

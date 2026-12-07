@@ -27,7 +27,12 @@ import {
 } from '../audio'
 import { browserBestsStorage } from '../bestsStore'
 import { EVENTS, EventBus } from '../EventBus'
-import { reducedEffects, setReducedEffects } from '../effects'
+import {
+  reducedEffects,
+  type ShakeKind,
+  setReducedEffects,
+  shakeFor,
+} from '../effects'
 import {
   type Action,
   bindControls,
@@ -91,6 +96,9 @@ const guessInputMode = (): InputMode => {
   }
 }
 
+/** The cascade beat ("CHAIN ×n") that shakes the screen. */
+const CHAIN_SHAKE_AT = 3
+
 type GravityEvent = Extract<EngineEvent, { type: 'gravity' }>
 
 export class Play extends Phaser.Scene implements TestTarget {
@@ -114,6 +122,8 @@ export class Play extends Phaser.Scene implements TestTarget {
   rejected = 0
   /** Last-drop warnings shown so far (for the test API). */
   pushWarnings = 0
+  /** Camera shakes started so far (for the test API). */
+  shakes = 0
   /** Beats shown for the latest drop, in order (for the test API). */
   beats: BeatRecord[] = []
   /** This run's records, folded from each drop's events (see runStats). */
@@ -210,7 +220,7 @@ export class Play extends Phaser.Scene implements TestTarget {
   }
 
   get effectsInfo(): EffectsInfo {
-    return { reduced: reducedEffects() }
+    return { reduced: reducedEffects(), shakes: this.shakes }
   }
 
   get audioInfo(): AudioInfo {
@@ -255,6 +265,18 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.hud.setReducedEffects(reducedEffects())
   }
 
+  /**
+   * A short camera shake. Skipped with reduced effects. `force` stays off, so
+   * a shake already running is not restarted or stacked.
+   */
+  private shake(kind: ShakeKind): void {
+    const camera = this.cameras.main
+    if (reducedEffects() || camera.shakeEffect.isRunning) return
+    const { duration, intensity } = shakeFor(kind)
+    camera.shake(duration, intensity, false)
+    this.shakes += 1
+  }
+
   private showTitle(): void {
     this.board.render(emptyModel())
     this.hud.setStats({ score: 0, level: 1, linksDropped: 0 })
@@ -275,6 +297,8 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.paused = paused
     this.time.paused = true
     this.tweens.pauseAll()
+    // Camera effects keep their own clock; end a shake so the board is at rest.
+    this.cameras.main.shakeEffect.reset()
     this.pauseView.show()
   }
 
@@ -515,6 +539,7 @@ export class Play extends Phaser.Scene implements TestTarget {
             this.board.comboEnd()
             this.track(e)
             this.board.pushRow()
+            this.shake('rowPush')
           })
           cursor += t.rowPush
           combo = 0
@@ -522,6 +547,7 @@ export class Play extends Phaser.Scene implements TestTarget {
         case 'gameOver':
           this.at(cursor, () => {
             playSound(this, 'gameOver')
+            this.shake('gameOver')
             this.track(e)
             this.board.setActive(null, false)
             this.phase = 'over'
@@ -578,6 +604,8 @@ export class Play extends Phaser.Scene implements TestTarget {
           at: this.time.now,
         })
         this.board.combo(n)
+        // One shake per cascade, when the chain reaches 3 links.
+        if (n === CHAIN_SHAKE_AT) this.shake('chain')
         this.board.break(beat.cells, n)
         this.board.pop(beat.chain, beat.points, n)
         stats.score += beat.points
