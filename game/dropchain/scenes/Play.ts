@@ -28,6 +28,7 @@ import { saveDailyOnce, storedDaily } from '../dailyStore'
 import { ReplayDirector } from '../director'
 import { bindBus, EVENTS, EventBus, markSceneReady } from '../EventBus'
 import { reducedEffects, setReducedEffects } from '../effects'
+import { requestFullscreen, shouldRequestFullscreen } from '../fullscreen'
 import { CueFx } from '../fx/cueFx'
 import { walkTo } from '../input/aim'
 import {
@@ -94,6 +95,8 @@ export class Play extends Phaser.Scene implements TestTarget {
   fastForwards = 0
   /** Inputs rejected with a nudge (for the test API). */
   rejected = 0
+  /** Fullscreen requests made this page load (at most one). */
+  fullscreenRequests = 0
   /** The fill meter as drawn (for the test API). */
   shownMeter: PipMeter = pipMeter(0)
   readonly record = new RunRecord()
@@ -452,7 +455,14 @@ export class Play extends Phaser.Scene implements TestTarget {
   act(action: Action): boolean {
     // The first press while paused only resumes; it must not also move or drop.
     if (this.blocked()) return false
-    if (action === 'start') return this.begin(this.startMode())
+    if (action === 'start') {
+      // Synchronously in the tap or key handler: that is the user gesture.
+      if (shouldRequestFullscreen(this.fullscreenRequests > 0, true)) {
+        const dryRun = Boolean(this.registry.get(REGISTRY.testApi))
+        if (requestFullscreen(dryRun)) this.fullscreenRequests += 1
+      }
+      return this.begin(this.startMode())
+    }
     if (this.phase !== 'playing' || !this.state) return false
     if (action === 'drop') {
       if (this.busy) return this.fastForward()

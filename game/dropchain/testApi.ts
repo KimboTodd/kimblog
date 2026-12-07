@@ -140,6 +140,8 @@ export type DropchainTestApi = {
   audio(): AudioInfo
   /** Sound plays requested so far, per label (move tick, fall = step, land, ...). */
   sounds(): Record<SoundLabel, number>
+  /** Fullscreen requests made this page load. */
+  fullscreen(): { requested: number }
   /** Reduced effects on/off, and the shakes and flashes started so far. */
   effects(): EffectsInfo
   /** The board camera's current shake offset (logical px). */
@@ -171,6 +173,7 @@ export type TestTarget = {
   readonly actions: number
   readonly fastForwards: number
   readonly rejected: number
+  readonly fullscreenRequests: number
   readonly orientation: Orientation
   readonly engineState: EngineState | null
   readonly dailyInfo: DailyInfo
@@ -244,6 +247,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
       const { filled, total } = target.shownMeter
       return { filled, total, warnings: target.director.pushWarnings }
     },
+    fullscreen: () => ({ requested: target.fullscreenRequests }),
     effects: () => ({
       reduced: reducedEffects(),
       shakes: target.fx.shakes,
