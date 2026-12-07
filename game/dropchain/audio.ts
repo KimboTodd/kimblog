@@ -19,6 +19,32 @@ export const SOUNDS = {
 export type SoundKey = keyof typeof SOUNDS
 
 /**
+ * The move tick: placeholder, the 'step' sound higher and quieter. The user
+ * will author a real 8-bit move sound in ChipTone to replace it.
+ */
+export const MOVE_TICK_RATE = 1.6
+export const MOVE_TICK_GAIN = 0.35
+
+/** A move ticks only when the link really changes column. */
+export const shouldTickMove = (prevX: number, nextX: number): boolean =>
+  prevX !== nextX
+
+/** What a play is counted as: the sound key, or a variant that reuses one. */
+export type SoundLabel = SoundKey | 'move' | 'warn'
+
+const counts: Record<SoundLabel, number> = {
+  step: 0,
+  land: 0,
+  score: 0,
+  gameOver: 0,
+  move: 0,
+  warn: 0,
+}
+
+/** Plays requested so far per label (for the test API; counts even when muted). */
+export const soundCounts = (): Record<SoundLabel, number> => ({ ...counts })
+
+/**
  * Formats to offer the loader, in preference order; Phaser picks the first one
  * the browser can play. m4a covers iOS Safari before 18.4 (no Ogg).
  */
@@ -83,8 +109,13 @@ export const onAudioChange = (
 export const playSound = (
   scene: Phaser.Scene,
   key: SoundKey,
-  { gain = 1, rate = 1 }: { gain?: number; rate?: number } = {},
+  {
+    gain = 1,
+    rate = 1,
+    label = key,
+  }: { gain?: number; rate?: number; label?: SoundLabel } = {},
 ): void => {
+  counts[label] += 1
   if (!scene.cache.audio.exists(key)) return
   scene.sound.play(key, {
     volume: audioSettings().sfx * gain,
@@ -99,12 +130,21 @@ export const playSound = (
  * detune, so the notes stay in tune; mute and the SFX volume still apply.
  */
 export const playBeat = (scene: Phaser.Scene, beat: number): void => {
+  counts.score += 1
   if (!scene.cache.audio.exists('score')) return
   scene.sound.play('score', {
     volume: audioSettings().sfx,
     rate: ladderRate(beat),
   })
 }
+
+/** The move tick (see `MOVE_TICK_RATE`); mute and SFX volume apply. */
+export const playMoveTick = (scene: Phaser.Scene): void =>
+  playSound(scene, 'step', {
+    gain: MOVE_TICK_GAIN,
+    rate: MOVE_TICK_RATE,
+    label: 'move',
+  })
 
 /**
  * Resumes a suspended WebAudio context. Call from input handlers: Phaser

@@ -4,6 +4,7 @@
  */
 import { expect, test } from '@playwright/test'
 import {
+  LADDER_BASE_SEMITONES,
   LADDER_SEMITONES,
   LADDER_STEPS,
   ladderRate,
@@ -16,19 +17,29 @@ import type {} from '../../game/dropchain/testApi'
 import { setUpCascade } from './dropchainHelpers'
 
 test.describe('chain ladder (pure)', () => {
-  test('beat 1 plays the sample as recorded', () => {
-    expect(ladderRate(1)).toBe(1)
+  test('beat 1 plays at the base, a fourth below the sample', () => {
+    expect(LADDER_BASE_SEMITONES).toBe(-5)
+    expect(ladderRate(1)).toBeCloseTo(2 ** (LADDER_BASE_SEMITONES / 12), 10)
+    expect(ladderRate(1)).toBeLessThan(1)
+  })
+
+  test('the top rate is lower than the unshifted ladder (3.36x)', () => {
+    expect(ladderRate(LADDER_STEPS)).toBeCloseTo(2 ** (16 / 12), 10)
+    expect(ladderRate(LADDER_STEPS)).toBeLessThan(2 ** (21 / 12))
   })
 
   test('each beat is the next major-pentatonic step', () => {
     expect(LADDER_SEMITONES).toEqual([0, 2, 4, 7, 9, 12, 14, 16, 19, 21])
     LADDER_SEMITONES.forEach((semitones, i) => {
-      expect(ladderRate(i + 1)).toBeCloseTo(2 ** (semitones / 12), 10)
+      expect(ladderRate(i + 1)).toBeCloseTo(
+        2 ** ((LADDER_BASE_SEMITONES + semitones) / 12),
+        10,
+      )
     })
   })
 
-  test('the 6th beat is an octave up', () => {
-    expect(ladderRate(6)).toBeCloseTo(2, 10)
+  test('the 6th beat is an octave above beat 1', () => {
+    expect(ladderRate(6) / ladderRate(1)).toBeCloseTo(2, 10)
   })
 
   test('rates climb for every step', () => {
@@ -51,7 +62,7 @@ test.describe('chain ladder (pure)', () => {
       expect(rate, `beat ${beat}`).toBeGreaterThanOrEqual(MIN_RATE)
       expect(rate, `beat ${beat}`).toBeLessThanOrEqual(MAX_RATE)
     }
-    expect(ladderRate(Number.NEGATIVE_INFINITY)).toBe(1)
+    expect(ladderRate(Number.NEGATIVE_INFINITY)).toBe(ladderRate(1))
   })
 
   test('the top rate is within bounds', () => {
@@ -70,6 +81,9 @@ test.describe('chain ladder in the game', () => {
     const ladder = await page.evaluate(() => window.__DROPCHAIN__?.ladder())
     expect(ladder?.beat).toBe(5)
     expect(ladder?.step).toBe(4)
-    expect(ladder?.rate).toBeCloseTo(2 ** (9 / 12), 10)
+    expect(ladder?.rate).toBeCloseTo(
+      2 ** ((LADDER_BASE_SEMITONES + 9) / 12),
+      10,
+    )
   })
 })

@@ -4,6 +4,11 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 import {
+  MOVE_TICK_GAIN,
+  MOVE_TICK_RATE,
+  shouldTickMove,
+} from '../../game/dropchain/audio'
+import {
   AUDIO_KEY,
   DEFAULT_AUDIO,
   MAX_DETUNE_CENTS,

@@ -25,8 +25,12 @@ import {
   audioSettings,
   onAudioChange,
   playBeat,
+  playMoveTick,
   playSound,
   resumeAudio,
+  type SoundLabel,
+  shouldTickMove,
+  soundCounts,
   toggleMute,
 } from '../audio'
 import { browserBestsStorage } from '../bestsStore'
@@ -342,6 +346,10 @@ export class Play extends Phaser.Scene implements TestTarget {
     }
   }
 
+  get soundInfo(): Record<SoundLabel, number> {
+    return soundCounts()
+  }
+
   get audioInfo(): AudioInfo {
     return { ...audioSettings(), applied: this.sound.mute }
   }
@@ -566,10 +574,12 @@ export class Play extends Phaser.Scene implements TestTarget {
   /** Moves only touch the staging row, so they show at once. */
   private applyMoves({ state, events }: EngineResult): boolean {
     if (events.length === 0 || !this.model || !state.active) return false
+    const prevX = this.state?.active?.x ?? state.active.x
     this.state = state
     this.actions += 1
     for (const e of events) this.model = applyViewEvent(this.model, e)
     this.board.moveActive(state.active.x)
+    if (shouldTickMove(prevX, state.active.x)) playMoveTick(this)
     const step = this.currentStep()
     if (step?.goal === 'move' && state.active.x === step.target && !this.busy) {
       this.nextTutorialStep()
@@ -835,6 +845,10 @@ export class Play extends Phaser.Scene implements TestTarget {
     const longest = Math.max(...falls.map(f => f.rows))
     this.at(fallAt, () => {
       for (const g of gravity) this.track(g)
+      // One fall sound per falling group (this step's merged gravity).
+      if (this.tutorialStep === null && falls.length > 0) {
+        playSound(this, 'step')
+      }
       this.board.fall(falls)
     })
     return { end: fallAt + fallDuration(t, longest), combo }
@@ -918,7 +932,7 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.showMeter(meter)
     if (this.tutorialStep !== null) return
     this.pushWarnings += 1
-    playSound(this, 'step', { gain: 0.6, rate: 1.8 })
+    playSound(this, 'step', { gain: 0.6, rate: 1.8, label: 'warn' })
     this.hud.warnPush()
   }
 

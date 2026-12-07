@@ -1,5 +1,6 @@
 import type { Bests, MergeResult } from '../../lib/dropchain/bests'
 import type { EngineState } from '../../lib/dropchain/engine'
+import type { SoundLabel } from './audio'
 import type { AudioSettings } from './audioSettings'
 import type { Action } from './input/controls'
 import { type Orientation, WORLD } from './view/layout'
@@ -101,6 +102,8 @@ export type DropchainTestApi = {
   bests(): BestsInfo | null
   /** Audio settings in effect; `applied` is the sound manager's mute flag. */
   audio(): AudioInfo
+  /** Sound plays requested so far, per label (move tick, fall = step, land, ...). */
+  sounds(): Record<SoundLabel, number>
   /** Reduced effects on/off, and the shakes and flashes started so far. */
   effects(): EffectsInfo
   /** The board camera's current shake offset (logical px). */
@@ -133,6 +136,7 @@ export type TestTarget = {
   readonly engineState: EngineState | null
   readonly beats: BeatRecord[]
   readonly audioInfo: AudioInfo
+  readonly soundInfo: Record<SoundLabel, number>
   readonly pips: PipsInfo
   readonly effectsInfo: EffectsInfo
   readonly cameraOffsets: CameraOffsets
@@ -196,6 +200,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     ladder: () => (target.ladderInfo ? { ...target.ladderInfo } : null),
     bests: () => structuredClone(target.bestsInfo),
     audio: () => ({ ...target.audioInfo }),
+    sounds: () => ({ ...target.soundInfo }),
     tutorial: () => structuredClone(target.tutorialInfo),
     seed: n => target.setNextSeed(n),
     act: action => target.act(action),
