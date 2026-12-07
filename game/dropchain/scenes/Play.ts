@@ -7,7 +7,15 @@ import {
   type EngineState,
   move,
 } from '../../../lib/dropchain/engine'
-import { playBeat, playSound, resumeAudio } from '../audio'
+import {
+  applyAudio,
+  audioSettings,
+  onAudioChange,
+  playBeat,
+  playSound,
+  resumeAudio,
+  toggleMute,
+} from '../audio'
 import { EVENTS, EventBus } from '../EventBus'
 import {
   type Action,
@@ -16,6 +24,7 @@ import {
 } from '../input/controls'
 import { REGISTRY } from '../options'
 import {
+  type AudioInfo,
   type BeatRecord,
   installTestApi,
   type Phase,
@@ -110,7 +119,11 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.hud = new Hud(this, {
       act: a => this.act(a),
       showInstructions: () => this.showInstructions(),
+      toggleMute: () => toggleMute(this),
     })
+    applyAudio(this)
+    this.hud.setMuted(audioSettings().muted)
+    const offAudio = onAudioChange(s => this.hud.setMuted(s.muted))
     this.tutorialView = new TutorialView(this, () => this.skipTutorial())
     this.orientationNow = bindOrientation(this, o => this.hud.place(o))
     this.autoTutorial = this.registry.get(REGISTRY.tutorial) ?? true
@@ -124,6 +137,9 @@ export class Play extends Phaser.Scene implements TestTarget {
       act: a => this.act(a),
       aim: c => this.aim(c),
       onInput: () => resumeAudio(this),
+      onMute: () => {
+        if (!this.locked) toggleMute(this)
+      },
     })
 
     const onClosed = () => {
@@ -139,6 +155,7 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.events.once(Phaser.Scenes.Events.DESTROY, () => {
       EventBus.off(EVENTS.instructionsClosed, onClosed)
       EventBus.off(EVENTS.replayTutorial, onReplay)
+      offAudio()
     })
 
     this.showTitle()
@@ -161,6 +178,10 @@ export class Play extends Phaser.Scene implements TestTarget {
 
   get idle(): boolean {
     return !this.busy
+  }
+
+  get audioInfo(): AudioInfo {
+    return { ...audioSettings(), applied: this.sound.mute }
   }
 
   get engineState(): EngineState | null {

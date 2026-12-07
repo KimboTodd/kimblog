@@ -36,6 +36,7 @@ export type HudLayout = {
   score: { x: number; y: number; originX: number }
   stats: { x: number; y: number; originX: number }
   help: Box
+  mute: Box
   hint: { x: number; y: number; wrap: number; text: string }
   left: Box
   drop: Box
@@ -57,7 +58,7 @@ export const WORLD = {
 } as const
 
 const TOUCH_HINT = 'TAP OR SWIPE ◀ ▶ TO AIM, ▼ TO DROP'
-const KEYS_HINT = 'KEYS: ← → MOVE   ↓ DROP   S START'
+const KEYS_HINT = 'KEYS: ← → MOVE   ↓ DROP   S START   M MUTE'
 
 const portraitHud = (): HudLayout => {
   // 88 logical px stays ≥ 44 CSS px down to a 360 px wide screen.
@@ -68,12 +69,14 @@ const portraitHud = (): HudLayout => {
     width: size,
     height: size,
   }
+  const mute = { ...help, x: help.x - size - 8 }
   const { side, gap, height } = PAD
   const dropWidth = BOARD_WIDTH - 2 * (side + gap)
   return {
     score: { x: BOARD_LEFT, y: STAT_Y, originX: 0 },
-    stats: { x: help.x - size / 2 - 14, y: STAT_Y, originX: 1 },
+    stats: { x: mute.x - size / 2 - 14, y: STAT_Y, originX: 1 },
     help,
+    mute,
     hint: {
       x: GAME_WIDTH / 2,
       y: BOARD_BOTTOM + 56,
@@ -104,6 +107,7 @@ const landscapeHud = (): HudLayout => {
     width: size,
     height: size,
   }
+  const mute = { ...help, y: help.y + size + 10 }
   const { side, height } = PAD
   const gap = 12
   const padY = BOARD_BOTTOM - height / 2
@@ -111,6 +115,7 @@ const landscapeHud = (): HudLayout => {
     score: { x: left, y: scrollY + 60, originX: 0 },
     stats: { x: left, y: scrollY + 110, originX: 0 },
     help,
+    mute,
     hint: {
       x: left + colWidth / 2,
       y: scrollY + 340,

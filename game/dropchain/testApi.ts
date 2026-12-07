@@ -1,4 +1,5 @@
 import type { EngineState } from '../../lib/dropchain/engine'
+import type { AudioSettings } from './audioSettings'
 import type { Action } from './input/controls'
 import { type Orientation, WORLD } from './view/layout'
 
@@ -13,6 +14,9 @@ export type TutorialInfo = {
   /** The prompt as worded for the current input (keys or touch). */
   prompt: string
 }
+
+/** The saved audio settings, and whether the sound manager is muted now. */
+export type AudioInfo = AudioSettings & { applied: boolean }
 
 /** One cascade beat as shown: a single chain breaking. */
 export type BeatRecord = {
@@ -57,6 +61,8 @@ export type DropchainTestApi = {
   tutorial(): TutorialInfo | null
   /** Beats shown so far for the latest drop, in order. */
   beats(): BeatRecord[]
+  /** Audio settings in effect; `applied` is the sound manager's mute flag. */
+  audio(): AudioInfo
   /** Seed for the next `start` (otherwise random). */
   seed(n: number): void
   /** Same path as keys and buttons; false when ignored or rejected. */
@@ -76,6 +82,7 @@ export type TestTarget = {
   readonly orientation: Orientation
   readonly engineState: EngineState | null
   readonly beats: BeatRecord[]
+  readonly audioInfo: AudioInfo
   readonly tutorialInfo: TutorialInfo | null
   setNextSeed(n: number): void
   setTimingScale(scale: number): void
@@ -119,6 +126,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     state: () =>
       target.engineState ? structuredClone(target.engineState) : null,
     beats: () => structuredClone(target.beats),
+    audio: () => ({ ...target.audioInfo }),
     tutorial: () => structuredClone(target.tutorialInfo),
     seed: n => target.setNextSeed(n),
     act: action => target.act(action),

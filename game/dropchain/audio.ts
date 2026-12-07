@@ -1,4 +1,11 @@
 import type * as Phaser from 'phaser'
+import {
+  type AudioSettings,
+  loadAudioSettings,
+  sanitizeAudio,
+  saveAudioSettings,
+  sfxDetune,
+} from './audioSettings'
 
 /** Sound keys → file names (without extension) under the asset base. */
 export const SOUNDS = {
@@ -25,9 +32,55 @@ export const loadSounds = (scene: Phaser.Scene, base: string): void => {
   }
 }
 
-/** Plays a sound if it loaded. A missing or undecodable file stays silent. */
+let settings: AudioSettings | null = null
+const listeners = new Set<(settings: AudioSettings) => void>()
+
+/** The current settings (a copy), loaded from storage on first use. */
+export const audioSettings = (): AudioSettings => {
+  settings ??= loadAudioSettings()
+  return { ...settings }
+}
+
+/**
+ * Puts the settings on the sound manager: master volume and mute. SFX volume
+ * is applied per sound in `playSound`. Call when a scene starts.
+ */
+export const applyAudio = (scene: Phaser.Scene): void => {
+  const { master, muted } = audioSettings()
+  scene.sound.volume = master
+  scene.sound.mute = muted
+}
+
+/** Changes and saves the settings, applies them, and tells subscribers. */
+export const setAudio = (
+  scene: Phaser.Scene,
+  patch: Partial<AudioSettings>,
+): void => {
+  settings = sanitizeAudio({ ...audioSettings(), ...patch })
+  saveAudioSettings(settings)
+  applyAudio(scene)
+  for (const listener of listeners) listener({ ...settings })
+}
+
+export const toggleMute = (scene: Phaser.Scene): void =>
+  setAudio(scene, { muted: !audioSettings().muted })
+
+/** Calls `listener` after each change; returns the unsubscriber. */
+export const onAudioChange = (
+  listener: (settings: AudioSettings) => void,
+): (() => void) => {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+/**
+ * Plays a sound if it loaded, at the SFX volume. A missing or undecodable
+ * file stays silent. Repeated sounds get a small random detune so they don't
+ * sound machine-gunned (WebAudio only; HTML5 audio ignores it).
+ */
 export const playSound = (scene: Phaser.Scene, key: SoundKey): void => {
-  if (scene.cache.audio.exists(key)) scene.sound.play(key)
+  if (!scene.cache.audio.exists(key)) return
+  scene.sound.play(key, { volume: audioSettings().sfx, detune: sfxDetune() })
 }
 
 /**
@@ -36,7 +89,10 @@ export const playSound = (scene: Phaser.Scene, key: SoundKey): void => {
  */
 export const playBeat = (scene: Phaser.Scene, beat: number): void => {
   if (!scene.cache.audio.exists('score')) return
-  scene.sound.play('score', { rate: Math.min(2, 1 + 0.08 * (beat - 1)) })
+  scene.sound.play('score', {
+    volume: audioSettings().sfx,
+    rate: Math.min(2, 1 + 0.08 * (beat - 1)),
+  })
 }
 
 /**

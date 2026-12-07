@@ -18,6 +18,7 @@ export type Stats = { score: number; level: number; linksDropped: number }
 export type HudHandlers = {
   act: (action: Action) => boolean
   showInstructions: () => void
+  toggleMute: () => void
 }
 
 /**
@@ -33,10 +34,14 @@ export class Hud {
   private readonly subtitle: Phaser.GameObjects.Text
   private readonly startButton: Button
   private readonly help: Button
+  private readonly mute: Button
   private readonly hint: Phaser.GameObjects.Text
   private readonly pad: { left: Button; drop: Button; right: Button }
 
-  constructor(scene: Phaser.Scene, { act, showInstructions }: HudHandlers) {
+  constructor(
+    scene: Phaser.Scene,
+    { act, showInstructions, toggleMute }: HudHandlers,
+  ) {
     const text = (size: number): Phaser.Types.GameObjects.Text.TextStyle => ({
       fontFamily: 'monospace',
       fontSize: `${size}px`,
@@ -51,6 +56,9 @@ export class Hud {
     this.help = addButton(scene, 0, 0, 1, 1, '?', showInstructions, 36)
     this.help.bg.setStrokeStyle(2, COLORS.green, 0.6)
     this.help.label.setAlpha(0.8)
+
+    this.mute = addButton(scene, 0, 0, 1, 1, '♪', toggleMute, 36)
+    this.mute.bg.setStrokeStyle(2, COLORS.green, 0.6)
 
     this.hint = scene.add
       .text(0, 0, '', { ...text(22), lineSpacing: 10 })
@@ -104,6 +112,7 @@ export class Hud {
     this.score.setPosition(l.score.x, l.score.y).setOrigin(l.score.originX, 0.5)
     this.stats.setPosition(l.stats.x, l.stats.y).setOrigin(l.stats.originX, 0.5)
     this.help.place(l.help)
+    this.mute.place(l.mute)
     this.hint
       .setText(l.hint.text)
       .setPosition(l.hint.x, l.hint.y)
@@ -111,6 +120,11 @@ export class Hud {
     this.pad.left.place(l.left)
     this.pad.drop.place(l.drop)
     this.pad.right.place(l.right)
+  }
+
+  /** Shows the mute icon: a note, struck out while muted. */
+  setMuted(muted: boolean): void {
+    this.mute.label.setText(muted ? '♪×' : '♪').setAlpha(muted ? 0.5 : 0.8)
   }
 
   setStats({ score, level, linksDropped }: Stats): void {

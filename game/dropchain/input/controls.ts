@@ -9,12 +9,14 @@ export type ControlHandlers = {
   act: (action: Action) => boolean
   /** Tap on a board column: aim there, or drop if already aimed there. */
   aim: (column: number) => boolean
+  /** The `M` key. */
+  onMute?: () => void
   /** Runs first on every key or pointer press (used to resume audio). */
   onInput?: () => void
 }
 
 /**
- * Keyboard: ←/→ move, ↓ drop, S start (arrow keys are captured so the page
+ * Keyboard: ←/→ move, ↓ drop, S start, M mute (arrow keys are captured so the page
  * doesn't scroll). Pointer: a tap on the board aims or drops (on release, so
  * a swipe never also taps); a quick swipe anywhere off the buttons moves
  * (one column per column-width travelled) or drops (downward). Presses on
@@ -24,7 +26,7 @@ export const bindControls = (
   scene: Phaser.Scene,
   handlers: ControlHandlers,
 ): void => {
-  const { act, aim, onInput } = handlers
+  const { act, aim, onInput, onMute } = handlers
   const kb = scene.input.keyboard
   if (kb) {
     kb.addCapture('LEFT,RIGHT,DOWN')
@@ -40,6 +42,11 @@ export const bindControls = (
     // No auto-repeat for drop/start: holding ↓ must not chain drops.
     kb.on('keydown-DOWN', onKey('drop', false))
     kb.on('keydown-S', onKey('start', false))
+    kb.on('keydown-M', (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
+      onInput?.()
+      onMute?.()
+    })
   }
 
   // Where the current press started: a board column, or neither.
