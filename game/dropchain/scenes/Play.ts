@@ -7,6 +7,7 @@ import {
   type EngineState,
   move,
 } from '../../../lib/dropchain/engine'
+import { playSound, resumeAudio, type SoundKey } from '../audio'
 import { EVENTS, EventBus } from '../EventBus'
 import {
   type Action,
@@ -62,7 +63,11 @@ export class Play extends Phaser.Scene {
       act: a => this.act(a),
       showInstructions: () => this.showInstructions(),
     })
-    bindControls(this, { act: a => this.act(a), aim: c => this.aim(c) })
+    bindControls(this, {
+      act: a => this.act(a),
+      aim: c => this.aim(c),
+      onInput: () => resumeAudio(this),
+    })
 
     const onClosed = () => {
       this.locked = false
@@ -180,7 +185,8 @@ export class Play extends Phaser.Scene {
     flush()
   }
 
-  private show(e: EngineEvent): void {
+  private show(e: EngineEvent, sound?: SoundKey): void {
+    if (sound) playSound(this, sound)
     if (!this.model) return
     this.model = applyEvent(this.model, e)
     this.board.render(this.model)
@@ -191,9 +197,9 @@ export class Play extends Phaser.Scene {
       case 'moved':
         return [{ wait: 0, run: () => this.show(e) }]
       case 'dropStep':
-        return [{ wait: TIMING.dropStep, run: () => this.show(e) }]
+        return [{ wait: TIMING.dropStep, run: () => this.show(e, 'step') }]
       case 'landed':
-        return [{ wait: TIMING.landed, run: () => this.show(e) }]
+        return [{ wait: TIMING.landed, run: () => this.show(e, 'land') }]
       case 'scored':
         return [
           {
@@ -205,6 +211,7 @@ export class Play extends Phaser.Scene {
                 this.board.render(this.model)
               }
               this.board.pulse(e.cells)
+              playSound(this, 'score')
               stats.score += e.points
               this.hud.setStats(stats)
             },
@@ -241,7 +248,7 @@ export class Play extends Phaser.Scene {
           {
             wait: 0,
             run: () => {
-              this.show(e)
+              this.show(e, 'gameOver')
               this.phase = 'over'
               this.hud.showOverlay(
                 'GAME OVER',

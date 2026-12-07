@@ -8,6 +8,8 @@ export type ControlHandlers = {
   act: (action: Action) => boolean
   /** Tap on a board column: aim there, or drop if already aimed there. */
   aim: (column: number) => boolean
+  /** Runs first on every key or pointer press (used to resume audio). */
+  onInput?: () => void
 }
 
 /**
@@ -19,7 +21,7 @@ export const bindControls = (
   scene: Phaser.Scene,
   handlers: ControlHandlers,
 ): void => {
-  const { act, aim } = handlers
+  const { act, aim, onInput } = handlers
   const kb = scene.input.keyboard
   if (kb) {
     kb.addCapture('LEFT,RIGHT,DOWN')
@@ -27,6 +29,7 @@ export const bindControls = (
       (action: Action, allowRepeat: boolean) => (e: KeyboardEvent) => {
         if (e.metaKey || e.ctrlKey || e.altKey) return
         if (e.repeat && !allowRepeat) return
+        onInput?.()
         act(action)
       }
     kb.on('keydown-LEFT', onKey('left', true))
@@ -39,6 +42,7 @@ export const bindControls = (
   scene.input.on(
     'pointerdown',
     (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      onInput?.()
       if (over.length > 0) return
       const column = columnAt(pointer.worldX, pointer.worldY)
       if (column !== null) aim(column)

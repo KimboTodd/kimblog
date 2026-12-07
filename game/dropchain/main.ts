@@ -1,12 +1,18 @@
 import * as Phaser from 'phaser'
+import { DEFAULT_ASSET_BASE, type GameOptions, REGISTRY } from './options'
 import { Boot } from './scenes/Boot'
 import { Play } from './scenes/Play'
 import { Preload } from './scenes/Preload'
 import { GAME_HEIGHT, GAME_WIDTH } from './view/layout'
 
+export type { GameOptions } from './options'
+
 export const BACKGROUND = '#0f172a' // slate-900
 
-export function createGame(parent: HTMLElement): Phaser.Game {
+export function createGame(
+  parent: HTMLElement,
+  { assetBase = DEFAULT_ASSET_BASE }: GameOptions = {},
+): Phaser.Game {
   return new Phaser.Game({
     type: Phaser.WEBGL,
     parent,
@@ -19,5 +25,10 @@ export function createGame(parent: HTMLElement): Phaser.Game {
     },
     input: { activePointers: 1 },
     scene: [Boot, Preload, Play],
+    callbacks: {
+      preBoot: game => {
+        game.registry.set(REGISTRY.assetBase, assetBase.replace(/\/$/, ''))
+      },
+    },
   })
 }
