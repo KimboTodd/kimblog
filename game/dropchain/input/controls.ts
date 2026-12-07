@@ -65,11 +65,14 @@ export const bindControls = (
     const start = pressed
     pressed = null
     if (!start) return
-    // Logical px per CSS px, to judge distance on the screen.
-    const { x: toLogical, y: toLogicalY } = scene.scale.displayScale
+    // Logical px per CSS px, to judge distance on the screen (the canvas has
+    // `zoom` canvas px per logical px).
+    const { zoom } = scene.cameras.main
+    const { x: toCanvas, y: toCanvasY } = scene.scale.displayScale
+    const toLogical = toCanvas / zoom
     const gesture = classifyGesture(
-      (pointer.upX - pointer.downX) / toLogical,
-      (pointer.upY - pointer.downY) / toLogicalY,
+      (pointer.upX - pointer.downX) / toCanvas,
+      (pointer.upY - pointer.downY) / toCanvasY,
       pointer.getDuration(),
       (CELL + GAP) / toLogical,
     )

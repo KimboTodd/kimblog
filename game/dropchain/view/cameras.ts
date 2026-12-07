@@ -51,11 +51,20 @@ export class CameraRig {
     }
   }
 
-  /** Both cameras to the same size and scroll (the world's top edge). */
-  resize(width: number, height: number, scrollY: number): void {
+  /**
+   * Both cameras to the same view of the logical world (`width` x `height`
+   * with its top edge at `scrollY`), drawn on a canvas `ratio` times bigger
+   * (device pixels). A camera zooms about its centre, so the scroll is moved
+   * to keep the world's top left corner on the canvas's.
+   */
+  resize(width: number, height: number, scrollY: number, ratio = 1): void {
     for (const camera of [this.board, this.hud]) {
-      camera.setSize(width, height)
-      camera.setScroll(0, scrollY)
+      camera.setSize(width * ratio, height * ratio)
+      camera.setZoom(ratio)
+      camera.setScroll(
+        (width * (1 - ratio)) / 2,
+        scrollY + (height * (1 - ratio)) / 2,
+      )
     }
   }
 
