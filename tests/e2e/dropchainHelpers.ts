@@ -6,6 +6,7 @@ import {
   cellCenterY,
   GAME_HEIGHT,
   GAME_WIDTH,
+  HELP_BUTTON,
   START_BUTTON,
 } from '../../game/dropchain/view/layout'
 
@@ -111,3 +112,14 @@ export const columnPoint = (page: Page, column: number) =>
 /** The overlay's START/RESTART button (see view/Hud.ts). */
 export const startButtonPoint = (page: Page) =>
   toPage(page, START_BUTTON.x, START_BUTTON.y)
+
+/** The top bar's "?" (how to play) button. */
+export const helpButtonPoint = (page: Page) =>
+  toPage(page, HELP_BUTTON.x, HELP_BUTTON.y)
+
+/** CSS pixels per logical game pixel (after FIT scaling). */
+export const cssScale = async (page: Page) => {
+  const box = await page.locator('canvas').boundingBox()
+  if (!box) throw new Error('canvas has no box')
+  return box.width / GAME_WIDTH
+}

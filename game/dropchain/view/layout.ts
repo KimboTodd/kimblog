@@ -2,12 +2,12 @@ import { GRID_HEIGHT, GRID_WIDTH } from '../../../lib/dropchain/grid'
 
 /** Logical game size (portrait). Scale.FIT maps it onto the screen. */
 export const GAME_WIDTH = 720
-export const GAME_HEIGHT = 1280
+export const GAME_HEIGHT = 1180
 
 export const COLS = GRID_WIDTH
 export const ROWS = GRID_HEIGHT
-export const CELL = 88
-export const GAP = 8
+export const CELL = 92
+export const GAP = 6
 export const RADIUS = 12
 /** Extra space between the staging row (row 0) and the board. */
 export const STAGING_GAP = 24
@@ -16,6 +16,21 @@ export const BOARD_WIDTH = COLS * CELL + (COLS - 1) * GAP
 export const BOARD_LEFT = (GAME_WIDTH - BOARD_WIDTH) / 2
 export const BOARD_TOP = 120
 export const BOARD_BOTTOM = BOARD_TOP + ROWS * (CELL + GAP) - GAP + STAGING_GAP
+/** Top bar: score, level and link count, and the small "?" help button. */
+export const STAT_Y = 56
+// 88 logical px stays ≥ 44 CSS px down to a 360 px wide screen.
+export const HELP_BUTTON = {
+  x: BOARD_LEFT + BOARD_WIDTH - 44,
+  y: STAT_Y,
+  size: 88,
+} as const
+/** ◀ DROP ▶ pad below the board. Side buttons stay ≥ 44 CSS px on phones. */
+export const PAD = {
+  y: BOARD_BOTTOM + 150,
+  height: 110,
+  side: 120,
+  gap: 16,
+} as const
 /** Center of the overlay's START/RESTART button. */
 export const START_BUTTON = { x: GAME_WIDTH / 2, y: BOARD_TOP + 500 } as const
 

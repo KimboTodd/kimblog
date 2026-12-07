@@ -8,7 +8,10 @@ import {
   BOARD_WIDTH,
   COLORS,
   GAME_WIDTH,
+  HELP_BUTTON,
+  PAD,
   START_BUTTON,
+  STAT_Y,
 } from './layout'
 
 export type Stats = { score: number; level: number; linksDropped: number }
@@ -18,11 +21,7 @@ export type HudHandlers = {
   showInstructions: () => void
 }
 
-const STAT_Y = 60
 const HINT_Y = BOARD_BOTTOM + 56
-const PAD_Y = BOARD_BOTTOM + 170
-const PAD_HEIGHT = 150
-const HELP_Y = BOARD_BOTTOM + 305
 
 /**
  * In-canvas HUD: stats above the board, the ◀ DROP ▶ pad and help button
@@ -47,9 +46,25 @@ export class Hud {
     const cx = GAME_WIDTH / 2
 
     this.score = scene.add
-      .text(BOARD_LEFT, STAT_Y, '', text(34))
+      .text(BOARD_LEFT, STAT_Y, '', text(30))
       .setOrigin(0, 0.5)
-    this.stats = scene.add.text(right, STAT_Y, '', text(34)).setOrigin(1, 0.5)
+    const statsRight = HELP_BUTTON.x - HELP_BUTTON.size / 2 - 14
+    this.stats = scene.add
+      .text(statsRight, STAT_Y, '', text(30))
+      .setOrigin(1, 0.5)
+    // Low-key help in the top bar; opens the instructions overlay.
+    const help = addButton(
+      scene,
+      HELP_BUTTON.x,
+      HELP_BUTTON.y,
+      HELP_BUTTON.size,
+      HELP_BUTTON.size,
+      '?',
+      showInstructions,
+      36,
+    )
+    help.bg.setStrokeStyle(2, COLORS.green, 0.6)
+    help.label.setAlpha(0.8)
 
     scene.add
       .text(
@@ -61,19 +76,16 @@ export class Hud {
       .setOrigin(0.5)
       .setAlpha(0.75)
 
-    const side = 180
-    const gap = 20
+    const { side, gap } = PAD
+    const padHeight = PAD.height
     const dropWidth = BOARD_WIDTH - 2 * (side + gap)
-    addButton(scene, BOARD_LEFT + side / 2, PAD_Y, side, PAD_HEIGHT, '◀', () =>
+    addButton(scene, BOARD_LEFT + side / 2, PAD.y, side, padHeight, '◀', () =>
       act('left'),
     )
-    addButton(scene, cx, PAD_Y, dropWidth, PAD_HEIGHT, 'DROP', () =>
-      act('drop'),
-    )
-    addButton(scene, right - side / 2, PAD_Y, side, PAD_HEIGHT, '▶', () =>
+    addButton(scene, cx, PAD.y, dropWidth, padHeight, 'DROP', () => act('drop'))
+    addButton(scene, right - side / 2, PAD.y, side, padHeight, '▶', () =>
       act('right'),
     )
-    addButton(scene, cx, HELP_Y, 320, 70, 'HOW TO PLAY', showInstructions, 28)
 
     const height = BOARD_BOTTOM - BOARD_TOP
     // Interactive so taps on the overlay never reach the board underneath.
