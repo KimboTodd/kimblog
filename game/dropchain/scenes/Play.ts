@@ -111,6 +111,8 @@ export class Play extends Phaser.Scene implements TestTarget {
   private seed: number | null = null
   /** The mode the next game starts in (a daily waits out the tutorial). */
   private pendingMode: RunMode = 'practice'
+  /** True while the title shows (S and a tap on its box start the title's mode). */
+  private atTitle = false
   /** Day of the current daily game, taken when it starts. */
   private dailyDay = ''
   /** This session's daily result, for when storage is unavailable. */
@@ -136,7 +138,6 @@ export class Play extends Phaser.Scene implements TestTarget {
       () =>
         new Hud(this, {
           act: a => this.act(a),
-          startDaily: () => this.startDaily(),
           share: () => this.share(),
           showInstructions: () => this.showInstructions(),
           toggleMute: () => toggleMute(this),
@@ -247,6 +248,7 @@ export class Play extends Phaser.Scene implements TestTarget {
       played: this.todayResult() !== null,
       stored: storedDaily(),
       share: this.shared ? { ...this.shared } : null,
+      title: this.hud.titleLines,
     }
   }
 
@@ -289,14 +291,15 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.settleMeter(0)
     const played = this.todayResult()
     this.hud.showTitle(
+      played ? 'TAP FOR PRACTICE' : "TAP TO PLAY TODAY'S DAILY",
       played
         ? [
-            'DAILY PLAYED TODAY',
+            "TODAY'S DAILY IS DONE",
             `SCORE ${played.score}  LVL ${played.level}  CHAIN ${played.longestChain}`,
           ]
-        : ["TODAY'S DAILY IS READY"],
-      played !== null,
+        : ['ONE ATTEMPT A DAY · PRESS S OR TAP'],
     )
+    this.atTitle = true
     this.phase = 'title'
   }
 
@@ -449,7 +452,7 @@ export class Play extends Phaser.Scene implements TestTarget {
   act(action: Action): boolean {
     // The first press while paused only resumes; it must not also move or drop.
     if (this.blocked()) return false
-    if (action === 'start') return this.begin(this.pendingMode)
+    if (action === 'start') return this.begin(this.startMode())
     if (this.phase !== 'playing' || !this.state) return false
     if (action === 'drop') {
       if (this.busy) return this.fastForward()
@@ -567,16 +570,22 @@ export class Play extends Phaser.Scene implements TestTarget {
     }
   }
 
-  /** DAILY: once per day; practice (S, PRACTICE, RESTART) is unlimited. */
-  private startDaily(): boolean {
-    if (this.blocked() || this.todayResult()) return false
-    return this.begin('daily')
+  /**
+   * What S, a tap on the title box and START start. On the title: today's
+   * daily, or practice once it is played (a daily is once per day). Test
+   * seeds are for practice, so a seeded title start is practice. Elsewhere
+   * (RESTART, the tutorial's PLAY): the pending mode, practice by default.
+   */
+  private startMode(): RunMode {
+    if (!this.atTitle) return this.pendingMode
+    return this.todayResult() || this.nextSeed !== null ? 'practice' : 'daily'
   }
 
   /** Starts a game in `mode`, after the tutorial on the first run. */
   private begin(mode: RunMode): boolean {
     // During the tutorial only SKIP leaves it.
     if (this.busy || this.tutorial.active) return false
+    this.atTitle = false
     if (this.autoTutorial && !tutorialDone()) {
       this.startTutorial()
       this.pendingMode = mode
@@ -602,6 +611,7 @@ export class Play extends Phaser.Scene implements TestTarget {
 
   /** Starts (or restarts) the tutorial from its first step. */
   startTutorial(): void {
+    this.atTitle = false
     this.cancelReplay()
     this.hud.hideOverlay()
     this.phase = 'playing'

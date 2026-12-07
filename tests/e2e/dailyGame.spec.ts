@@ -3,7 +3,7 @@
  * the saved result and the share text. Practice is never saved as a daily.
  */
 import { expect, type Page, test } from '@playwright/test'
-import { DAILY_BUTTON, SHARE_BUTTON } from '../../game/dropchain/view/layout'
+import { SHARE_BUTTON } from '../../game/dropchain/view/layout'
 import {
   DAILY_KEY,
   type DailyResult,
@@ -15,7 +15,7 @@ import {
   openGame,
   QUIET_SEED,
   settle,
-  startButtonPoint,
+  titleBoxPoint,
   toPage,
 } from './dropchainHelpers'
 
@@ -29,14 +29,13 @@ const storedDaily = async (page: Page): Promise<DailyResult | null> =>
 
 const daily = (page: Page) => page.evaluate(() => window.__DROPCHAIN__?.daily())
 
-/** Taps DAILY and waits until the game accepted it and the intro is over. */
-const startDaily = async (page: Page) => {
-  const { x, y } = await toPage(page, DAILY_BUTTON.x, DAILY_BUTTON.y)
-  await settle(page, () => page.mouse.click(x, y))
-}
-
-const startPractice = async (page: Page) => {
-  const { x, y } = await startButtonPoint(page)
+/**
+ * Taps the title box and waits until the game accepted it and the intro is
+ * over. On a fresh title (no test seed) the box starts today's daily; once
+ * today's daily is played, or with a test seed, it starts practice.
+ */
+const tapTitle = async (page: Page) => {
+  const { x, y } = await titleBoxPoint(page)
   await settle(page, () => page.mouse.click(x, y))
 }
 
@@ -61,8 +60,8 @@ const playToGameOver = async (page: Page) => {
 }
 
 const playDaily = async (page: Page) => {
-  await openGame(page)
-  await startDaily(page)
+  await openGame(page, null)
+  await tapTitle(page)
   await playToGameOver(page)
 }
 
@@ -86,15 +85,15 @@ const dailyWrites = (page: Page) =>
 test('a daily uses the date seed: the same first link every time', async ({
   page,
 }) => {
-  await openGame(page)
-  await startDaily(page)
+  await openGame(page, null)
+  await tapTitle(page)
   const first = await page.evaluate(() => window.__DROPCHAIN__?.state()?.active)
   expect((await daily(page))?.mode).toBe('daily')
   expect((await daily(page))?.seed).toBe(dailySeed(today()))
 
   await page.reload()
-  await openGame(page, QUIET_SEED) // the test seed must not touch a daily
-  await startDaily(page)
+  await openGame(page, null)
+  await tapTitle(page)
   const again = await page.evaluate(() => window.__DROPCHAIN__?.state()?.active)
   expect(again).toEqual(first)
   expect((await daily(page))?.seed).toBe(dailySeed(today()))
@@ -102,7 +101,7 @@ test('a daily uses the date seed: the same first link every time', async ({
 
 test('practice is a normal game and writes no daily', async ({ page }) => {
   await openGame(page, QUIET_SEED)
-  await startPractice(page)
+  await tapTitle(page)
   expect(await daily(page)).toMatchObject({
     mode: 'practice',
     seed: QUIET_SEED,
@@ -138,7 +137,7 @@ test('game over in a daily saves the result once, across a reload', async ({
   expect(await daily(page)).toMatchObject({ played: true, stored: saved })
 })
 
-test('one attempt a day: DAILY is spent, PRACTICE still starts', async ({
+test('one attempt a day: the title offers practice once the daily is played', async ({
   page,
 }) => {
   test.slow() // two full games
@@ -148,14 +147,65 @@ test('one attempt a day: DAILY is spent, PRACTICE still starts', async ({
   await page.reload()
   await openGame(page, QUIET_SEED)
   expect((await daily(page))?.played).toBe(true)
-  // A press on the spent DAILY does nothing, so PRACTICE next still starts.
-  const { x, y } = await toPage(page, DAILY_BUTTON.x, DAILY_BUTTON.y)
-  await page.mouse.click(x, y)
-  await startPractice(page)
-  expect((await daily(page))?.mode).toBe('practice')
+  expect((await daily(page))?.title).toContain("TODAY'S DAILY IS DONE")
+  await tapTitle(page)
+  expect(await daily(page)).toMatchObject({
+    mode: 'practice',
+    seed: QUIET_SEED,
+  })
+  expect((await daily(page))?.seed).not.toBe(dailySeed(today()))
 
   await playToGameOver(page)
   expect(await storedDaily(page)).toEqual(saved)
+})
+
+test("the title box starts today's daily on a fresh title", async ({
+  page,
+}) => {
+  await openGame(page, null)
+  expect((await daily(page))?.title[0]).toBe("TAP TO PLAY TODAY'S DAILY")
+  await tapTitle(page)
+  expect(await daily(page)).toMatchObject({
+    mode: 'daily',
+    seed: dailySeed(today()),
+  })
+})
+
+test("the S key starts today's daily too", async ({ page }) => {
+  await openGame(page, null)
+  await settle(page, () => page.keyboard.press('s'))
+  expect(await daily(page)).toMatchObject({
+    mode: 'daily',
+    seed: dailySeed(today()),
+  })
+})
+
+test('S after the daily is played starts practice, never a saved daily', async ({
+  page,
+}) => {
+  const stored: DailyResult = {
+    date: today(),
+    score: 120,
+    level: 2,
+    longestChain: 3,
+  }
+  await page.addInitScript(
+    ([key, value]) => localStorage.setItem(key, value),
+    [DAILY_KEY, JSON.stringify(stored)],
+  )
+  await openGame(page, null)
+  expect((await daily(page))?.title).toEqual([
+    'TAP FOR PRACTICE',
+    "TODAY'S DAILY IS DONE",
+    'SCORE 120  LVL 2  CHAIN 3',
+  ])
+  await settle(page, () => page.keyboard.press('s'))
+  const info = await daily(page)
+  expect(info?.mode).toBe('practice')
+  expect(info?.seed).not.toBe(dailySeed(today()))
+
+  await playToGameOver(page)
+  expect(await storedDaily(page)).toEqual(stored)
 })
 
 const shareAfterDaily = async (page: Page) => {

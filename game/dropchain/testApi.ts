@@ -24,12 +24,14 @@ export type DailyInfo = {
   /** The current (or last) game's mode; null before the first game. */
   mode: RunMode | null
   seed: number | null
-  /** Today's daily has been played (DAILY is spent). */
+  /** Today's daily has been played (the title offers practice). */
   played: boolean
   /** The stored daily result (any day), or null. */
   stored: DailyResult | null
   /** The last SHARE press: the share text, and whether the clipboard took it. */
   share: { text: string; copied: boolean } | null
+  /** The title's text lines as drawn (empty off the title). */
+  title: string[]
 }
 
 export type Phase = 'title' | 'playing' | 'over'
@@ -148,7 +150,10 @@ export type DropchainTestApi = {
   score(): ScoreInfo
   /** The last beat's ladder step and playback rate; null before one. */
   ladder(): LadderInfo | null
-  /** Seed for the next `start` (otherwise random). */
+  /**
+   * Seed for the next `start` (otherwise random). A seeded title start is a
+   * practice game: a daily always uses the date seed.
+   */
   seed(n: number): void
   /** Same path as keys and buttons; false when ignored or rejected. */
   act(action: Action): boolean

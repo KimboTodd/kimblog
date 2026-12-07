@@ -221,19 +221,14 @@ export const TUTORIAL_PANEL = (() => {
 export const START_BUTTON = { x: GAME_WIDTH / 2, y: BOARD_TOP + 500 } as const
 
 /**
- * Title and game-over overlay buttons. The board never moves, so portrait and
- * landscape share them. 360 x 120 logical px (the START size) is 51 CSS px
- * tall on the smallest landscape phone (375 px high), above the 44 minimum.
- * On the title DAILY sits 20 px above PRACTICE (the START_BUTTON); the title
- * text ends above DAILY's top edge (BOARD_TOP + 300). On a daily game over
- * SHARE sits below RESTART with its note under it, inside the board frame.
+ * Overlay buttons. The board never moves, so portrait and landscape share
+ * them. 360 x 120 logical px (the START size) is 51 CSS px tall on the
+ * smallest landscape phone (375 px high), above the 44 minimum. The title
+ * has no buttons: its target is the overlay backdrop, the whole board frame
+ * (696 x 818 logical px: 296 x 348 CSS px on that phone, 348 x 409 on a
+ * 360 px wide portrait phone). On a daily game over SHARE sits below RESTART
+ * with its note under it, inside the board frame.
  */
-export const DAILY_BUTTON = {
-  x: GAME_WIDTH / 2,
-  y: BOARD_TOP + 360,
-  width: 360,
-  height: 120,
-} as const
 export const SHARE_BUTTON = {
   x: GAME_WIDTH / 2,
   y: BOARD_TOP + 625,

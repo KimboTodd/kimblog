@@ -2,8 +2,10 @@ import { expect, type Page } from '@playwright/test'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
 import {
+  BOARD_TOP,
   cellCenterX,
   cellCenterY,
+  GAME_WIDTH,
   HUD,
   SETTINGS_PANEL,
   START_BUTTON,
@@ -93,12 +95,19 @@ export const counter = (
 export const isIdle = (page: Page) =>
   page.evaluate(() => window.__DROPCHAIN__?.idle)
 
-/** Opens the game with the test API and seeds the first game. */
-export const openGame = async (page: Page, seed = QUIET_SEED) => {
+/**
+ * Opens the game with the test API and seeds the first game. A seeded start
+ * is practice; pass `null` to leave the title's daily start unseeded.
+ */
+export const openGame = async (
+  page: Page,
+  seed: number | null = QUIET_SEED,
+) => {
   await page.goto('/dropchain?e2e=1')
   await expect(page.locator('canvas')).toBeVisible()
   await page.waitForFunction(() => window.__DROPCHAIN__?.ready === true)
-  await page.evaluate(s => window.__DROPCHAIN__?.seed(s), seed)
+  if (seed !== null)
+    await page.evaluate(s => window.__DROPCHAIN__?.seed(s), seed)
 }
 
 export const getState = (page: Page) =>
@@ -153,6 +162,13 @@ export const columnPoint = (page: Page, column: number) =>
 /** The overlay's START/RESTART button (see view/Hud.ts). */
 export const startButtonPoint = (page: Page) =>
   toPage(page, START_BUTTON.x, START_BUTTON.y)
+
+/**
+ * The title box: its whole frame is the start target. Tap near the top, clear
+ * of the settings gear, in both orientations.
+ */
+export const titleBoxPoint = (page: Page) =>
+  toPage(page, GAME_WIDTH / 2, BOARD_TOP + 150)
 
 /** One of the HUD's buttons, wherever the current layout puts it. */
 export const hudPoint = async (

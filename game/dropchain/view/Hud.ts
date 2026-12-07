@@ -8,7 +8,6 @@ import {
   BOARD_TOP,
   BOARD_WIDTH,
   COLORS,
-  DAILY_BUTTON,
   GAME_WIDTH,
   HUD,
   type Orientation,
@@ -22,10 +21,10 @@ import { SettingsView } from './SettingsView'
 /** Overlay offsets from the board top (the button's top edge is at 440). */
 const DETAIL_TOP = 270
 const DETAIL_LIFT = 90
-/** Title layout: the title block rises to leave room for DAILY and PRACTICE. */
-const TITLE_Y = 90
-const TITLE_SUBTITLE_Y = 165
-const TITLE_STATUS_TOP = 215
+/** Title layout: a centered block; the whole box is the start target. */
+const TITLE_Y = 260
+const TITLE_SUBTITLE_Y = 370
+const TITLE_STATUS_TOP = 440
 
 /** A gear centered on the origin: a ring with eight teeth. */
 const drawGear = (g: Phaser.GameObjects.Graphics): void => {
@@ -51,8 +50,6 @@ export type HudHandlers = {
   showInstructions: () => void
   toggleMute: () => void
   toggleEffects: () => void
-  /** DAILY on the title. */
-  startDaily: () => void
   /** SHARE on a daily game over. */
   share: () => void
   /** The settings panel opened (true) or closed (false). */
@@ -72,7 +69,8 @@ export class Hud {
   private readonly subtitle: Phaser.GameObjects.Text
   private readonly detail: Phaser.GameObjects.Text
   private readonly startButton: Button
-  private readonly dailyButton: Button
+  /** True while the title shows: a tap on the box starts the game. */
+  private titleShown = false
   private readonly shareButton: Button
   private readonly shareNote: Phaser.GameObjects.Text
   private readonly gear: Button
@@ -86,7 +84,6 @@ export class Hud {
     scene: Phaser.Scene,
     {
       act,
-      startDaily,
       share,
       showInstructions,
       toggleMute,
@@ -136,6 +133,9 @@ export class Hud {
       .setFillStyle(COLORS.background, 0.9)
       .setStrokeStyle(4, COLORS.green, 1)
       .setInteractive()
+      .on('pointerdown', () => {
+        if (this.titleShown) act('start')
+      })
     this.title = scene.add
       .text(cx, BOARD_TOP + 220, '', { ...text(72), fontStyle: 'bold' })
       .setOrigin(0.5)
@@ -158,15 +158,6 @@ export class Hud {
       120,
       '',
       () => act('start'),
-    )
-    this.dailyButton = addButton(
-      scene,
-      DAILY_BUTTON.x,
-      DAILY_BUTTON.y,
-      DAILY_BUTTON.width,
-      DAILY_BUTTON.height,
-      'DAILY',
-      startDaily,
     )
     this.shareButton = addButton(
       scene,
@@ -192,8 +183,6 @@ export class Hud {
         this.detail,
         this.startButton.bg,
         this.startButton.label,
-        this.dailyButton.bg,
-        this.dailyButton.label,
         this.shareButton.bg,
         this.shareButton.label,
         this.shareNote,
@@ -295,28 +284,33 @@ export class Hud {
       .setY(BOARD_TOP + DETAIL_TOP)
       .setText(detail.join('\n'))
     this.startButton.label.setText(button)
-    this.setDailyShown(false, false)
+    this.setTitleShown(false)
     this.setShareShown(share)
     this.overlay.setVisible(true)
   }
 
   /**
-   * The title: DAILY above PRACTICE. `status` (the daily's state or the
-   * stored result) sits between the title and DAILY; `played` dims DAILY.
+   * The title. The whole box is the start target (no buttons): `prompt` says
+   * what a tap does and `status` adds lines under it (the daily's state or
+   * the stored result).
    */
-  showTitle(status: string[], played: boolean): void {
+  showTitle(prompt: string, status: string[]): void {
     this.title.setText('DROPCHAIN').setY(BOARD_TOP + TITLE_Y)
-    this.subtitle
-      .setText('PRESS S TO PRACTICE')
-      .setY(BOARD_TOP + TITLE_SUBTITLE_Y)
+    this.subtitle.setText(prompt).setY(BOARD_TOP + TITLE_SUBTITLE_Y)
     this.detail
       .setAlign('center')
       .setY(BOARD_TOP + TITLE_STATUS_TOP)
       .setText(status.join('\n'))
-    this.startButton.label.setText('PRACTICE')
-    this.setDailyShown(true, played)
+    this.setTitleShown(true)
     this.setShareShown(false)
     this.overlay.setVisible(true)
+  }
+
+  /** The title's text lines as drawn (prompt, then status). */
+  get titleLines(): string[] {
+    return this.titleShown
+      ? [this.subtitle.text, ...this.detail.text.split('\n')]
+      : []
   }
 
   /** Text under SHARE: "COPIED" or, without a clipboard, the share text. */
@@ -324,11 +318,11 @@ export class Hud {
     this.shareNote.setText(note)
   }
 
-  private setDailyShown(shown: boolean, played: boolean): void {
-    const alpha = played ? 0.5 : 1
-    this.dailyButton.bg.setVisible(shown).setAlpha(alpha)
-    this.dailyButton.label.setVisible(shown).setAlpha(alpha)
-    this.dailyButton.label.setText(played ? 'DAILY DONE' : 'DAILY')
+  /** The title has no start button: the box is the target. */
+  private setTitleShown(shown: boolean): void {
+    this.titleShown = shown
+    this.startButton.bg.setVisible(!shown)
+    this.startButton.label.setVisible(!shown)
   }
 
   private setShareShown(shown: boolean): void {
@@ -338,6 +332,7 @@ export class Hud {
   }
 
   hideOverlay(): void {
+    this.titleShown = false
     this.overlay.setVisible(false)
   }
 }
