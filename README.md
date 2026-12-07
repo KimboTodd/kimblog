@@ -2,7 +2,7 @@
 
 Personal blog, a streaming AI chatbot, and a browser game.
 
-**Live:** [kimbo.dev](https://www.kimbo.dev) · **Game:** [DropChain](https://www.kimbo.dev/dropchain-react)
+**Live:** [kimbo.dev](https://www.kimbo.dev) · **Game:** [DropChain](https://www.kimbo.dev/dropchain)
 
 ## What's inside
 
