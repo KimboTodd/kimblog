@@ -50,6 +50,7 @@ export const playDrops = (
         }
       }
       api.act('start')
+      await idle()
       for (const column of plan) {
         aim(column)
         api.act('drop')

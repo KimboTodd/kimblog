@@ -43,6 +43,8 @@ export const TIMING = {
   rowPush: 220,
   /** Full meter: wait after the warning tick so it reads before the push. */
   pushWarn: 400,
+  /** Game start: the board stays blank this long before the first link and box 1 appear. */
+  firstLinkDelay: 700,
   /** Tutorial: pause after a step's drop before the next board. */
   tutorialPause: 700,
 } as const

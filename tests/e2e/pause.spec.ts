@@ -109,6 +109,25 @@ test.describe('pause on hidden or blur', () => {
     expect(await page.evaluate(() => window.__DROPCHAIN__?.mismatches)).toBe(0)
   })
 
+  test('pausing during the start beat holds the first link until resume', async ({
+    page,
+  }) => {
+    await openGame(page, QUIET_SEED)
+    await page.evaluate(() => window.__DROPCHAIN__?.act('start'))
+    await blurWindow(page)
+    expect(await isPaused(page)).toBe(true)
+    await frames(page, 60)
+    expect(await page.evaluate(() => window.__DROPCHAIN__?.idle)).toBe(false)
+    expect(await page.evaluate(() => window.__DROPCHAIN__?.pips().filled)).toBe(
+      0,
+    )
+    await tapOverlay(page)
+    await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
+    expect(await page.evaluate(() => window.__DROPCHAIN__?.pips().filled)).toBe(
+      1,
+    )
+  })
+
   test('a hidden page pauses; a key resumes without acting', async ({
     page,
   }) => {

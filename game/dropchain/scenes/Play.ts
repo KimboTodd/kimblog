@@ -16,7 +16,6 @@ import {
 } from '../../../lib/dropchain/engine'
 import {
   isPushWarning,
-  landedDrops,
   type PipMeter,
   pipMeter,
 } from '../../../lib/dropchain/pips'
@@ -125,6 +124,12 @@ export class Play extends Phaser.Scene implements TestTarget {
   private model: BoardModel | null = null
   private timers: Phaser.Time.TimerEvent[] = []
   private busy = false
+  /**
+   * True from START until the first link appears (`TIMING.firstLinkDelay`).
+   * The board is blank and takes no input meanwhile.
+   */
+  private intro = false
+  private introTimer: Phaser.Time.TimerEvent | null = null
   phase: Phase = 'title'
   /** Replays whose last frame differed from the engine state (should stay 0). */
   mismatches = 0
@@ -258,7 +263,7 @@ export class Play extends Phaser.Scene implements TestTarget {
   }
 
   get idle(): boolean {
-    return !this.busy
+    return !this.busy && !this.intro
   }
 
   get effectsInfo(): EffectsInfo {
@@ -300,7 +305,7 @@ export class Play extends Phaser.Scene implements TestTarget {
 
   /** The meter at rest: a push, if one was due, has already happened. */
   private settleMeter(linksDropped: number): void {
-    this.showMeter(pipMeter(landedDrops(linksDropped), true))
+    this.showMeter(pipMeter(linksDropped, true))
   }
 
   setNextSeed(seed: number): void {
@@ -395,11 +400,27 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.model = modelFromState(this.state)
     this.board.render(this.model)
     this.hud.setStats(this.state)
-    this.settleMeter(this.state.linksDropped)
     this.hud.hideOverlay()
     this.phase = 'playing'
     this.run = emptyBests()
     this.bestsInfo = null
+    this.beginIntro(this.state)
+  }
+
+  /**
+   * The start beat: a blank board and an empty meter, then the first link
+   * and box 1 appear together. The delay is a Clock event, so pause freezes it.
+   */
+  private beginIntro(state: EngineState): void {
+    this.board.setActive(null, false)
+    this.settleMeter(0)
+    this.intro = true
+    this.introTimer = this.time.delayedCall(this.timing.firstLinkDelay, () => {
+      this.intro = false
+      this.introTimer = null
+      this.board.setActive(this.model?.active ?? null)
+      this.showMeter(pipMeter(state.linksDropped))
+    })
   }
 
   /**
@@ -431,6 +452,7 @@ export class Play extends Phaser.Scene implements TestTarget {
       this.resume()
       return false
     }
+    if (this.intro) return false
     if (action === 'start') {
       // During the tutorial only SKIP leaves it.
       if (this.busy || this.tutorialStep !== null) return false
@@ -458,6 +480,7 @@ export class Play extends Phaser.Scene implements TestTarget {
     if (this.locked || this.settingsOpen || this.phase !== 'playing') {
       return false
     }
+    if (this.intro) return false
     const { state } = this
     if (!state?.active) return false
     if (column === state.active.x) return this.act('drop')
@@ -506,6 +529,9 @@ export class Play extends Phaser.Scene implements TestTarget {
   }
 
   private cancelReplay(): void {
+    this.introTimer?.remove(false)
+    this.introTimer = null
+    this.intro = false
     for (const t of this.timers) t.remove(false)
     this.timers = []
     this.busy = false
@@ -543,6 +569,7 @@ export class Play extends Phaser.Scene implements TestTarget {
       linksDropped: prev.linksDropped,
     }
     const ordered = viewOrder(events)
+    const pushes = ordered.some(e => e.type === 'rowPushed')
     let cursor = 0
     // Beats so far in the current cascade (the row push starts a new one).
     let combo = 0
@@ -556,12 +583,12 @@ export class Play extends Phaser.Scene implements TestTarget {
           this.track(e)
           stats.linksDropped += 1
           this.hud.setStats(stats)
+          // A push-triggering spawn fills box 7 with its warning (rowPushed).
+          if (!pushes) this.showMeter(pipMeter(stats.linksDropped))
           break
         case 'dropStep':
           break
         case 'landed': {
-          // The staged link is already counted in linksDropped.
-          const landed = landedDrops(prev.linksDropped) + 1
           const rows = e.y - prev.active.y
           playSound(this, 'step')
           this.board.drop(e.x, e.y, rows)
@@ -571,7 +598,6 @@ export class Play extends Phaser.Scene implements TestTarget {
             playSound(this, 'land')
             this.board.land(e.x, e.y)
             this.track(e)
-            this.showMeter(pipMeter(landed))
           })
           cursor += t.land
           break
@@ -612,9 +638,7 @@ export class Play extends Phaser.Scene implements TestTarget {
           break
         case 'rowPushed':
           // Full strip: warn, hold a beat so the tick reads, then push.
-          this.at(cursor, () =>
-            this.warnPush(pipMeter(landedDrops(state.linksDropped))),
-          )
+          this.at(cursor, () => this.warnPush(pipMeter(state.linksDropped)))
           cursor += t.pushWarn
           this.at(cursor, () => {
             this.board.comboEnd()
@@ -724,7 +748,9 @@ export class Play extends Phaser.Scene implements TestTarget {
 
   /** Meter full: a short quiet tick and a pulse; the push follows. */
   private warnPush(meter: PipMeter): void {
-    if (this.tutorialStep !== null || !isPushWarning(meter)) return
+    if (!isPushWarning(meter)) return
+    this.showMeter(meter)
+    if (this.tutorialStep !== null) return
     this.pushWarnings += 1
     playSound(this, 'step', { gain: 0.6, rate: 1.8 })
     this.hud.warnPush()

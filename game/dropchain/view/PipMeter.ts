@@ -7,8 +7,8 @@ const PULSE_SCALE_Y = 1.7
 const PULSE_MS = 160
 
 /**
- * The row-push fill meter under the board: a segmented bar that starts
- * empty and fills as drops land, spanning the board's width. Drawn in a
+ * The row-push fill meter under the board: a segmented bar of seven
+ * boxes, one per column, that fills as links enter play. Drawn in a
  * container centered on the bar so the warning pulse scales it in place.
  */
 export class PipMeter {
