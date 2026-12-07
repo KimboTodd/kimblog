@@ -1,6 +1,7 @@
 /**
- * Audio settings: the pure parsing and detune rules (no page), then the mute
- * toggle in the real game (M key and HUD icon) and its persistence.
+ * Audio settings: the pure parsing and detune rules (no page), then the M key
+ * and a saved mute in the real game. The settings SOUND row is in
+ * settings.spec.ts.
  */
 import { expect, type Page, test } from '@playwright/test'
 import {
@@ -17,7 +18,7 @@ import {
 } from '../../game/dropchain/sound/cueSound'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
-import { clickSettingsRow, openGame, openSettings } from './dropchainHelpers'
+import { openGame } from './dropchainHelpers'
 
 test.describe('audio settings', () => {
   test('parseAudioSettings keeps valid stored settings', () => {
@@ -75,12 +76,7 @@ const waitForMuted = (page: Page, muted: boolean) =>
   page.waitForFunction(m => window.__DROPCHAIN__?.audio().applied === m, muted)
 
 test.describe('mute', () => {
-  test('starts unmuted with defaults', async ({ page }) => {
-    await openGame(page)
-    expect(await audio(page)).toMatchObject({ muted: false, applied: false })
-  })
-
-  test('the M key toggles mute, saves it and survives a reload', async ({
+  test('the M key toggles mute and a saved mute is applied after a reload', async ({
     page,
   }) => {
     await openGame(page)
@@ -97,44 +93,19 @@ test.describe('mute', () => {
 
     await page.keyboard.press('m')
     await waitForMuted(page, false)
-    await openGame(page)
-    expect(await audio(page)).toMatchObject({ muted: false, applied: false })
   })
 
-  test('the settings SOUND row toggles mute and it survives a reload', async ({
-    page,
-  }) => {
+  // The parsing rules are the pure tests above; this proves the game loads.
+  test('loads with unusable stored settings', async ({ page }) => {
+    await page.addInitScript(
+      ([key, value]) => window.localStorage.setItem(key, value),
+      [AUDIO_KEY, '{oops'],
+    )
     await openGame(page)
-    await openSettings(page)
-    await clickSettingsRow(page, 'sound')
-    await waitForMuted(page, true)
-
-    await openGame(page)
-    expect(await audio(page)).toMatchObject({ muted: true })
-    await resume(page)
-    await waitForMuted(page, true)
-
-    await openSettings(page)
-    await clickSettingsRow(page, 'sound')
-    await waitForMuted(page, false)
-    expect(JSON.parse((await stored(page)) ?? 'null')).toMatchObject({
+    expect(await audio(page)).toMatchObject({
+      master: DEFAULT_AUDIO.master,
       muted: false,
     })
+    await expect(page.locator('[data-scene="play"]')).toBeVisible()
   })
-
-  for (const bad of ['{oops', '[1,2]', '{"master":"x","muted":"no"}']) {
-    test(`loads with unusable stored settings ${bad}`, async ({ page }) => {
-      await page.addInitScript(
-        ([key, value]) => window.localStorage.setItem(key, value),
-        [AUDIO_KEY, bad],
-      )
-      await openGame(page)
-      expect(await audio(page)).toMatchObject({
-        master: DEFAULT_AUDIO.master,
-        muted: false,
-        applied: false,
-      })
-      await expect(page.locator('[data-scene="play"]')).toBeVisible()
-    })
-  }
 })

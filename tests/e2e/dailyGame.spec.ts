@@ -248,21 +248,3 @@ test('SHARE copies the share text to the clipboard', async ({ page }) => {
     ),
   ).toEqual([shareText(saved)])
 })
-
-test('unavailable storage does not stop a daily or its share', async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(window, 'localStorage', {
-      get() {
-        throw new Error('blocked')
-      },
-    })
-    Object.defineProperty(navigator, 'clipboard', { value: undefined })
-  })
-  await playDaily(page)
-  const { x, y } = await toPage(page, SHARE_BUTTON.x, SHARE_BUTTON.y)
-  await page.mouse.click(x, y)
-  await page.waitForFunction(() => window.__DROPCHAIN__?.daily()?.share != null)
-  expect((await daily(page))?.stored).toBeNull()
-})

@@ -1,8 +1,8 @@
 /**
  * Scored-link glow: the pure decision (reduced effects, the setting, the
- * low-end default) and the live game, which glows each scored beat unless
- * effects are reduced or the glow is off. Tests count `effects().glows`
- * instead of looking at pixels.
+ * low-end default) and the live game, which glows each scored beat. The two
+ * ways to switch it off are the pure `glowEnabled` tests. Tests count
+ * `effects().glows` instead of looking at pixels.
  */
 import { expect, type Page, test } from '@playwright/test'
 import {
@@ -74,12 +74,6 @@ const withSettings = async (
   )
 }
 
-const dropCascade = async (page: Page) => {
-  await setUpCascade(page)
-  await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
-  await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
-}
-
 test.describe('glow in the game', () => {
   test('a scored cascade glows once per beat', async ({ page }) => {
     await withSettings(page, { effects: true, glow: true })
@@ -92,17 +86,5 @@ test.describe('glow in the game', () => {
     expect((await glows(page)) - before).toBeGreaterThanOrEqual(
       beats?.length ?? 0,
     )
-  })
-
-  test('reduced effects: no glow', async ({ page }) => {
-    await withSettings(page, { effects: false, glow: true })
-    await dropCascade(page)
-    expect(await glows(page)).toBe(0)
-  })
-
-  test('glow setting off: no glow', async ({ page }) => {
-    await withSettings(page, { effects: true, glow: false })
-    await dropCascade(page)
-    expect(await glows(page)).toBe(0)
   })
 })

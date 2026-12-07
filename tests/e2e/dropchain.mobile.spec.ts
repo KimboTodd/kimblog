@@ -113,23 +113,17 @@ test.describe('DropChain on a phone', () => {
     }
     const activeColumn = async (page: Page) => (await getState(page))?.active?.x
 
-    test('swiping left or right moves one column', async ({ page }) => {
+    // The gesture rules (steps per width, speed, direction) are the pure
+    // classifyGesture tests in swipe.spec.ts; this proves the touch wiring.
+    test('a flick moves one column and never taps or drops', async ({
+      page,
+    }) => {
       const { pitch } = await startPlaying(page)
       const from = await columnPoint(page, 3)
       await settle(page, () => swipe(page, from, -pitch, 0))
       expect(await activeColumn(page)).toBe(2)
-      await settle(page, () => swipe(page, from, pitch, 0))
-      await settle(page, () => swipe(page, from, pitch, 0))
-      expect(await activeColumn(page)).toBe(4)
       // Swiping never taps: nothing aimed at the swipe's start, nothing dropped.
       expect((await getState(page))?.linksDropped).toBe(1)
-    })
-
-    test('a longer swipe moves more columns', async ({ page }) => {
-      const { pitch } = await startPlaying(page)
-      const from = await columnPoint(page, 3)
-      await settle(page, () => swipe(page, from, 2 * pitch, 0))
-      expect(await activeColumn(page)).toBe(5)
     })
 
     test('swiping down drops once, even from the aimed column', async ({

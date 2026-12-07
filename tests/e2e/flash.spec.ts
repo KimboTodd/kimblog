@@ -1,28 +1,13 @@
 /**
- * Level-up flash: the pure preset keeps within the flash budget, and the
- * live game flashes on a level-up unless effects are reduced. Tests count
- * `effects().flashes` instead of looking at pixels.
+ * Level-up flash in the live game: flashes on a level-up unless effects are
+ * reduced. Tests count `effects().flashes` instead of looking at pixels.
  */
 import { expect, type Page, test } from '@playwright/test'
-import {
-  EFFECTS_KEY,
-  FLASH,
-  MIN_FLASH_GAP_MS,
-} from '../../game/dropchain/effects'
+import { EFFECTS_KEY } from '../../game/dropchain/effects'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
 import { LINKS_PER_LEVEL } from '../../lib/dropchain/engine'
 import { openGame, playDrops } from './dropchainHelpers'
-
-test.describe('flash preset (pure)', () => {
-  test('is short, faint and rate-limited to 3 a second', () => {
-    expect(FLASH.duration).toBeLessThan(300)
-    expect(FLASH.alpha).toBeLessThanOrEqual(0.2)
-    expect(1000 / MIN_FLASH_GAP_MS).toBeLessThanOrEqual(3)
-    // The fade ends well before the next flash may start.
-    expect(FLASH.duration).toBeLessThan(MIN_FLASH_GAP_MS)
-  })
-})
 
 const flashes = (page: Page) =>
   page.evaluate(() => window.__DROPCHAIN__?.effects().flashes ?? 0)

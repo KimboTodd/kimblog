@@ -1,7 +1,7 @@
 /**
  * Reduced effects: the pure default and parsing rules (no page), then the
- * toggle in the real game: the system default, the HUD button and its
- * persistence.
+ * system default in the real game. The settings row and its persistence are
+ * in settings.spec.ts.
  */
 import { expect, type Page, test } from '@playwright/test'
 import {
@@ -11,7 +11,7 @@ import {
 } from '../../game/dropchain/effects'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
-import { clickSettingsRow, openGame, openSettings } from './dropchainHelpers'
+import { openGame } from './dropchainHelpers'
 
 test.describe('reduced effects settings (pure)', () => {
   test('a stored choice wins over the system preference', () => {
@@ -39,20 +39,7 @@ const reduced = (page: Page) =>
 const stored = (page: Page) =>
   page.evaluate(k => window.localStorage.getItem(k), EFFECTS_KEY)
 
-const clickToggle = async (page: Page) => {
-  await openSettings(page)
-  await clickSettingsRow(page, 'fx')
-}
-
 test.describe('reduced effects toggle', () => {
-  test('defaults to effects on without a motion preference', async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await openGame(page)
-    expect(await reduced(page)).toBe(false)
-  })
-
   test('defaults to reduced when the system prefers reduced motion', async ({
     page,
   }) => {
@@ -60,33 +47,5 @@ test.describe('reduced effects toggle', () => {
     await openGame(page)
     expect(await reduced(page)).toBe(true)
     expect(await stored(page)).toBeNull()
-  })
-
-  test('the settings FX row flips it, saves it and survives a reload', async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await openGame(page)
-    await clickToggle(page)
-    await page.waitForFunction(() => window.__DROPCHAIN__?.effects().reduced)
-    expect(await stored(page)).toBe('true')
-
-    await openGame(page)
-    expect(await reduced(page)).toBe(true)
-
-    await clickToggle(page)
-    await page.waitForFunction(() => !window.__DROPCHAIN__?.effects().reduced)
-    await openGame(page)
-    expect(await reduced(page)).toBe(false)
-  })
-
-  test('a stored choice wins over the system preference', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.addInitScript(
-      ([key, value]) => window.localStorage.setItem(key, value),
-      [EFFECTS_KEY, 'false'],
-    )
-    await openGame(page)
-    expect(await reduced(page)).toBe(false)
   })
 })

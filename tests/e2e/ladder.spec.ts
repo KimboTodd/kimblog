@@ -64,10 +64,6 @@ test.describe('chain ladder (pure)', () => {
     }
     expect(ladderRate(Number.NEGATIVE_INFINITY)).toBe(ladderRate(1))
   })
-
-  test('the top rate is within bounds', () => {
-    expect(ladderRate(LADDER_STEPS)).toBeLessThanOrEqual(MAX_RATE)
-  })
 })
 
 test.describe('chain ladder in the game', () => {

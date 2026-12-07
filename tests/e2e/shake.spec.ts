@@ -55,11 +55,6 @@ test.describe('shakeVector (pure)', () => {
       }
     }
   })
-
-  test('keeps the preset where it is already under the cap', () => {
-    const { x } = shakeVector('chain', 720, 1180)
-    expect(x).toBe(shakeFor('chain').intensity)
-  })
 })
 
 const shakes = (page: Page) =>

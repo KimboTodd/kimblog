@@ -36,6 +36,7 @@ test.describe('dailyDate', () => {
   test('uses local date parts, zero padded', () => {
     expect(dailyDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05')
     expect(dailyDate(new Date(2026, 11, 31, 0, 0))).toBe('2026-12-31')
+    expect(dailyDate(new Date(2028, 1, 29))).toBe('2028-02-29')
   })
 })
 
@@ -51,12 +52,16 @@ test.describe('dailySeed', () => {
     expect(seed).toBeLessThan(2 ** 32)
   })
 
-  test('a year of days all differ', () => {
-    const seeds = new Set<number>()
-    for (let d = 0; d < 366; d++) {
-      seeds.add(dailySeed(dailyDate(new Date(2026, 0, 1 + d))))
+  test('consecutive days differ across month, year and leap-day boundaries', () => {
+    const boundaries = [
+      ['2026-01-31', '2026-02-01'],
+      ['2026-12-31', '2027-01-01'],
+      ['2028-02-28', '2028-02-29'],
+      ['2028-02-29', '2028-03-01'],
+    ] as const
+    for (const [a, b] of boundaries) {
+      expect(dailySeed(a), `${a} vs ${b}`).not.toBe(dailySeed(b))
     }
-    expect(seeds.size).toBe(366)
   })
 })
 

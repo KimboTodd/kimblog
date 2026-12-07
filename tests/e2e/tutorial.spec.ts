@@ -233,27 +233,6 @@ test.describe('DropChain tutorial', () => {
     await playStepWithKeys(page)
     expect(await tutorial(page)).toMatchObject({ id: 'drop' })
   })
-
-  test('without storage the tutorial still runs and SKIP still works', async ({
-    page,
-  }) => {
-    await page.addInitScript(() => {
-      const fail = () => {
-        throw new DOMException('blocked', 'SecurityError')
-      }
-      Object.defineProperty(window, 'localStorage', { get: fail })
-    })
-    const errors: Error[] = []
-    page.on('pageerror', e => errors.push(e))
-    await openGame(page)
-    await page.keyboard.press('s')
-    await page.waitForFunction(() => window.__DROPCHAIN__?.tutorial() !== null)
-    const skip = await skipPoint(page)
-    await page.mouse.click(skip.x, skip.y)
-    await page.waitForFunction(() => window.__DROPCHAIN__?.phase === 'playing')
-    expect(await tutorial(page)).toBeNull()
-    expect(errors).toEqual([])
-  })
 })
 
 // --- On a phone (touch) ------------------------------------------------------

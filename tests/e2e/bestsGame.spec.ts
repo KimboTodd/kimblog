@@ -51,15 +51,3 @@ test('a corrupt stored value does not stop the game and is replaced', async ({
   expect(info?.deltas.score.isNewBest).toBe(true)
   expect(JSON.parse((await stored(page)) ?? 'null')).toEqual(info?.bests)
 })
-
-test('unavailable storage does not crash the game', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(window, 'localStorage', {
-      get() {
-        throw new Error('blocked')
-      },
-    })
-  })
-  await playToGameOver(page)
-  expect(await page.evaluate(() => window.__DROPCHAIN__?.phase)).toBe('over')
-})

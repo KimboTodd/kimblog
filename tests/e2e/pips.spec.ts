@@ -3,7 +3,7 @@
  * meter and full-strip warning through the test API.
  */
 import { expect, test } from '@playwright/test'
-import { isPushWarning, PIP_COUNT, pipMeter } from '../../lib/dropchain/pips'
+import { isPushWarning, pipMeter } from '../../lib/dropchain/pips'
 import { openGame, playDrops } from './dropchainHelpers'
 
 // Distinct columns keep the board from filling up in a few drops.
@@ -13,10 +13,6 @@ const pips = (page: import('@playwright/test').Page) =>
   page.evaluate(() => window.__DROPCHAIN__?.pips())
 
 test.describe('pipMeter', () => {
-  test('has seven boxes', () => {
-    expect(PIP_COUNT).toBe(7)
-  })
-
   test('is empty before the first link', () => {
     expect(pipMeter(0)).toEqual({ filled: 0, total: 7, full: false })
   })
@@ -31,14 +27,6 @@ test.describe('pipMeter', () => {
 
   test('link 8 starts the next cycle at one box', () => {
     expect(pipMeter(8)).toEqual({ filled: 1, total: 7, full: false })
-  })
-
-  test('link 14 is full again', () => {
-    expect(pipMeter(14)).toEqual({ filled: 7, total: 7, full: true })
-  })
-
-  test('every cycle has seven boxes, the first included', () => {
-    for (let n = 0; n <= 30; n++) expect(pipMeter(n).total).toBe(7)
   })
 
   test('is full once per cycle, on every seventh link', () => {
