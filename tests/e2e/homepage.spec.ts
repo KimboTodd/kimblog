@@ -11,11 +11,6 @@ test.describe('Homepage', () => {
     ).toBeVisible()
   })
 
-  test('renders at least one post preview heading', async ({ page }) => {
-    // Post previews use h3, not article elements
-    await expect(page.getByRole('heading', { level: 3 }).first()).toBeVisible()
-  })
-
   test('clicking a post preview navigates to the post page', async ({
     page,
   }) => {

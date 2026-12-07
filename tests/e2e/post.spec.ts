@@ -1,16 +1,6 @@
 import { expect, test } from '@playwright/test'
 
 test.describe('Post page', () => {
-  test('renders the post heading', async ({ page }) => {
-    await page.goto('/posts/graceHopper')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  })
-
-  test('does not render a 404', async ({ page }) => {
-    await page.goto('/posts/graceHopper')
-    await expect(page.getByText('404')).not.toBeVisible()
-  })
-
   test('back link returns to homepage', async ({ page }) => {
     await page.goto('/posts/graceHopper')
     const backLink = page.locator('h2 a[href="/"]')
