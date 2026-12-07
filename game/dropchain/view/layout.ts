@@ -56,7 +56,7 @@ export const WORLD = {
   },
 } as const
 
-const TOUCH_HINT = 'TAP OR SWIPE ◀ ▶ TO AIM, SWIPE ▼ OR TAP AGAIN TO DROP'
+const TOUCH_HINT = 'TAP OR SWIPE ◀ ▶ TO AIM, ▼ TO DROP'
 const KEYS_HINT = 'KEYS: ← → MOVE   ↓ DROP   S START'
 
 const portraitHud = (): HudLayout => {
