@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser'
-import { columnAt } from '../view/layout'
+import { CELL, columnAt, GAP } from '../view/layout'
+import { classifyGesture } from './swipe'
 
 export type Action = 'left' | 'right' | 'drop' | 'start'
 
@@ -14,8 +15,10 @@ export type ControlHandlers = {
 
 /**
  * Keyboard: ←/→ move, ↓ drop, S start (arrow keys are captured so the page
- * doesn't scroll). Pointer: a tap on the board aims or drops; taps on buttons
- * are handled by the buttons themselves.
+ * doesn't scroll). Pointer: a tap on the board aims or drops (on release, so
+ * a swipe never also taps); a quick swipe anywhere off the buttons moves
+ * (one column per column-width travelled) or drops (downward). Presses on
+ * buttons are handled by the buttons themselves.
  */
 export const bindControls = (
   scene: Phaser.Scene,
@@ -39,15 +42,41 @@ export const bindControls = (
     kb.on('keydown-S', onKey('start', false))
   }
 
+  // Where the current press started: a board column, or neither.
+  let pressed: { column: number | null } | null = null
   scene.input.on(
     'pointerdown',
     (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       onInput?.()
-      if (over.length > 0) return
-      const column = columnAt(pointer.worldX, pointer.worldY)
-      if (column !== null) aim(column)
+      pressed =
+        over.length > 0
+          ? null
+          : { column: columnAt(pointer.worldX, pointer.worldY) }
     },
   )
+  scene.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+    const start = pressed
+    pressed = null
+    if (!start) return
+    // Logical px per CSS px, to judge distance on the screen.
+    const { x: toLogical, y: toLogicalY } = scene.scale.displayScale
+    const gesture = classifyGesture(
+      (pointer.upX - pointer.downX) / toLogical,
+      (pointer.upY - pointer.downY) / toLogicalY,
+      pointer.getDuration(),
+      (CELL + GAP) / toLogical,
+    )
+    if (gesture.kind === 'tap') {
+      if (start.column !== null) aim(start.column)
+    } else if (gesture.kind === 'swipe') {
+      if (gesture.direction === 'down') act('drop')
+      else {
+        for (let i = 0; i < gesture.steps; i++) {
+          if (!act(gesture.direction)) break
+        }
+      }
+    }
+  })
 }
 
 /** Turn keyboard capture off while a DOM overlay (instructions) is open. */

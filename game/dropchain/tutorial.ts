@@ -54,7 +54,8 @@ export const TUTORIAL: TutorialStep[] = [
     title: 'MOVE',
     prompt: {
       keys: 'Press ← → to move the (3) over the marked column.',
-      touch: 'Tap the marked column to move the (3) over it.',
+      touch:
+        'Tap the marked column (or swipe left or right) to move the (3) over it.',
     },
     target: 1,
     goal: 'move',
@@ -68,7 +69,7 @@ export const TUTORIAL: TutorialStep[] = [
     title: 'DROP',
     prompt: {
       keys: 'Press ↓ to drop it.',
-      touch: 'Tap the same column again to drop it.',
+      touch: 'Tap the same column again (or swipe down) to drop it.',
     },
     target: 1,
     goal: 'drop',
