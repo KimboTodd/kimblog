@@ -92,6 +92,8 @@ export class BoardView {
   private readonly fx: Phaser.GameObjects.Container
   private tiles: (Tile | null)[][] = []
   private active: Tile | null = null
+  /** Where the staging link is (or is sliding to). */
+  private activeX = 0
   private readonly comboText: Phaser.GameObjects.Text
   timing: Timing
 
@@ -186,7 +188,8 @@ export class BoardView {
     if (!link) return
     const tile = this.tile(link.value, link.x, link.y)
     this.active = tile
-    this.guide.setX(cellCenterX(link.x))
+    this.activeX = cellCenterX(link.x)
+    this.guide.setX(this.activeX)
     if (animate) {
       tile.root.setAlpha(0)
       this.scene.tweens.add({
@@ -200,8 +203,26 @@ export class BoardView {
   /** Slides the staging link to column `x`. */
   moveActive(x: number): void {
     if (!this.active) return
-    this.slideX(this.active.root, cellCenterX(x))
+    this.activeX = cellCenterX(x)
+    this.slideX(this.active.root, this.activeX)
     this.slideX(this.guide, cellCenterX(x))
+  }
+
+  /** Rejected input: the staging link bumps toward (dx, dy) and back. */
+  nudge(dx: number, dy: number): void {
+    const tile = this.active
+    if (!tile) return
+    const axis = dx !== 0 ? 'x' : 'y'
+    const home = axis === 'x' ? this.activeX : cellCenterY(0)
+    this.scene.tweens.killTweensOf(tile.root)
+    tile.root.setAlpha(1).setPosition(this.activeX, cellCenterY(0))
+    this.scene.tweens.add({
+      targets: tile.root,
+      [axis]: home + 10 * (dx || dy),
+      duration: this.timing.nudge / 2,
+      yoyo: true,
+      ease: 'Quad.easeOut',
+    })
   }
 
   private slideX(target: { x: number }, x: number): void {

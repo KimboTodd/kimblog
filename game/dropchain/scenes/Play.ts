@@ -22,6 +22,7 @@ import {
   type TestTarget,
 } from '../testApi'
 import {
+  FAST_FORWARD,
   fallDuration,
   hitStop,
   scaleTiming,
@@ -60,6 +61,10 @@ export class Play extends Phaser.Scene implements TestTarget {
   mismatches = 0
   /** Accepted player actions (for the test API). */
   actions = 0
+  /** Drops that fast-forwarded a replay (for the test API). */
+  fastForwards = 0
+  /** Inputs rejected with a nudge (for the test API). */
+  rejected = 0
   /** Beats shown for the latest drop, in order (for the test API). */
   beats: BeatRecord[] = []
   /** True while the React instructions modal covers the game. */
@@ -141,22 +146,33 @@ export class Play extends Phaser.Scene implements TestTarget {
   }
 
   /** The single entry point for player actions (keys, buttons, test API). */
+  /**
+   * Input policy: moves apply at once, even while a drop is animating (they
+   * only touch the staging row). A drop while busy fast-forwards the replay
+   * and is never queued; a second one is rejected. Rejected moves and drops
+   * nudge the staging link.
+   */
   act(action: Action): boolean {
-    if (this.locked || this.busy) return false
+    if (this.locked) return false
     if (action === 'start') {
+      if (this.busy) return false
       this.newGame(this.nextSeed ?? randomSeed())
       this.nextSeed = null
       this.actions += 1
       return true
     }
     if (this.phase !== 'playing' || !this.state) return false
-    if (action === 'drop') return this.playDrop(drop(this.state))
-    return this.applyMoves(move(this.state, action === 'left' ? -1 : 1))
+    if (action === 'drop') {
+      if (this.busy) return this.fastForward()
+      return this.playDrop(drop(this.state))
+    }
+    const dx = action === 'left' ? -1 : 1
+    return this.applyMoves(move(this.state, dx)) || this.reject(dx, 0)
   }
 
   /** Tap on a column: move the link there, or drop it if it's already there. */
   aim(column: number): boolean {
-    if (this.locked || this.busy || this.phase !== 'playing') return false
+    if (this.locked || this.phase !== 'playing') return false
     const { state } = this
     if (!state?.active) return false
     if (column === state.active.x) return this.act('drop')
@@ -180,10 +196,31 @@ export class Play extends Phaser.Scene implements TestTarget {
     return true
   }
 
+  /** Plays the rest of the current replay `FAST_FORWARD` times faster. */
+  private fastForward(): boolean {
+    if (this.time.timeScale !== 1) return this.reject(0, 1)
+    this.setSpeed(FAST_FORWARD)
+    this.fastForwards += 1
+    return true
+  }
+
+  /** Visible feedback for an input that did nothing. */
+  private reject(dx: number, dy: number): false {
+    this.rejected += 1
+    this.board.nudge(dx, dy)
+    return false
+  }
+
+  private setSpeed(scale: number): void {
+    this.time.timeScale = scale
+    this.tweens.timeScale = scale
+  }
+
   private cancelReplay(): void {
     for (const t of this.timers) t.remove(false)
     this.timers = []
     this.busy = false
+    this.setSpeed(1)
   }
 
   /** Runs `run` at `ms` after the replay started (now if `ms` is 0). */
@@ -301,7 +338,8 @@ export class Play extends Phaser.Scene implements TestTarget {
     }
     this.at(cursor, () => {
       this.board.comboEnd()
-      this.finishReplay(state)
+      // Moves during the replay advanced this.state past the drop's state.
+      this.finishReplay(this.state ?? state)
     })
     return true
   }
@@ -383,5 +421,6 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.hud.setStats(state)
     this.timers = []
     this.busy = false
+    this.setSpeed(1)
   }
 }

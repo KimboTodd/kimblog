@@ -14,6 +14,55 @@ export const SCORING_SEED = 79
 /** Seed 1: the first link is a (5), so a lone landing never scores. */
 export const QUIET_SEED = 1
 
+/**
+ * Seed 123: dropping in these columns makes the last drop a 5-beat cascade
+ * (about 3 s at real speed), long enough to send input while it plays.
+ */
+export const CASCADE_SEED = 123
+export const CASCADE_PLAN = [4, 0, 3, 6, 2, 5]
+
+/**
+ * Starts seed 123 and plays every drop of CASCADE_PLAN but the last (fast),
+ * then aims the last link and switches animations to real speed.
+ */
+export const setUpCascade = async (page: Page) => {
+  await openGame(page, CASCADE_SEED)
+  await page.evaluate(async plan => {
+    const api = window.__DROPCHAIN__
+    if (!api) throw new Error('no test API')
+    const idle = () =>
+      new Promise<void>(resolve => {
+        const check = () =>
+          api.idle ? resolve() : requestAnimationFrame(check)
+        check()
+      })
+    const aim = (column: number) => {
+      for (let i = 0; i < 7; i++) {
+        const x = api.state()?.active?.x ?? column
+        if (x === column) return
+        api.act(x < column ? 'right' : 'left')
+      }
+    }
+    api.act('start')
+    for (const column of plan.slice(0, -1)) {
+      aim(column)
+      api.act('drop')
+      await idle()
+    }
+    aim(plan[plan.length - 1])
+    api.setTimingScale(1)
+  }, CASCADE_PLAN)
+}
+
+/** Reads one of the test API's counters. */
+export const counter = (
+  page: Page,
+  name: 'actions' | 'fastForwards' | 'rejected',
+) => page.evaluate(n => window.__DROPCHAIN__?.[n] ?? 0, name)
+
+export const isIdle = (page: Page) =>
+  page.evaluate(() => window.__DROPCHAIN__?.idle)
+
 /** Opens the game with the test API and seeds the first game. */
 export const openGame = async (page: Page, seed = QUIET_SEED) => {
   await page.goto('/dropchain?e2e=1')

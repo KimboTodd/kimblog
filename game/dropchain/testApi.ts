@@ -32,13 +32,17 @@ export type DropchainTestApi = {
    * so wait for this to grow before waiting for `idle`.
    */
   readonly actions: number
+  /** Drops that fast-forwarded a running replay instead of dropping. */
+  readonly fastForwards: number
+  /** Inputs rejected with visible feedback (blocked move, extra drop). */
+  readonly rejected: number
   /** A copy of the engine state, or null before the first game. */
   state(): EngineState | null
   /** Beats shown so far for the latest drop, in order. */
   beats(): BeatRecord[]
   /** Seed for the next `start` (otherwise random). */
   seed(n: number): void
-  /** Same path as keys and buttons; false when ignored (busy, wrong phase). */
+  /** Same path as keys and buttons; false when ignored or rejected. */
   act(action: Action): boolean
   /** Multiplies animation durations from now on (1 = real speed). */
   setTimingScale(scale: number): void
@@ -50,6 +54,8 @@ export type TestTarget = {
   readonly idle: boolean
   readonly mismatches: number
   readonly actions: number
+  readonly fastForwards: number
+  readonly rejected: number
   readonly engineState: EngineState | null
   readonly beats: BeatRecord[]
   setNextSeed(n: number): void
@@ -78,6 +84,12 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     },
     get actions() {
       return target.actions
+    },
+    get fastForwards() {
+      return target.fastForwards
+    },
+    get rejected() {
+      return target.rejected
     },
     state: () =>
       target.engineState ? structuredClone(target.engineState) : null,

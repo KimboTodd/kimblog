@@ -1,12 +1,15 @@
 import { expect, test } from '@playwright/test'
 import { createState, drop } from '../../lib/dropchain/engine'
 import {
+  counter,
   getMismatches,
   getPhase,
   getState,
+  isIdle,
   openGame,
   SCORING_SEED,
   settle,
+  setUpCascade,
   startButtonPoint,
 } from './dropchainHelpers'
 
@@ -86,6 +89,60 @@ test.describe('DropChain (Phaser)', () => {
       last.state.score - before,
     )
     expect(await getMismatches(page)).toBe(0)
+  })
+
+  test('input during a cascade: moves apply, drop fast-forwards once', async ({
+    page,
+  }) => {
+    await setUpCascade(page)
+    const before = await getState(page)
+    expect(before?.active?.x).toBe(5)
+    await page.keyboard.press('ArrowDown')
+    await page.waitForFunction(() => window.__DROPCHAIN__?.idle === false)
+    const dropped = await getState(page)
+    expect(dropped?.linksDropped).toBe((before?.linksDropped ?? 0) + 1)
+    const x = dropped?.active?.x ?? 0
+
+    // A move during the cascade applies to the next link at once.
+    await page.keyboard.press('ArrowLeft')
+    await page.waitForFunction(
+      x => window.__DROPCHAIN__?.state()?.active?.x === x - 1,
+      x,
+    )
+    expect(await isIdle(page)).toBe(false)
+
+    // A drop fast-forwards the cascade instead of dropping again…
+    await page.keyboard.press('ArrowDown')
+    await page.waitForFunction(() => window.__DROPCHAIN__?.fastForwards === 1)
+    // …and another drop is rejected, not queued.
+    const rejected = await counter(page, 'rejected')
+    await page.keyboard.press('ArrowDown')
+    await page.waitForFunction(
+      n => (window.__DROPCHAIN__?.rejected ?? 0) > n,
+      rejected,
+    )
+    await page.waitForFunction(() => window.__DROPCHAIN__?.idle === true)
+    const after = await getState(page)
+    expect(after?.linksDropped).toBe(dropped?.linksDropped)
+    expect(after?.active?.x).toBe(x - 1)
+    expect(after?.score).toBe(dropped?.score)
+    expect(await getMismatches(page)).toBe(0)
+  })
+
+  test('a blocked move is rejected with feedback', async ({ page }) => {
+    await openGame(page)
+    await settle(page, () => page.keyboard.press('s'))
+    for (let i = 0; i < 3; i++) {
+      await settle(page, () => page.keyboard.press('ArrowLeft'))
+    }
+    expect((await getState(page))?.active?.x).toBe(0)
+    const rejected = await counter(page, 'rejected')
+    await page.keyboard.press('ArrowLeft')
+    await page.waitForFunction(
+      n => (window.__DROPCHAIN__?.rejected ?? 0) > n,
+      rejected,
+    )
+    expect((await getState(page))?.active?.x).toBe(0)
   })
 
   test('game over shows restart, and restart starts a new game', async ({
