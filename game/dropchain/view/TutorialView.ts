@@ -41,7 +41,7 @@ export class TutorialView {
     this.marker = scene.add
       .rectangle(0, markerTop + markerHeight / 2, CELL + 2 * GAP, markerHeight)
       .setFillStyle(COLORS.green, 0.12)
-      .setStrokeStyle(6, COLORS.green, 1)
+      .setStrokeStyle(3, COLORS.green, 1)
       .setDepth(4)
       .setVisible(false)
 
@@ -53,7 +53,7 @@ export class TutorialView {
         height,
       )
       .setFillStyle(COLORS.background, 0.94)
-      .setStrokeStyle(3, COLORS.green, 1)
+      .setStrokeStyle(2, COLORS.green, 1)
     this.header = scene.add
       .text(BOARD_LEFT + PAD_X, skip.y, '', {
         ...style(28),

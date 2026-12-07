@@ -21,7 +21,7 @@ export const addButton = (
 ): Button => {
   const bg = scene.add
     .rectangle(x, y, width, height, COLORS.background, 1)
-    .setStrokeStyle(4, COLORS.green, 1)
+    .setStrokeStyle(2, COLORS.green, 1)
     .setInteractive({ useHandCursor: true })
   const label = scene.add
     .text(x, y, text, {

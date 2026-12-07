@@ -29,9 +29,9 @@ const TITLE_STATUS_TOP = 440
 /** A gear centered on the origin: a ring with eight teeth. */
 const drawGear = (g: Phaser.GameObjects.Graphics): void => {
   const ring = 16
-  g.lineStyle(5, COLORS.green, 0.9)
+  g.lineStyle(2, COLORS.green, 0.9)
   g.strokeCircle(0, 0, ring)
-  g.lineStyle(8, COLORS.green, 0.9)
+  g.lineStyle(2, COLORS.green, 0.9)
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4
     g.lineBetween(
@@ -131,7 +131,7 @@ export class Hud {
     const backdrop = scene.add
       .rectangle(cx, BOARD_TOP + height / 2, BOARD_WIDTH + 16, height + 16)
       .setFillStyle(COLORS.background, 0.9)
-      .setStrokeStyle(4, COLORS.green, 1)
+      .setStrokeStyle(2, COLORS.green, 1)
       .setInteractive()
       .on('pointerdown', () => {
         if (this.titleShown) act('start')

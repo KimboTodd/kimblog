@@ -38,6 +38,10 @@ const LABEL_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontStyle: 'bold',
 }
 
+/** The standard line weight (logical px), and the heavier emphasis weight. */
+const LINE = 2
+const LINE_EMPHASIS = 3
+
 /** One link on the board: a container centered on its cell. */
 class Tile {
   readonly root: Phaser.GameObjects.Container
@@ -45,6 +49,7 @@ class Tile {
   readonly glow: Phaser.GameObjects.Graphics
   private readonly label: Phaser.GameObjects.Text
   value = EMPTY
+  private outline = LINE
 
   constructor(
     scene: Phaser.Scene,
@@ -55,7 +60,7 @@ class Tile {
   ) {
     this.bg = scene.add.graphics()
     this.glow = scene.add.graphics().setAlpha(0)
-    this.glow.lineStyle(8, 0xffffff, 0.9)
+    this.glow.lineStyle(3, 0xffffff, 0.9)
     this.glow.strokeRect(-CELL / 2, -CELL / 2, CELL, CELL)
     this.label = scene.add.text(0, 0, '', LABEL_STYLE).setOrigin(0.5)
     this.root = scene.add.container(x, y, [this.bg, this.glow, this.label])
@@ -69,9 +74,15 @@ class Tile {
     this.bg.clear()
     this.bg.fillStyle(color, 0.22)
     this.bg.fillRect(-CELL / 2, -CELL / 2, CELL, CELL)
-    this.bg.lineStyle(3, color, 1)
+    this.bg.lineStyle(this.outline, color, 1)
     this.bg.strokeRect(-CELL / 2, -CELL / 2, CELL, CELL)
     this.label.setText(labelOf(value)).setColor(lighten(color, 0.35))
+  }
+
+  /** Heavier outline for the staging link; the standard one once landed. */
+  setEmphasis(on: boolean): void {
+    this.outline = on ? LINE_EMPHASIS : LINE
+    this.setValue(this.value)
   }
 
   destroy(): void {
@@ -135,7 +146,7 @@ export class BoardView {
       for (let x = 0; x < COLS; x++) {
         g.fillStyle(staging ? COLORS.stagingFill : COLORS.cellFill, 1)
         g.fillRect(cellLeft(x), cellTop(y), CELL, CELL)
-        g.lineStyle(2, COLORS.green, staging ? 0.35 : 0.8)
+        g.lineStyle(LINE, COLORS.green, staging ? 0.35 : 0.8)
         g.strokeRect(cellLeft(x), cellTop(y), CELL, CELL)
       }
     }
@@ -189,6 +200,7 @@ export class BoardView {
     this.guide.setVisible(link !== null)
     if (!link) return
     const tile = this.tile(link.value, link.x, link.y)
+    tile.setEmphasis(true)
     this.active = tile
     this.activeX = cellCenterX(link.x)
     this.guide.setX(this.activeX)
@@ -245,6 +257,7 @@ export class BoardView {
     const tile = this.active
     if (!tile) return
     this.active = null
+    tile.setEmphasis(false)
     this.guide.setVisible(false)
     this.scene.tweens.killTweensOf(tile.root)
     tile.root.setX(cellCenterX(x)).setAlpha(1)
@@ -301,7 +314,7 @@ export class BoardView {
   halo(cells: Position[], strength: number, alpha: number): boolean {
     if (this.scene.sys.game.renderer.type !== Phaser.WEBGL) return false
     const outline = this.scene.add.graphics()
-    outline.lineStyle(6, COLORS.green, 1)
+    outline.lineStyle(2, COLORS.green, 1)
     for (const { x, y } of cells) {
       outline.strokeRect(cellLeft(x), cellTop(y), CELL, CELL)
     }

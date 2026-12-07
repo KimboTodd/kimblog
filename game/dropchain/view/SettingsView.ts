@@ -46,7 +46,7 @@ export class SettingsView {
     // Interactive so a tap on the panel's own margins doesn't close it.
     const panel = scene.add
       .rectangle(x, y, width, height, COLORS.background, 1)
-      .setStrokeStyle(4, COLORS.green, 1)
+      .setStrokeStyle(2, COLORS.green, 1)
       .setInteractive()
     const heading = scene.add
       .text(title.x, title.y, 'SETTINGS', {
