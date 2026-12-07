@@ -9,4 +9,6 @@ export const EVENTS = {
   showInstructions: 'show-instructions',
   /** React → game: the instructions modal closed. */
   instructionsClosed: 'instructions-closed',
+  /** React → game: start the tutorial (from the instructions modal). */
+  replayTutorial: 'replay-tutorial',
 } as const

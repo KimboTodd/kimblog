@@ -31,6 +31,26 @@ export const PAD = {
   side: 120,
   gap: 16,
 } as const
+/**
+ * Tutorial prompt panel over board rows 1–3 (tutorial boards keep them
+ * empty), with SKIP in its top right corner (≥ 44 CSS px on phones).
+ */
+export const TUTORIAL_PANEL = (() => {
+  const top = BOARD_TOP + CELL + STAGING_GAP + GAP
+  const height = 3 * (CELL + GAP) - GAP
+  const width = 170
+  const skipHeight = 80
+  return {
+    top,
+    height,
+    skip: {
+      x: BOARD_LEFT + BOARD_WIDTH - 12 - width / 2,
+      y: top + 12 + skipHeight / 2,
+      width,
+      height: skipHeight,
+    },
+  } as const
+})()
 /** Center of the overlay's START/RESTART button. */
 export const START_BUTTON = { x: GAME_WIDTH / 2, y: BOARD_TOP + 500 } as const
 

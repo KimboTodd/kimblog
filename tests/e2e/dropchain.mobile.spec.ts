@@ -70,7 +70,7 @@ test.describe('DropChain on a phone', () => {
     await page.touchscreen.tap(help.x, help.y)
     // The dialog wrapper has no box of its own; its heading does.
     await expect(
-      page.getByRole('dialog').getByRole('heading', { name: 'INSTRUCTIONS' }),
+      page.getByRole('dialog').getByRole('heading', { name: 'HOW TO PLAY' }),
     ).toBeVisible()
   })
 

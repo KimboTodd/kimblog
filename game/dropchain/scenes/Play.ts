@@ -20,6 +20,7 @@ import {
   installTestApi,
   type Phase,
   type TestTarget,
+  type TutorialInfo,
 } from '../testApi'
 import {
   FAST_FORWARD,
@@ -29,6 +30,14 @@ import {
   stepPeriod,
   type Timing,
 } from '../timing'
+import {
+  type InputMode,
+  markTutorialDone,
+  TUTORIAL,
+  TUTORIAL_SEED,
+  type TutorialStep,
+  tutorialDone,
+} from '../tutorial'
 import { BoardView } from '../view/BoardView'
 import { Hud, type Stats } from '../view/Hud'
 import {
@@ -42,8 +51,18 @@ import {
   sameBoard,
   viewOrder,
 } from '../view/replay'
+import { TutorialView } from '../view/TutorialView'
 
 export const randomSeed = (): number => (Math.random() * 2 ** 32) >>> 0
+
+/** First guess at the input before any key or tap: touch on phones. */
+const guessInputMode = (): InputMode => {
+  try {
+    return window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'
+  } catch {
+    return 'keys'
+  }
+}
 
 type GravityEvent = Extract<EngineEvent, { type: 'gravity' }>
 
@@ -70,6 +89,13 @@ export class Play extends Phaser.Scene implements TestTarget {
   /** True while the React instructions modal covers the game. */
   private locked = false
   private nextSeed: number | null = null
+  private tutorialView!: TutorialView
+  /** Index of the tutorial step on screen; null outside the tutorial. */
+  private tutorialStep: number | null = null
+  /** Run the tutorial on the first Start until it's done (GameOptions). */
+  private autoTutorial = true
+  /** The last input used, for the tutorial's wording. */
+  private inputMode: InputMode = 'keys'
 
   constructor() {
     super('Play')
@@ -82,6 +108,14 @@ export class Play extends Phaser.Scene implements TestTarget {
       act: a => this.act(a),
       showInstructions: () => this.showInstructions(),
     })
+    this.tutorialView = new TutorialView(this, () => this.skipTutorial())
+    this.autoTutorial = this.registry.get(REGISTRY.tutorial) ?? true
+    this.inputMode = guessInputMode()
+    // Before bindControls, so a prompt reads right when the input advances it.
+    this.input.keyboard?.on('keydown', () => this.setInputMode('keys'))
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (p.wasTouch) this.setInputMode('touch')
+    })
     bindControls(this, {
       act: a => this.act(a),
       aim: c => this.aim(c),
@@ -92,10 +126,16 @@ export class Play extends Phaser.Scene implements TestTarget {
       this.locked = false
       setKeyboardCapture(this, true)
     }
+    const onReplay = () => {
+      onClosed()
+      this.startTutorial()
+    }
     EventBus.on(EVENTS.instructionsClosed, onClosed)
-    this.events.once(Phaser.Scenes.Events.DESTROY, () =>
-      EventBus.off(EVENTS.instructionsClosed, onClosed),
-    )
+    EventBus.on(EVENTS.replayTutorial, onReplay)
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => {
+      EventBus.off(EVENTS.instructionsClosed, onClosed)
+      EventBus.off(EVENTS.replayTutorial, onReplay)
+    })
 
     this.showTitle()
     if (this.registry.get(REGISTRY.testApi)) {
@@ -111,6 +151,17 @@ export class Play extends Phaser.Scene implements TestTarget {
 
   get engineState(): EngineState | null {
     return this.state
+  }
+
+  get tutorialInfo(): TutorialInfo | null {
+    const step = this.currentStep()
+    if (!step || this.tutorialStep === null) return null
+    return {
+      id: step.id,
+      index: this.tutorialStep,
+      total: TUTORIAL.length,
+      prompt: step.prompt[this.inputMode],
+    }
   }
 
   setNextSeed(seed: number): void {
@@ -155,15 +206,17 @@ export class Play extends Phaser.Scene implements TestTarget {
   act(action: Action): boolean {
     if (this.locked) return false
     if (action === 'start') {
-      if (this.busy) return false
-      this.newGame(this.nextSeed ?? randomSeed())
-      this.nextSeed = null
+      // During the tutorial only SKIP leaves it.
+      if (this.busy || this.tutorialStep !== null) return false
+      if (this.autoTutorial && !tutorialDone()) this.startTutorial()
+      else this.startGame()
       this.actions += 1
       return true
     }
     if (this.phase !== 'playing' || !this.state) return false
     if (action === 'drop') {
       if (this.busy) return this.fastForward()
+      if (!this.tutorialAllowsDrop()) return this.reject(0, 1)
       return this.playDrop(drop(this.state))
     }
     const dx = action === 'left' ? -1 : 1
@@ -193,6 +246,10 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.actions += 1
     for (const e of events) this.model = applyViewEvent(this.model, e)
     this.board.moveActive(state.active.x)
+    const step = this.currentStep()
+    if (step?.goal === 'move' && state.active.x === step.target && !this.busy) {
+      this.nextTutorialStep()
+    }
     return true
   }
 
@@ -422,5 +479,83 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.timers = []
     this.busy = false
     this.setSpeed(1)
+    if (this.tutorialStep !== null) {
+      // Let the result sink in, then show the next step's board.
+      this.busy = true
+      this.at(this.timing.tutorialPause, () => {
+        this.timers = []
+        this.busy = false
+        this.nextTutorialStep()
+      })
+    }
+  }
+
+  private startGame(): void {
+    this.newGame(this.nextSeed ?? randomSeed())
+    this.nextSeed = null
+  }
+
+  private currentStep(): TutorialStep | null {
+    return this.tutorialStep === null ? null : TUTORIAL[this.tutorialStep]
+  }
+
+  /** Outside the tutorial, always; in it, only over the marked column. */
+  private tutorialAllowsDrop(): boolean {
+    const step = this.currentStep()
+    if (!step) return true
+    return step.goal === 'drop' && this.state?.active?.x === step.target
+  }
+
+  /** Starts (or restarts) the tutorial from its first step. */
+  startTutorial(): void {
+    this.cancelReplay()
+    this.hud.hideOverlay()
+    this.phase = 'playing'
+    this.showTutorialStep(0)
+  }
+
+  private showTutorialStep(index: number): void {
+    const step = TUTORIAL[index]
+    this.tutorialStep = index
+    if (step.preset) {
+      this.state = createState(TUTORIAL_SEED, step.preset)
+      this.model = modelFromState(this.state)
+      this.board.render(this.model)
+      this.hud.setStats(this.state)
+    }
+    this.tutorialView.show(step, index, TUTORIAL.length, this.inputMode)
+  }
+
+  private nextTutorialStep(): void {
+    if (this.tutorialStep === null) return
+    const next = this.tutorialStep + 1
+    if (next < TUTORIAL.length) {
+      this.showTutorialStep(next)
+      return
+    }
+    this.endTutorial()
+    this.phase = 'title'
+    this.hud.showOverlay('READY!', 'TUTORIAL COMPLETE', 'PLAY')
+  }
+
+  /** SKIP: remember it and go straight to a real game. */
+  private skipTutorial(): void {
+    if (this.tutorialStep === null || this.locked) return
+    this.endTutorial()
+    this.startGame()
+    this.actions += 1
+  }
+
+  private endTutorial(): void {
+    markTutorialDone()
+    this.tutorialStep = null
+    this.tutorialView.hide()
+  }
+
+  private setInputMode(mode: InputMode): void {
+    if (mode === this.inputMode) return
+    this.inputMode = mode
+    const step = this.currentStep()
+    if (step) this.tutorialView.setPrompt(step, mode)
   }
 }

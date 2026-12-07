@@ -1,189 +1,110 @@
-import React from 'react'
 import { CellState } from '../../lib/dropchain/types'
-import Board from './board'
 import Cell from './cell'
-import { EMPTY } from './links'
 
-const InstructionsModal = ({ open, setOpen }) => {
-  return open ? (
+type Props = {
+  open: boolean
+  setOpen: (open: boolean) => void
+  onReplayTutorial: () => void
+}
+
+/** A row (or column) of example links, drawn with the React game's cells. */
+const Example = ({
+  caption,
+  values,
+  column = false,
+}: {
+  caption: string
+  values: number[]
+  column?: boolean
+}) => (
+  <div className="border border-green-500 border-dashed p-3">
+    <p className="pb-2 font-mono text-green-500 text-sm">{caption}</p>
+    <div
+      className={`m-auto grid border-4 border-green-600 border-double ${
+        column ? 'w-12 grid-cols-1' : 'w-36 grid-cols-3'
+      }`}
+    >
+      {values.map((value, i) => (
+        <Cell
+          // biome-ignore lint/suspicious/noArrayIndexKey: fixed example cells
+          key={i}
+          cell={[value, CellState.Clear]}
+          fill={value}
+          stagingRow={false}
+        />
+      ))}
+    </div>
+  </div>
+)
+
+const InstructionsModal = ({ open, setOpen, onReplayTutorial }: Props) => {
+  if (!open) return null
+  const button =
+    'inline-flex w-full justify-center border-2 border-green-500 px-3 py-2 font-mono font-semibold text-green-500 text-sm hover:border-double sm:w-auto'
+  return (
     <div
       className="relative z-10"
       aria-labelledby="modal-title"
       role="dialog"
       aria-modal="true"
     >
-      {/* <!--
-      Background backdrop, show/hide based on modal state.
-  
-      Entering: "ease-out duration-300"
-        From: "opacity-0"
-        To: "opacity-100"
-      Leaving: "ease-in duration-200"
-        From: "opacity-100"
-        To: "opacity-0"
-    --> */}
-      <div className="fixed inset-0 bg-slate-900 bg-opacity-75 transition-opacity"></div>
-
+      <div className="fixed inset-0 bg-slate-900/75" />
       <div className="fixed inset-0 z-10 overflow-y-auto">
-        <div className="flex min-h-full items-center justify-center p-4 sm:items-center sm:p-0">
-          {/* <!--
-          Modal panel, show/hide based on modal state.
-  
-          Entering: "ease-out duration-300"
-            From: "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-            To: "opacity-100 translate-y-0 sm:scale-100"
-          Leaving: "ease-in duration-200"
-            From: "opacity-100 translate-y-0 sm:scale-100"
-            To: "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-        --> */}
-          <div className="relative transform overflow-hidden border-4 border-green-500 border-double bg-slate-900 text-left transition-all sm:my-8 sm:w-full sm:max-w-3xl">
-            <div className="pt-5 pb-4 sm:p-3 sm:pb-4">
-              <div className="sm:flex sm:items-start">
-                <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
-                  <h3
-                    className="font-mono font-semibold text-base text-green-500 leading-6"
-                    id="modal-title"
-                  >
-                    INSTRUCTIONS
-                  </h3>
-                  <p className="my-3 font-mono text-green-500">
-                    To score: form chains of links and then break the links. A
-                    link will break if the number inside of the link matches the
-                    length of the chain it is a part of.
-                  </p>
-                  {/* Examples */}
-                  <div className="grid grid-cols-2 grid-rows-2 gap-2">
-                    <div className="border border-green-500 border-dashed p-4">
-                      <p className="pb-2 font-mono text-green-500 text-sm">
-                        This is a chain of two links. The length is 2. So, the
-                        link with (2) inside scores.
-                      </p>
-                      <div
-                        className={`m-auto grid w-14 grid-cols-1 border-4 border-green-600 border-b-4 border-double`}
-                      >
-                        {[
-                          [
-                            [2, CellState.Clear],
-                            [4, CellState.Clear],
-                          ],
-                        ].map((row, i) =>
-                          row.map((cell, x) => {
-                            return (
-                              <Cell
-                                key={x}
-                                cell={cell}
-                                fill={cell[0]}
-                                stagingRow={false}
-                              />
-                            )
-                          }),
-                        )}
-                      </div>
-                    </div>
-                    <div className="border border-green-500 border-dashed p-4">
-                      <p className="pb-2 font-mono text-green-500 text-sm">
-                        This is a chain of 3. Link(3) scores, (5) and (6) do
-                        not.
-                      </p>
-                      <div
-                        className={`m-auto grid w-44 grid-cols-3 border-4 border-green-600 border-b-4 border-double`}
-                      >
-                        {[
-                          [
-                            [5, CellState.Clear],
-                            [3, CellState.Clear],
-                            [6, CellState.Clear],
-                          ],
-                        ].map((row, i) =>
-                          row.map((cell, x) => {
-                            return (
-                              <Cell
-                                key={x}
-                                cell={cell}
-                                fill={cell[0]}
-                                stagingRow={false}
-                              />
-                            )
-                          }),
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="border border-green-500 border-dashed p-4">
-                      <p className="pb-2 font-mono text-green-500 text-sm">
-                        4 different chains of length 2 are formed. No scores.
-                      </p>
-                      <div
-                        className={`m-auto grid w-28 grid-cols-2 border-4 border-green-600 border-b-4 border-double`}
-                      >
-                        {[
-                          [
-                            [1, CellState.Clear],
-                            [4, CellState.Clear],
-                            [3, CellState.Clear],
-                            [6, CellState.Clear],
-                          ],
-                        ].map((row, i) =>
-                          row.map((cell, x) => {
-                            return (
-                              <Cell
-                                key={x}
-                                cell={cell}
-                                fill={cell[0]}
-                                stagingRow={false}
-                              />
-                            )
-                          }),
-                        )}
-                      </div>
-                    </div>
-                    <div className="border border-green-500 border-dashed p-4">
-                      <p className="pb-2 font-mono text-green-500 text-sm">
-                        Link(3) scores. Then, it unlocks link(0), turning it
-                        into a random breakable link.
-                      </p>
-                      <div
-                        className={`m-auto grid w-14 grid-cols-1 border-4 border-green-600 border-b-4 border-double`}
-                      >
-                        {[
-                          [
-                            [5, CellState.Clear],
-                            [3, CellState.Clear],
-                            [8, CellState.Clear],
-                          ],
-                        ].map((row, i) =>
-                          row.map((cell, x) => {
-                            return (
-                              <Cell
-                                key={x}
-                                cell={cell}
-                                fill={cell[0]}
-                                stagingRow={false}
-                              />
-                            )
-                          }),
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+        <div className="flex min-h-full items-center justify-center p-3">
+          <div className="w-full max-w-2xl border-4 border-green-500 border-double bg-slate-900 p-4 font-mono text-green-500">
+            <h3 className="font-semibold text-base leading-6" id="modal-title">
+              HOW TO PLAY
+            </h3>
+            <ul className="my-3 list-disc space-y-1 pl-5 text-sm">
+              <li>Drop numbered links into the columns.</li>
+              <li>
+                A link breaks when its number equals the length of its chain:
+                the unbroken run of links in its row or column.
+              </li>
+              <li>
+                A break unlocks any (0) next to it. Links fall into the gaps and
+                can break again for a combo.
+              </li>
+              <li>
+                Every 7th link pushes a row of (0)s up. If the stack reaches the
+                top, the game is over.
+              </li>
+            </ul>
+            <p className="mb-3 text-sm">
+              Keys: ← → move, ↓ drop, S start. Touch: tap a column to aim, tap
+              it again to drop.
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Example
+                caption="A chain of 3: the (3) breaks; the (5) and (6) don't."
+                values={[5, 3, 6]}
+              />
+              <Example
+                caption="A column of 3: the (3) breaks and unlocks the (0) below it."
+                values={[5, 3, 8]}
+                column
+              />
             </div>
-            <div className="px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row-reverse">
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="mt-3 inline-flex w-full justify-center border-2 border-green-500 px-3 py-2 font-mono font-semibold text-green-500 text-sm hover:border-2 hover:border-double sm:mt-0 sm:w-auto"
+                className={button}
               >
                 CLOSE
+              </button>
+              <button
+                type="button"
+                onClick={onReplayTutorial}
+                className={button}
+              >
+                REPLAY TUTORIAL
               </button>
             </div>
           </div>
         </div>
       </div>
     </div>
-  ) : (
-    <></>
   )
 }
 

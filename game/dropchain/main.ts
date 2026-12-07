@@ -15,6 +15,7 @@ export function createGame(
     assetBase = DEFAULT_ASSET_BASE,
     testApi = false,
     timingScale = 1,
+    tutorial = true,
   }: GameOptions = {},
 ): Phaser.Game {
   return new Phaser.Game({
@@ -34,6 +35,7 @@ export function createGame(
         game.registry.set(REGISTRY.assetBase, assetBase.replace(/\/$/, ''))
         game.registry.set(REGISTRY.testApi, testApi)
         game.registry.set(REGISTRY.timingScale, timingScale)
+        game.registry.set(REGISTRY.tutorial, tutorial)
       },
     },
   })

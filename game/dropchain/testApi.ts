@@ -3,6 +3,16 @@ import type { Action } from './input/controls'
 
 export type Phase = 'title' | 'playing' | 'over'
 
+/** The tutorial step on screen. */
+export type TutorialInfo = {
+  id: string
+  /** 0-based. */
+  index: number
+  total: number
+  /** The prompt as worded for the current input (keys or touch). */
+  prompt: string
+}
+
 /** One cascade beat as shown: a single chain breaking. */
 export type BeatRecord = {
   /** Beat number in its cascade (the "CHAIN ×n" count). */
@@ -38,6 +48,8 @@ export type DropchainTestApi = {
   readonly rejected: number
   /** A copy of the engine state, or null before the first game. */
   state(): EngineState | null
+  /** The tutorial step on screen, or null outside the tutorial. */
+  tutorial(): TutorialInfo | null
   /** Beats shown so far for the latest drop, in order. */
   beats(): BeatRecord[]
   /** Seed for the next `start` (otherwise random). */
@@ -58,6 +70,7 @@ export type TestTarget = {
   readonly rejected: number
   readonly engineState: EngineState | null
   readonly beats: BeatRecord[]
+  readonly tutorialInfo: TutorialInfo | null
   setNextSeed(n: number): void
   setTimingScale(scale: number): void
   act(action: Action): boolean
@@ -94,6 +107,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     state: () =>
       target.engineState ? structuredClone(target.engineState) : null,
     beats: () => structuredClone(target.beats),
+    tutorial: () => structuredClone(target.tutorialInfo),
     seed: n => target.setNextSeed(n),
     act: action => target.act(action),
     setTimingScale: scale => target.setTimingScale(scale),

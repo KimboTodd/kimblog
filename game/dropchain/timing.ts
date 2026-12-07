@@ -37,6 +37,8 @@ export const TIMING = {
   stepPeriodMin: 160,
   /** Row push: the board slides up one row. */
   rowPush: 220,
+  /** Tutorial: pause after a step's drop before the next board. */
+  tutorialPause: 700,
 } as const
 
 export type Timing = { readonly [K in keyof typeof TIMING]: number }

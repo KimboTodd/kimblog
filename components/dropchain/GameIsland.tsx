@@ -10,13 +10,15 @@ export default function GameIsland() {
 
   useEffect(() => {
     if (!parentRef.current) return
+    const params = new URLSearchParams(window.location.search)
     // ?e2e=1 enables window.__DROPCHAIN__ (tests run against the prod build).
-    const testApi =
-      new URLSearchParams(window.location.search).get('e2e') === '1'
+    const testApi = params.get('e2e') === '1'
     // E2E runs animations 4× faster; tests can change it via the test API.
+    // E2E skips the first-run tutorial unless ?tutorial=1 asks for it.
     const game = createGame(parentRef.current, {
       testApi,
       timingScale: testApi ? 0.25 : 1,
+      tutorial: !testApi || params.get('tutorial') === '1',
     })
     const open = () => setInstructionsOpen(true)
     EventBus.on(EVENTS.showInstructions, open)
@@ -32,10 +34,19 @@ export default function GameIsland() {
     if (!open) EventBus.emit(EVENTS.instructionsClosed)
   }
 
+  const replayTutorial = () => {
+    setOpen(false)
+    EventBus.emit(EVENTS.replayTutorial)
+  }
+
   return (
     <>
       <div ref={parentRef} className="h-full w-full" />
-      <InstructionsModal open={instructionsOpen} setOpen={setOpen} />
+      <InstructionsModal
+        open={instructionsOpen}
+        setOpen={setOpen}
+        onReplayTutorial={replayTutorial}
+      />
     </>
   )
 }
