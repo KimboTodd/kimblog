@@ -200,18 +200,52 @@ export class BoardView {
   /** Slides the staging link to column `x`. */
   moveActive(x: number): void {
     if (!this.active) return
-    this.active.root.setX(cellCenterX(x))
-    this.guide.setX(cellCenterX(x))
+    this.slideX(this.active.root, cellCenterX(x))
+    this.slideX(this.guide, cellCenterX(x))
   }
 
-  /** Detaches the staging link and moves it to its landing cell. */
-  drop(x: number, y: number): void {
+  private slideX(target: { x: number }, x: number): void {
+    this.scene.tweens.killTweensOf(target)
+    this.scene.tweens.add({
+      targets: target,
+      x,
+      duration: this.timing.move,
+      ease: 'Cubic.easeOut',
+    })
+  }
+
+  /**
+   * Detaches the staging link and drops it `rows` rows to its landing cell,
+   * accelerating (one `dropRow` per row overall).
+   */
+  drop(x: number, y: number, rows: number): void {
     const tile = this.active
     if (!tile) return
     this.active = null
     this.guide.setVisible(false)
-    tile.root.setPosition(cellCenterX(x), cellCenterY(y))
+    this.scene.tweens.killTweensOf(tile.root)
+    tile.root.setX(cellCenterX(x)).setAlpha(1)
     this.tiles[y][x] = tile
+    this.scene.tweens.add({
+      targets: tile.root,
+      y: cellCenterY(y),
+      duration: rows * this.timing.dropRow,
+      ease: 'Quad.easeIn',
+    })
+  }
+
+  /** The landed link squashes 1 → 0.85 → 1 vertically. */
+  land(x: number, y: number): void {
+    const tile = this.tiles[y][x]
+    if (!tile) return
+    tile.root.setY(cellCenterY(y))
+    this.scene.tweens.add({
+      targets: tile.root,
+      scaleY: 0.85,
+      duration: this.timing.land / 2,
+      yoyo: true,
+      ease: 'Quad.easeOut',
+    })
   }
 
   /**
@@ -326,16 +360,28 @@ export class BoardView {
     return longest
   }
 
-  /** Every row moves up one; a row of 8s enters at the bottom. */
+  /** Every row slides up one; a row of 8s rises in at the bottom. */
   pushRow(): void {
     const [staging, , ...rest] = this.tiles
-    const row = Array.from({ length: COLS }, (_, x) =>
-      this.tile(UNBREAKABLE, x, ROWS - 1),
-    )
+    const row = Array.from({ length: COLS }, (_, x) => {
+      const tile = this.tile(UNBREAKABLE, x, ROWS - 1)
+      tile.root.setAlpha(0)
+      return tile
+    })
     this.tiles = [staging, ...rest, row]
+    const step = cellCenterY(2) - cellCenterY(1)
     for (let y = 1; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
-        this.tiles[y][x]?.root.setY(cellCenterY(y))
+        const tile = this.tiles[y][x]
+        if (!tile) continue
+        tile.root.setY(cellCenterY(y) + step)
+        this.scene.tweens.add({
+          targets: tile.root,
+          y: cellCenterY(y),
+          alpha: 1,
+          duration: this.timing.rowPush,
+          ease: 'Cubic.easeInOut',
+        })
       }
     }
   }

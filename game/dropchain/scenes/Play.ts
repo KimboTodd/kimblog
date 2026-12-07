@@ -235,11 +235,12 @@ export class Play extends Phaser.Scene implements TestTarget {
         case 'landed': {
           const rows = e.y - prev.active.y
           playSound(this, 'step')
-          this.board.drop(e.x, e.y)
+          this.board.drop(e.x, e.y, rows)
           this.board.setActive(this.model?.active ?? null)
           cursor += rows * t.dropRow
           this.at(cursor, () => {
             playSound(this, 'land')
+            this.board.land(e.x, e.y)
             this.track(e)
           })
           cursor += t.land
