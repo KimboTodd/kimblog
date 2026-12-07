@@ -91,6 +91,8 @@ export class BoardView {
   private readonly layer: Phaser.GameObjects.Container
   private readonly fx: Phaser.GameObjects.Container
   private tiles: (Tile | null)[][] = []
+  /** Live glow groups (one container and one filter each). */
+  private readonly halos = new Set<Phaser.GameObjects.Container>()
   private active: Tile | null = null
   /** Where the staging link is (or is sliding to). */
   private activeX = 0
@@ -153,6 +155,7 @@ export class BoardView {
   /** Stops every board animation and snaps to `model`. */
   render(model: BoardModel): void {
     this.scene.tweens.killAll()
+    this.clearHalos()
     this.layer.removeAll(true)
     this.fx.removeAll(true)
     this.comboText.setAlpha(0)
@@ -290,6 +293,40 @@ export class BoardView {
         duration: this.timing.glow,
       })
     }
+  }
+
+  /**
+   * A soft green glow around `cells` (one group, one filter pass), fading over
+   * the glow time. Does nothing without WebGL. Returns whether it was shown.
+   */
+  halo(cells: Position[], strength: number, alpha: number): boolean {
+    if (this.scene.sys.game.renderer.type !== Phaser.WEBGL) return false
+    const outline = this.scene.add.graphics()
+    outline.lineStyle(6, COLORS.green, 1)
+    for (const { x, y } of cells) {
+      outline.strokeRoundedRect(cellLeft(x), cellTop(y), CELL, CELL, RADIUS)
+    }
+    const group = this.scene.add.container(0, 0, [outline]).setAlpha(alpha)
+    group.enableFilters()
+    // Cheap: low sample count, short reach, inside the group's own bounds.
+    group.filters?.internal.addGlow(COLORS.green, strength, 0, 1, false, 4, 12)
+    this.halos.add(group)
+    this.scene.tweens.add({
+      targets: group,
+      alpha: 0,
+      duration: this.timing.glow + this.timing.break,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        this.halos.delete(group)
+        group.destroy()
+      },
+    })
+    return true
+  }
+
+  private clearHalos(): void {
+    for (const group of this.halos) group.destroy()
+    this.halos.clear()
   }
 
   /** The beat's cells grow and fade (bigger on later beats), then go. */

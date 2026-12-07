@@ -48,8 +48,13 @@ export type BestsInfo = MergeResult & { run: Bests }
 /** The row-push fill meter as drawn, and warnings shown so far. */
 export type PipsInfo = { filled: number; total: number; warnings: number }
 
-/** Reduced-effects state, and the camera shakes and flashes started. */
-export type EffectsInfo = { reduced: boolean; shakes: number; flashes: number }
+/** Reduced-effects state, and the shakes, flashes and glows started. */
+export type EffectsInfo = {
+  reduced: boolean
+  shakes: number
+  flashes: number
+  glows: number
+}
 
 /** Each camera's current shake offset in logical px (the HUD's is always 0). */
 export type CameraOffsets = {
@@ -218,6 +223,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
       reduced: reducedEffects(),
       shakes: target.fx.shakes,
       flashes: target.fx.flashes,
+      glows: target.fx.glows,
     }),
     boardOffset: () => shakeOffset(target.rig.board),
     hudOffset: () => shakeOffset(target.rig.hud),

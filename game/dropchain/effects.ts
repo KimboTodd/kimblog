@@ -104,3 +104,83 @@ export const shakeVector = (
     y: Math.min(intensity, MAX_SHAKE_PX / height),
   }
 }
+
+/** localStorage key for the saved glow choice ("true" or "false"). */
+export const GLOW_KEY = 'dropchain:glow'
+
+/**
+ * True for a device likely to struggle with filters: two or fewer cores, or
+ * two GB of memory or less (unknown values count as capable).
+ */
+export const isLowEndDevice = (
+  cores: number | undefined,
+  memoryGb: number | undefined,
+): boolean =>
+  (cores !== undefined && cores <= 2) ||
+  (memoryGb !== undefined && memoryGb <= 2)
+
+/** The glow setting: a stored choice wins; otherwise on unless low-end. */
+export const resolveGlowSetting = (
+  stored: boolean | null,
+  lowEnd: boolean,
+): boolean => stored ?? !lowEnd
+
+/** Glow shows only when its setting is on and effects are not reduced. */
+export const glowEnabled = (reduced: boolean, setting: boolean): boolean =>
+  !reduced && setting
+
+const readStoredGlow = (): boolean | null => {
+  try {
+    return parseStoredEffects(window.localStorage.getItem(GLOW_KEY))
+  } catch {
+    return null
+  }
+}
+
+const detectLowEnd = (): boolean => {
+  try {
+    const nav = navigator as Navigator & { deviceMemory?: number }
+    return isLowEndDevice(nav.hardwareConcurrency, nav.deviceMemory)
+  } catch {
+    return false
+  }
+}
+
+let glowSetting: boolean | null = null
+
+/** The glow setting alone (saved choice, else on unless low-end). */
+export const glowSettingOn = (): boolean => {
+  glowSetting ??= resolveGlowSetting(readStoredGlow(), detectLowEnd())
+  return glowSetting
+}
+
+/** Sets and saves the glow choice; unwritable storage applies this session. */
+export const setGlowSetting = (value: boolean): void => {
+  glowSetting = value
+  try {
+    window.localStorage.setItem(GLOW_KEY, String(value))
+  } catch {
+    // Applies for this session only.
+  }
+}
+
+/** Whether to draw the glow now: the setting, and effects not reduced. */
+export const glowActive = (): boolean =>
+  glowEnabled(reducedEffects(), glowSettingOn())
+
+export type Glow = { strength: number; alpha: number }
+
+/** Ceiling for the glow so even a long chain stays soft. */
+export const MAX_GLOW_STRENGTH = 3
+
+/**
+ * The scored-link glow for beat `n` (1-based): a 1-chain is faint and tight,
+ * each later beat a little stronger, capped.
+ */
+export const glowFor = (n: number): Glow => {
+  const step = Math.max(0, n - 1)
+  return {
+    strength: Math.min(MAX_GLOW_STRENGTH, 1 + 0.6 * step),
+    alpha: Math.min(0.9, 0.45 + 0.15 * step),
+  }
+}

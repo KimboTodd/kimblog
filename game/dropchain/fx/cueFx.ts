@@ -6,9 +6,11 @@
  * only emits cues (see `../cues.ts`).
  */
 import * as Phaser from 'phaser'
-import type { Cue } from '../cues'
+import type { Cue, CueCell } from '../cues'
 import {
   FLASH,
+  glowActive,
+  glowFor,
   MIN_FLASH_GAP_MS,
   reducedEffects,
   type ShakeKind,
@@ -28,6 +30,8 @@ export class CueFx {
   shakes = 0
   /** Level-up flashes shown so far (for the test API). */
   flashes = 0
+  /** Scored-link glow groups shown so far (for the test API). */
+  glows = 0
   private lastFlashAt = Number.NEGATIVE_INFINITY
   /** Faint tint over the canvas for the flash (under the pause cover). */
   private readonly flashCover: Phaser.GameObjects.Rectangle
@@ -61,6 +65,7 @@ export class CueFx {
         break
       case 'popBeat':
         this.board.pop(cue.cells, cue.points, cue.n)
+        this.glow(cue.cells, cue.n)
         break
       case 'pushWarn':
         this.hud.warnPush()
@@ -90,6 +95,16 @@ export class CueFx {
     const { x, y } = shakeVector(kind, camera.width, camera.height)
     camera.shake(duration, new Phaser.Math.Vector2(x, y), false)
     this.shakes += 1
+  }
+
+  /**
+   * A soft glow on the scored cells: one filter group per beat, quieter on
+   * early beats. Skipped when the glow setting is off or effects are reduced.
+   */
+  private glow(cells: CueCell[], n: number): void {
+    if (!glowActive()) return
+    const { strength, alpha } = glowFor(n)
+    if (this.board.halo(cells, strength, alpha)) this.glows += 1
   }
 
   /** A brief faint flash over the canvas; at most 3 a second. */
