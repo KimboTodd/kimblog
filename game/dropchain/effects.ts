@@ -62,6 +62,12 @@ export type Shake = { duration: number; intensity: number }
 export const MAX_SHAKE_INTENSITY = 0.012
 export const MAX_SHAKE_MS = 320
 
+/**
+ * A shake moves the board at most this many logical px (CSS px at 1×) on each
+ * axis, whatever the canvas size (research-game-feel: about 6 px at 1×).
+ */
+export const MAX_SHAKE_PX = 6
+
 const SHAKES: Record<ShakeKind, Shake> = {
   rowPush: { duration: 160, intensity: 0.006 },
   chain: { duration: 140, intensity: 0.005 },
@@ -82,3 +88,19 @@ export const FLASH = { duration: 160, alpha: 0.16 } as const
 
 /** Flashes are at least this far apart: at most 3 a second. */
 export const MIN_FLASH_GAP_MS = 334
+
+/**
+ * Per-axis shake intensity (fraction of each canvas side) for `kind`: the
+ * preset, but never more than `MAX_SHAKE_PX` of offset on either axis.
+ */
+export const shakeVector = (
+  kind: ShakeKind,
+  width: number,
+  height: number,
+): { x: number; y: number } => {
+  const { intensity } = shakeFor(kind)
+  return {
+    x: Math.min(intensity, MAX_SHAKE_PX / width),
+    y: Math.min(intensity, MAX_SHAKE_PX / height),
+  }
+}

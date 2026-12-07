@@ -40,6 +40,12 @@ export type PipsInfo = { filled: number; total: number; warnings: number }
 /** Reduced-effects state, and the camera shakes and flashes started. */
 export type EffectsInfo = { reduced: boolean; shakes: number; flashes: number }
 
+/** Each camera's current shake offset in logical px (the HUD's is always 0). */
+export type CameraOffsets = {
+  board: { x: number; y: number }
+  hud: { x: number; y: number }
+}
+
 /** The latest cascade beat's place on the pentatonic ladder. */
 export type LadderInfo = { beat: number; step: number; rate: number }
 
@@ -85,6 +91,10 @@ export type DropchainTestApi = {
   audio(): AudioInfo
   /** Reduced effects on/off, and the shakes and flashes started so far. */
   effects(): EffectsInfo
+  /** The board camera's current shake offset (logical px). */
+  boardOffset(): { x: number; y: number }
+  /** The HUD camera's current shake offset: stays zero (only the board shakes). */
+  hudOffset(): { x: number; y: number }
   /** The last beat's ladder step and playback rate; null before one. */
   ladder(): LadderInfo | null
   /** Seed for the next `start` (otherwise random). */
@@ -111,6 +121,7 @@ export type TestTarget = {
   readonly audioInfo: AudioInfo
   readonly pips: PipsInfo
   readonly effectsInfo: EffectsInfo
+  readonly cameraOffsets: CameraOffsets
   readonly ladderInfo: LadderInfo | null
   readonly bestsInfo: BestsInfo | null
   readonly tutorialInfo: TutorialInfo | null
@@ -164,6 +175,8 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     beats: () => structuredClone(target.beats),
     pips: () => ({ ...target.pips }),
     effects: () => ({ ...target.effectsInfo }),
+    boardOffset: () => ({ ...target.cameraOffsets.board }),
+    hudOffset: () => ({ ...target.cameraOffsets.hud }),
     ladder: () => (target.ladderInfo ? { ...target.ladderInfo } : null),
     bests: () => structuredClone(target.bestsInfo),
     audio: () => ({ ...target.audioInfo }),

@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser'
+import type { CameraRig } from './cameras'
 import { type Orientation, orientationOf, WORLD } from './layout'
 
 /**
@@ -9,6 +10,7 @@ import { type Orientation, orientationOf, WORLD } from './layout'
  */
 export const bindOrientation = (
   scene: Phaser.Scene,
+  rig: CameraRig,
   onChange: (orientation: Orientation) => void,
 ): (() => Orientation) => {
   const { scale } = scene
@@ -23,8 +25,7 @@ export const bindOrientation = (
     const world = WORLD[next]
     // Fires 'resize' again; the orientation is unchanged by then.
     scale.setGameSize(world.width, world.height)
-    scene.cameras.main.setSize(world.width, world.height)
-    scene.cameras.main.setScroll(0, world.scrollY)
+    rig.resize(world.width, world.height, world.scrollY)
     onChange(next)
   }
   scale.on('resize', apply)

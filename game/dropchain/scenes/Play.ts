@@ -38,6 +38,7 @@ import {
   type ShakeKind,
   setReducedEffects,
   shakeFor,
+  shakeVector,
 } from '../effects'
 import {
   type Action,
@@ -51,6 +52,7 @@ import {
   type AudioInfo,
   type BeatRecord,
   type BestsInfo,
+  type CameraOffsets,
   type EffectsInfo,
   installTestApi,
   type LadderInfo,
@@ -76,6 +78,7 @@ import {
   tutorialDone,
 } from '../tutorial'
 import { BoardView } from '../view/BoardView'
+import { CameraRig } from '../view/cameras'
 import { Hud, type Stats } from '../view/Hud'
 import {
   COLORS,
@@ -98,6 +101,15 @@ import {
 import { bindOrientation } from '../view/responsive'
 import { TutorialView } from '../view/TutorialView'
 
+/** A camera's current shake offset (logical px); zero when it is not shaking. */
+const shakeOffset = (camera: Phaser.Cameras.Scene2D.Camera) => {
+  const { _offsetX: x, _offsetY: y } = camera.shakeEffect as unknown as {
+    _offsetX: number
+    _offsetY: number
+  }
+  return { x, y }
+}
+
 export const randomSeed = (): number => (Math.random() * 2 ** 32) >>> 0
 
 /** First guess at the input before any key or tap: touch on phones. */
@@ -116,6 +128,7 @@ type GravityEvent = Extract<EngineEvent, { type: 'gravity' }>
 
 export class Play extends Phaser.Scene implements TestTarget {
   private board!: BoardView
+  private rig!: CameraRig
   private hud!: Hud
   private orientationNow: () => Orientation = () => 'portrait'
   private timing!: Timing
@@ -183,35 +196,50 @@ export class Play extends Phaser.Scene implements TestTarget {
 
   create() {
     this.timing = scaleTiming(this.registry.get(REGISTRY.timingScale) ?? 1)
-    this.board = new BoardView(this, this.timing)
-    this.hud = new Hud(this, {
-      act: a => this.act(a),
-      showInstructions: () => this.showInstructions(),
-      toggleMute: () => toggleMute(this),
-      toggleEffects: () => this.toggleEffects(),
-      onSettings: open => {
-        this.settingsOpen = open
-      },
-    })
+    this.rig = new CameraRig(this)
+    this.board = this.rig.build('board', () => new BoardView(this, this.timing))
+    this.hud = this.rig.build(
+      'hud',
+      () =>
+        new Hud(this, {
+          act: a => this.act(a),
+          showInstructions: () => this.showInstructions(),
+          toggleMute: () => toggleMute(this),
+          toggleEffects: () => this.toggleEffects(),
+          onSettings: open => {
+            this.settingsOpen = open
+          },
+        }),
+    )
     this.hud.setReducedEffects(reducedEffects())
     // Faint tint over the canvas for the level-up flash (under the pause cover).
-    this.flashCover = this.add
-      .rectangle(
-        GAME_WIDTH / 2,
-        GAME_HEIGHT / 2,
-        4 * GAME_WIDTH,
-        4 * GAME_HEIGHT,
-      )
-      .setFillStyle(COLORS.green, 1)
-      .setAlpha(0)
-      .setDepth(15)
+    this.flashCover = this.rig.build('hud', () =>
+      this.add
+        .rectangle(
+          GAME_WIDTH / 2,
+          GAME_HEIGHT / 2,
+          4 * GAME_WIDTH,
+          4 * GAME_HEIGHT,
+        )
+        .setFillStyle(COLORS.green, 1)
+        .setAlpha(0)
+        .setDepth(15),
+    )
     applyAudio(this)
     this.hud.setMuted(audioSettings().muted)
     const offAudio = onAudioChange(s => this.hud.setMuted(s.muted))
-    this.tutorialView = new TutorialView(this, () => this.skipTutorial())
-    this.pauseView = new PauseView(this, () => this.resume())
+    this.tutorialView = this.rig.build(
+      'hud',
+      () => new TutorialView(this, () => this.skipTutorial()),
+    )
+    this.pauseView = this.rig.build(
+      'hud',
+      () => new PauseView(this, () => this.resume()),
+    )
     bindAutoPause(this, () => this.pause())
-    this.orientationNow = bindOrientation(this, o => this.hud.place(o))
+    this.orientationNow = bindOrientation(this, this.rig, o =>
+      this.hud.place(o),
+    )
     this.autoTutorial = this.registry.get(REGISTRY.tutorial) ?? true
     this.inputMode = guessInputMode()
     // Before bindControls, so a prompt reads right when the input advances it.
@@ -274,6 +302,13 @@ export class Play extends Phaser.Scene implements TestTarget {
     }
   }
 
+  get cameraOffsets(): CameraOffsets {
+    return {
+      board: shakeOffset(this.rig.board),
+      hud: shakeOffset(this.rig.hud),
+    }
+  }
+
   get audioInfo(): AudioInfo {
     return { ...audioSettings(), applied: this.sound.mute }
   }
@@ -328,10 +363,11 @@ export class Play extends Phaser.Scene implements TestTarget {
    * a shake already running is not restarted or stacked.
    */
   private shake(kind: ShakeKind): void {
-    const camera = this.cameras.main
+    const camera = this.rig.board
     if (reducedEffects() || camera.shakeEffect.isRunning) return
-    const { duration, intensity } = shakeFor(kind)
-    camera.shake(duration, intensity, false)
+    const { duration } = shakeFor(kind)
+    const { x, y } = shakeVector(kind, camera.width, camera.height)
+    camera.shake(duration, new Phaser.Math.Vector2(x, y), false)
     this.shakes += 1
   }
 
@@ -372,7 +408,7 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.time.paused = true
     this.tweens.pauseAll()
     // Camera effects keep their own clock; end a shake so the board is at rest.
-    this.cameras.main.shakeEffect.reset()
+    this.rig.board.shakeEffect.reset()
     this.pauseView.show()
   }
 
