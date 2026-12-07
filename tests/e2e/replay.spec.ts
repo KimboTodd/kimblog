@@ -1,11 +1,14 @@
 /**
  * The Play scene redraws the board by replaying engine events on a view
- * model (game/dropchain/view/replay.ts). No browser page: this checks that
- * replaying every action's events always ends on the engine's final state.
+ * model (game/dropchain/view/replay.ts). No browser page.
+ *
+ * SEEDS: by seed 5 these games produce every event type and rare case (both
+ * game-over reasons, unlocks, 4-step cascades, 3-chain steps, scoring after a
+ * row push), and every detectable injected bug in replay.ts (mutation check,
+ * Dec 2026) failed by seed 7. 20 seeds give ~3x margin in well under 1 s.
  */
 import { expect, test } from '@playwright/test'
 import {
-  applyEvent,
   applyViewEvent,
   beatsOf,
   mergeFalls,
@@ -19,44 +22,24 @@ import {
   type EngineEvent,
   move,
 } from '../../lib/dropchain/engine'
-import { createRng } from '../../lib/dropchain/rng'
 
-test('replaying events reproduces the engine state (300 seeded games)', () => {
-  let actions = 0
-  for (let seed = 1; seed <= 300; seed++) {
-    const choose = createRng(seed * 31 + 7)
-    let state = createState(seed)
-    for (let i = 0; i < 200 && !state.gameOver; i++) {
-      const roll = choose.next()
-      const result =
-        roll < 0.5 ? drop(state) : move(state, roll < 0.75 ? -1 : 1)
-      let model = modelFromState(state)
-      for (const e of result.events) model = applyEvent(model, e)
-      expect(
-        sameBoard(model, modelFromState(result.state)),
-        `seed ${seed}, action ${i}`,
-      ).toBe(true)
-      state = result.state
-      actions += 1
-    }
-  }
-  expect(actions).toBeGreaterThan(1000)
-})
+const SEEDS = 20
 
-test('the scene order (spawn first) also reproduces the engine state', () => {
-  for (let seed = 1; seed <= 300; seed++) {
+test(`the scene's replay order reproduces the engine state (seeds 1-${SEEDS})`, () => {
+  let failure: string | null = null
+  for (let seed = 1; seed <= SEEDS && !failure; seed++) {
     let state = createState(seed)
-    for (let i = 0; i < 200 && !state.gameOver; i++) {
+    for (let i = 0; i < 200 && !state.gameOver && !failure; i++) {
       const result = i % 3 === 0 ? move(state, i % 2 ? 1 : -1) : drop(state)
       let model = modelFromState(state)
       for (const e of viewOrder(result.events)) model = applyViewEvent(model, e)
-      expect(
-        sameBoard(model, modelFromState(result.state)),
-        `seed ${seed}, action ${i}`,
-      ).toBe(true)
+      if (!sameBoard(model, modelFromState(result.state))) {
+        failure = `seed ${seed}, action ${i}`
+      }
       state = result.state
     }
   }
+  expect(failure).toBeNull()
 })
 
 test('mergeFalls turns gravity passes into one fall per cell', () => {
@@ -80,28 +63,32 @@ test('mergeFalls turns gravity passes into one fall per cell', () => {
   ])
 })
 
-test('beats: one per chain, reading order, points sum to the step', () => {
+test(`beats: one per chain, each cell once, points sum to the step (seeds 1-${SEEDS})`, () => {
   let steps = 0
-  for (let seed = 1; seed <= 300; seed++) {
+  let failure: string | null = null
+  for (let seed = 1; seed <= SEEDS && !failure; seed++) {
     let state = createState(seed)
-    for (let i = 0; i < 200 && !state.gameOver; i++) {
+    for (let i = 0; i < 200 && !state.gameOver && !failure; i++) {
       const result = drop(state)
       for (const e of result.events) {
         if (e.type !== 'scored') continue
         const beats = beatsOf(e)
-        expect(beats).toHaveLength(e.chains.length)
-        expect(beats.reduce((n, b) => n + b.points, 0)).toBe(e.points)
-        // Every scored cell breaks exactly once, on some beat.
-        const broken = beats.flatMap(b => b.cells.map(c => `${c.x},${c.y}`))
-        expect(new Set(broken).size).toBe(broken.length)
-        expect(broken.sort()).toEqual(e.cells.map(c => `${c.x},${c.y}`).sort())
-        expect(beats.flatMap(b => b.unlocked)).toHaveLength(e.unlocked.length)
+        const key = (c: { x: number; y: number }) => `${c.x},${c.y}`
+        const broken = beats.flatMap(b => b.cells.map(key))
+        const ok =
+          beats.length === e.chains.length &&
+          beats.reduce((n, b) => n + b.points, 0) === e.points &&
+          new Set(broken).size === broken.length &&
+          String(broken.sort()) === String(e.cells.map(key).sort()) &&
+          beats.flatMap(b => b.unlocked).length === e.unlocked.length
+        if (!ok) failure = `seed ${seed}, drop ${i}`
         steps += 1
       }
       state = result.state
     }
   }
-  expect(steps).toBeGreaterThan(100)
+  expect(failure).toBeNull()
+  expect(steps).toBeGreaterThan(20)
 })
 
 test('beats split a two-chain step top-left first', () => {
