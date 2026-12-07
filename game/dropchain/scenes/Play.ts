@@ -40,6 +40,7 @@ import {
 } from '../tutorial'
 import { BoardView } from '../view/BoardView'
 import { Hud, type Stats } from '../view/Hud'
+import type { Orientation } from '../view/layout'
 import {
   applyViewEvent,
   type BoardModel,
@@ -51,6 +52,7 @@ import {
   sameBoard,
   viewOrder,
 } from '../view/replay'
+import { bindOrientation } from '../view/responsive'
 import { TutorialView } from '../view/TutorialView'
 
 export const randomSeed = (): number => (Math.random() * 2 ** 32) >>> 0
@@ -69,6 +71,7 @@ type GravityEvent = Extract<EngineEvent, { type: 'gravity' }>
 export class Play extends Phaser.Scene implements TestTarget {
   private board!: BoardView
   private hud!: Hud
+  private orientationNow: () => Orientation = () => 'portrait'
   private timing!: Timing
   /** Engine state; always ahead of (or equal to) what the board shows. */
   private state: EngineState | null = null
@@ -109,6 +112,7 @@ export class Play extends Phaser.Scene implements TestTarget {
       showInstructions: () => this.showInstructions(),
     })
     this.tutorialView = new TutorialView(this, () => this.skipTutorial())
+    this.orientationNow = bindOrientation(this, o => this.hud.place(o))
     this.autoTutorial = this.registry.get(REGISTRY.tutorial) ?? true
     this.inputMode = guessInputMode()
     // Before bindControls, so a prompt reads right when the input advances it.
@@ -149,6 +153,10 @@ export class Play extends Phaser.Scene implements TestTarget {
       delete container.dataset.scene
     })
     EventBus.emit(EVENTS.sceneReady, this)
+  }
+
+  get orientation(): Orientation {
+    return this.orientationNow()
   }
 
   get idle(): boolean {

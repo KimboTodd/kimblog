@@ -16,21 +16,127 @@ export const BOARD_WIDTH = COLS * CELL + (COLS - 1) * GAP
 export const BOARD_LEFT = (GAME_WIDTH - BOARD_WIDTH) / 2
 export const BOARD_TOP = 120
 export const BOARD_BOTTOM = BOARD_TOP + ROWS * (CELL + GAP) - GAP + STAGING_GAP
-/** Top bar: score, level and link count, and the small "?" help button. */
-export const STAT_Y = 56
-// 88 logical px stays ≥ 44 CSS px down to a 360 px wide screen.
-export const HELP_BUTTON = {
-  x: BOARD_LEFT + BOARD_WIDTH - 44,
-  y: STAT_Y,
-  size: 88,
-} as const
-/** ◀ DROP ▶ pad below the board. Side buttons stay ≥ 44 CSS px on phones. */
+/** ◀ DROP ▶ pad metrics. Side buttons stay ≥ 44 CSS px on phones. */
 export const PAD = {
   y: BOARD_BOTTOM + 150,
   height: 110,
   side: 120,
   gap: 16,
 } as const
+/** Portrait top bar: score, level and link count, and the small "?" button. */
+const STAT_Y = 56
+
+export type Orientation = 'portrait' | 'landscape'
+
+/** A button's center and size (logical px). */
+export type Box = { x: number; y: number; width: number; height: number }
+
+/** Where the HUD pieces sit; the board never moves (see `WORLD`). */
+export type HudLayout = {
+  score: { x: number; y: number; originX: number }
+  stats: { x: number; y: number; originX: number }
+  help: Box
+  hint: { x: number; y: number; wrap: number; text: string }
+  left: Box
+  drop: Box
+  right: Box
+}
+
+/**
+ * The canvas size per orientation; Scale.FIT maps it onto the screen, so
+ * the board is always the same size in the world. Landscape crops the
+ * empty top band (`scrollY`) and adds a side column for the HUD.
+ */
+export const WORLD = {
+  portrait: { width: GAME_WIDTH, height: GAME_HEIGHT, scrollY: 0 },
+  landscape: {
+    width: BOARD_LEFT + BOARD_WIDTH + 40 + 400 + BOARD_LEFT,
+    height: BOARD_BOTTOM + 30 - 70,
+    scrollY: 70,
+  },
+} as const
+
+const TOUCH_HINT = 'TAP OR SWIPE ◀ ▶ TO AIM, SWIPE ▼ OR TAP AGAIN TO DROP'
+const KEYS_HINT = 'KEYS: ← → MOVE   ↓ DROP   S START'
+
+const portraitHud = (): HudLayout => {
+  // 88 logical px stays ≥ 44 CSS px down to a 360 px wide screen.
+  const size = 88
+  const help = {
+    x: BOARD_LEFT + BOARD_WIDTH - 44,
+    y: STAT_Y,
+    width: size,
+    height: size,
+  }
+  const { side, gap, height } = PAD
+  const dropWidth = BOARD_WIDTH - 2 * (side + gap)
+  return {
+    score: { x: BOARD_LEFT, y: STAT_Y, originX: 0 },
+    stats: { x: help.x - size / 2 - 14, y: STAT_Y, originX: 1 },
+    help,
+    hint: {
+      x: GAME_WIDTH / 2,
+      y: BOARD_BOTTOM + 56,
+      wrap: BOARD_WIDTH,
+      text: `${TOUCH_HINT}\n${KEYS_HINT}`,
+    },
+    left: { x: BOARD_LEFT + side / 2, y: PAD.y, width: side, height },
+    drop: { x: GAME_WIDTH / 2, y: PAD.y, width: dropWidth, height },
+    right: {
+      x: BOARD_LEFT + BOARD_WIDTH - side / 2,
+      y: PAD.y,
+      width: side,
+      height,
+    },
+  }
+}
+
+const landscapeHud = (): HudLayout => {
+  const { width, scrollY } = WORLD.landscape
+  const left = BOARD_LEFT + BOARD_WIDTH + 40
+  const right = width - BOARD_LEFT
+  const colWidth = right - left
+  // 110 logical px stays ≥ 44 CSS px down to a 360 px tall screen.
+  const size = 110
+  const help = {
+    x: right - size / 2,
+    y: scrollY + 20 + size / 2,
+    width: size,
+    height: size,
+  }
+  const { side, height } = PAD
+  const gap = 12
+  const padY = BOARD_BOTTOM - height / 2
+  return {
+    score: { x: left, y: scrollY + 60, originX: 0 },
+    stats: { x: left, y: scrollY + 110, originX: 0 },
+    help,
+    hint: {
+      x: left + colWidth / 2,
+      y: scrollY + 340,
+      wrap: colWidth,
+      text: `${TOUCH_HINT}\n\n${KEYS_HINT}`,
+    },
+    left: { x: left + side / 2, y: padY, width: side, height },
+    drop: {
+      x: left + colWidth / 2,
+      y: padY,
+      width: colWidth - 2 * (side + gap),
+      height,
+    },
+    right: { x: right - side / 2, y: padY, width: side, height },
+  }
+}
+
+export const HUD: Record<Orientation, HudLayout> = {
+  portrait: portraitHud(),
+  landscape: landscapeHud(),
+}
+
+/** Landscape when the screen is wider than tall. */
+export const orientationOf = (width: number, height: number): Orientation =>
+  width > height ? 'landscape' : 'portrait'
+
 /**
  * Tutorial prompt panel over board rows 1–3 (tutorial boards keep them
  * empty), with SKIP in its top right corner (≥ 44 CSS px on phones).

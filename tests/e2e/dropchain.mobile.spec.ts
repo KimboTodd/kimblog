@@ -1,22 +1,21 @@
-import { expect, test } from '@playwright/test'
-import {
-  BOARD_LEFT,
-  BOARD_WIDTH,
-  GAME_WIDTH,
-  HELP_BUTTON,
-  PAD,
-} from '../../game/dropchain/view/layout'
+import { expect, type Page, test } from '@playwright/test'
+import { CELL, GAP, HUD } from '../../game/dropchain/view/layout'
 import {
   columnPoint,
+  counter,
   cssScale,
+  getLayout,
   getMismatches,
   getPhase,
   getState,
   helpButtonPoint,
+  hudPoint,
   openGame,
   settle,
+  setUpCascade,
   startButtonPoint,
-  toPage,
+  swipe,
+  waitForOrientation,
 } from './dropchainHelpers'
 
 // Runs only in the `mobile` project (Pixel 7, touch); see playwright.config.ts.
@@ -46,13 +45,9 @@ test.describe('DropChain on a phone', () => {
     await openGame(page)
     const start = await startButtonPoint(page)
     await settle(page, () => page.touchscreen.tap(start.x, start.y))
-    const left = await toPage(page, BOARD_LEFT + PAD.side / 2, PAD.y)
-    const right = await toPage(
-      page,
-      BOARD_LEFT + BOARD_WIDTH - PAD.side / 2,
-      PAD.y,
-    )
-    const drop = await toPage(page, GAME_WIDTH / 2, PAD.y)
+    const left = await hudPoint(page, 'left')
+    const right = await hudPoint(page, 'right')
+    const drop = await hudPoint(page, 'drop')
     await settle(page, () => page.touchscreen.tap(left.x, left.y))
     expect((await getState(page))?.active?.x).toBe(2)
     await settle(page, () => page.touchscreen.tap(right.x, right.y))
@@ -84,8 +79,119 @@ test.describe('DropChain on a phone', () => {
     }))
     expect(scrollWidth).toBeLessThanOrEqual(innerWidth)
     const scale = await cssScale(page)
-    expect(PAD.side * scale).toBeGreaterThanOrEqual(44)
-    expect(PAD.height * scale).toBeGreaterThanOrEqual(44)
-    expect(HELP_BUTTON.size * scale).toBeGreaterThanOrEqual(44)
+    const { orientation } = await getLayout(page)
+    for (const name of ['help', 'left', 'drop', 'right'] as const) {
+      const { width, height } = HUD[orientation][name]
+      expect(width * scale, name).toBeGreaterThanOrEqual(44)
+      expect(height * scale, name).toBeGreaterThanOrEqual(44)
+    }
+  })
+
+  test.describe('swipes', () => {
+    const startPlaying = async (page: Page) => {
+      await openGame(page)
+      const start = await startButtonPoint(page)
+      await settle(page, () => page.touchscreen.tap(start.x, start.y))
+      return { pitch: (CELL + GAP) * (await cssScale(page)) }
+    }
+    const activeColumn = async (page: Page) => (await getState(page))?.active?.x
+
+    test('swiping left or right moves one column', async ({ page }) => {
+      const { pitch } = await startPlaying(page)
+      const from = await columnPoint(page, 3)
+      await settle(page, () => swipe(page, from, -pitch, 0))
+      expect(await activeColumn(page)).toBe(2)
+      await settle(page, () => swipe(page, from, pitch, 0))
+      await settle(page, () => swipe(page, from, pitch, 0))
+      expect(await activeColumn(page)).toBe(4)
+      // Swiping never taps: nothing aimed at the swipe's start, nothing dropped.
+      expect((await getState(page))?.linksDropped).toBe(1)
+    })
+
+    test('a longer swipe moves more columns', async ({ page }) => {
+      const { pitch } = await startPlaying(page)
+      const from = await columnPoint(page, 3)
+      await settle(page, () => swipe(page, from, 2 * pitch, 0))
+      expect(await activeColumn(page)).toBe(5)
+    })
+
+    test('swiping down drops once, even from the aimed column', async ({
+      page,
+    }) => {
+      const { pitch } = await startPlaying(page)
+      const from = await columnPoint(page, 3)
+      expect(await activeColumn(page)).toBe(3)
+      await settle(page, () => swipe(page, from, 0, 2 * pitch))
+      const state = await getState(page)
+      expect(state?.linksDropped).toBe(2)
+      expect(state?.grid[7][3][0]).toBeGreaterThan(0)
+      expect(await getMismatches(page)).toBe(0)
+    })
+
+    test('swiping down during a cascade fast-forwards it', async ({ page }) => {
+      await setUpCascade(page)
+      const pitch = (CELL + GAP) * (await cssScale(page))
+      const from = await columnPoint(page, 3)
+      const before = await counter(page, 'actions')
+      await swipe(page, from, 0, 2 * pitch)
+      await page.waitForFunction(
+        n => window.__DROPCHAIN__?.actions === n,
+        before + 1,
+      )
+      await swipe(page, from, 0, 2 * pitch)
+      await page.waitForFunction(() => window.__DROPCHAIN__?.fastForwards === 1)
+      await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
+      expect(await getMismatches(page)).toBe(0)
+    })
+
+    test('moves apply while a drop is animating', async ({ page }) => {
+      await setUpCascade(page)
+      const pitch = (CELL + GAP) * (await cssScale(page))
+      const from = await columnPoint(page, 3)
+      const before = await counter(page, 'actions')
+      await swipe(page, from, 0, 2 * pitch)
+      await page.waitForFunction(
+        n => window.__DROPCHAIN__?.actions === n,
+        before + 1,
+      )
+      const column = await activeColumn(page)
+      await swipe(page, from, -pitch, 0)
+      await page.waitForFunction(
+        n => window.__DROPCHAIN__?.actions === n,
+        before + 2,
+      )
+      expect(await activeColumn(page)).toBe((column ?? 0) - 1)
+    })
+  })
+
+  test('the layout follows a rotation, without a reload', async ({ page }) => {
+    await openGame(page)
+    expect(await getLayout(page)).toMatchObject({ orientation: 'portrait' })
+    await page.setViewportSize({ width: 915, height: 412 })
+    await waitForOrientation(page, 'landscape')
+    // The canvas now shows the wide world and still fits the screen.
+    const box = await page.locator('canvas').boundingBox()
+    const { world } = await getLayout(page)
+    expect(box?.width).toBeGreaterThan(box?.height ?? 0)
+    expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(
+      world.width / world.height,
+      1,
+    )
+    // Landscape touch targets stay ≥ 44 CSS px.
+    const scale = await cssScale(page)
+    for (const name of ['help', 'left', 'drop', 'right'] as const) {
+      const { width, height } = HUD.landscape[name]
+      expect(width * scale, name).toBeGreaterThanOrEqual(44)
+      expect(height * scale, name).toBeGreaterThanOrEqual(44)
+    }
+    // Buttons work where the landscape layout puts them.
+    const start = await startButtonPoint(page)
+    await settle(page, () => page.touchscreen.tap(start.x, start.y))
+    const right = await hudPoint(page, 'right')
+    await settle(page, () => page.touchscreen.tap(right.x, right.y))
+    expect((await getState(page))?.active?.x).toBe(4)
+    await page.setViewportSize({ width: 412, height: 915 })
+    await waitForOrientation(page, 'portrait')
+    expect((await getState(page))?.active?.x).toBe(4)
   })
 })

@@ -8,10 +8,9 @@ import {
   BOARD_WIDTH,
   COLORS,
   GAME_WIDTH,
-  HELP_BUTTON,
-  PAD,
+  HUD,
+  type Orientation,
   START_BUTTON,
-  STAT_Y,
 } from './layout'
 
 export type Stats = { score: number; level: number; linksDropped: number }
@@ -21,11 +20,10 @@ export type HudHandlers = {
   showInstructions: () => void
 }
 
-const HINT_Y = BOARD_BOTTOM + 56
-
 /**
- * In-canvas HUD: stats above the board, the ◀ DROP ▶ pad and help button
- * below it, and a title/game-over overlay with a start button.
+ * In-canvas HUD: stats, the ◀ DROP ▶ pad, the help button and a title or
+ * game-over overlay with a start button. `place` lays it out for an
+ * orientation: below the board in portrait, in a side column in landscape.
  */
 export class Hud {
   private readonly score: Phaser.GameObjects.Text
@@ -34,6 +32,9 @@ export class Hud {
   private readonly title: Phaser.GameObjects.Text
   private readonly subtitle: Phaser.GameObjects.Text
   private readonly startButton: Button
+  private readonly help: Button
+  private readonly hint: Phaser.GameObjects.Text
+  private readonly pad: { left: Button; drop: Button; right: Button }
 
   constructor(scene: Phaser.Scene, { act, showInstructions }: HudHandlers) {
     const text = (size: number): Phaser.Types.GameObjects.Text.TextStyle => ({
@@ -42,50 +43,25 @@ export class Hud {
       color: COLORS.greenText,
       align: 'center',
     })
-    const right = BOARD_LEFT + BOARD_WIDTH
     const cx = GAME_WIDTH / 2
 
-    this.score = scene.add
-      .text(BOARD_LEFT, STAT_Y, '', text(30))
-      .setOrigin(0, 0.5)
-    const statsRight = HELP_BUTTON.x - HELP_BUTTON.size / 2 - 14
-    this.stats = scene.add
-      .text(statsRight, STAT_Y, '', text(30))
-      .setOrigin(1, 0.5)
+    this.score = scene.add.text(0, 0, '', text(30))
+    this.stats = scene.add.text(0, 0, '', text(30))
     // Low-key help in the top bar; opens the instructions overlay.
-    const help = addButton(
-      scene,
-      HELP_BUTTON.x,
-      HELP_BUTTON.y,
-      HELP_BUTTON.size,
-      HELP_BUTTON.size,
-      '?',
-      showInstructions,
-      36,
-    )
-    help.bg.setStrokeStyle(2, COLORS.green, 0.6)
-    help.label.setAlpha(0.8)
+    this.help = addButton(scene, 0, 0, 1, 1, '?', showInstructions, 36)
+    this.help.bg.setStrokeStyle(2, COLORS.green, 0.6)
+    this.help.label.setAlpha(0.8)
 
-    scene.add
-      .text(
-        cx,
-        HINT_Y,
-        'TAP A COLUMN TO AIM, TAP AGAIN TO DROP\nKEYS: ← → MOVE   ↓ DROP   S START',
-        { ...text(22), lineSpacing: 10 },
-      )
+    this.hint = scene.add
+      .text(0, 0, '', { ...text(22), lineSpacing: 10 })
       .setOrigin(0.5)
       .setAlpha(0.75)
 
-    const { side, gap } = PAD
-    const padHeight = PAD.height
-    const dropWidth = BOARD_WIDTH - 2 * (side + gap)
-    addButton(scene, BOARD_LEFT + side / 2, PAD.y, side, padHeight, '◀', () =>
-      act('left'),
-    )
-    addButton(scene, cx, PAD.y, dropWidth, padHeight, 'DROP', () => act('drop'))
-    addButton(scene, right - side / 2, PAD.y, side, padHeight, '▶', () =>
-      act('right'),
-    )
+    this.pad = {
+      left: addButton(scene, 0, 0, 1, 1, '◀', () => act('left')),
+      drop: addButton(scene, 0, 0, 1, 1, 'DROP', () => act('drop')),
+      right: addButton(scene, 0, 0, 1, 1, '▶', () => act('right')),
+    }
 
     const height = BOARD_BOTTOM - BOARD_TOP
     // Interactive so taps on the overlay never reach the board underneath.
@@ -119,6 +95,22 @@ export class Hud {
       ])
       .setDepth(10)
       .setVisible(false)
+    this.place('portrait')
+  }
+
+  /** Positions every HUD piece for `orientation`. */
+  place(orientation: Orientation): void {
+    const l = HUD[orientation]
+    this.score.setPosition(l.score.x, l.score.y).setOrigin(l.score.originX, 0.5)
+    this.stats.setPosition(l.stats.x, l.stats.y).setOrigin(l.stats.originX, 0.5)
+    this.help.place(l.help)
+    this.hint
+      .setText(l.hint.text)
+      .setPosition(l.hint.x, l.hint.y)
+      .setWordWrapWidth(l.hint.wrap)
+    this.pad.left.place(l.left)
+    this.pad.drop.place(l.drop)
+    this.pad.right.place(l.right)
   }
 
   setStats({ score, level, linksDropped }: Stats): void {

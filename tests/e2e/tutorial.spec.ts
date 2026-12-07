@@ -8,11 +8,11 @@ import {
   TUTORIAL_SEED,
 } from '../../game/dropchain/tutorial'
 import {
+  CELL,
   cellCenterX,
   cellCenterY,
-  GAME_HEIGHT,
   GAME_WIDTH,
-  HELP_BUTTON,
+  GAP,
   TUTORIAL_PANEL,
 } from '../../game/dropchain/view/layout'
 import {
@@ -21,8 +21,9 @@ import {
   type EngineEvent,
   move,
 } from '../../lib/dropchain/engine'
+import { cssScale, helpButtonPoint, swipe, toPage } from './dropchainHelpers'
 
-// --- Helpers (kept local: the shared DropChain helpers are being reworked) --
+// --- Helpers -------------------------------------------------------------
 
 /** Opens the game with the test API and the first-run tutorial turned on. */
 const openGame = async (page: Page) => {
@@ -48,16 +49,6 @@ const returningPlayer = (page: Page) =>
     key => window.localStorage.setItem(key, '1'),
     TUTORIAL_DONE_KEY,
   )
-
-/** Logical game coordinates → page coordinates on the canvas. */
-const toPage = async (page: Page, x: number, y: number) => {
-  const box = await page.locator('canvas').boundingBox()
-  if (!box) throw new Error('canvas has no box')
-  return {
-    x: box.x + (x * box.width) / GAME_WIDTH,
-    y: box.y + (y * box.height) / GAME_HEIGHT,
-  }
-}
 
 const skipPoint = (page: Page) =>
   toPage(page, TUTORIAL_PANEL.skip.x, TUTORIAL_PANEL.skip.y)
@@ -223,7 +214,7 @@ test.describe('DropChain tutorial', () => {
     await page.keyboard.press('s')
     await page.waitForFunction(() => window.__DROPCHAIN__?.phase === 'playing')
 
-    const help = await toPage(page, HELP_BUTTON.x, HELP_BUTTON.y)
+    const help = await helpButtonPoint(page)
     await page.mouse.click(help.x, help.y)
     const heading = page.getByRole('heading', { name: 'HOW TO PLAY' })
     await expect(heading).toBeVisible()
@@ -279,8 +270,7 @@ test.describe('DropChain tutorial on a phone', () => {
     expect(first?.prompt).toMatch(/^Tap/)
 
     // SKIP stays a comfortable touch target (≥ 44 CSS px).
-    const box = await page.locator('canvas').boundingBox()
-    const scale = (box?.width ?? 0) / GAME_WIDTH
+    const scale = await cssScale(page)
     expect(TUTORIAL_PANEL.skip.height * scale).toBeGreaterThanOrEqual(44)
 
     const target = await columnPoint(page, TUTORIAL[0].target)
@@ -291,6 +281,25 @@ test.describe('DropChain tutorial on a phone', () => {
       prompt: expect.stringMatching(/^Tap/),
     })
     await page.touchscreen.tap(target.x, target.y)
+    await waitPastStep(page, 1)
+    expect(await tutorial(page)).toMatchObject({ id: 'chain' })
+  })
+
+  test('swipes play the steps too', async ({ page }) => {
+    await openGame(page)
+    const start = await toPage(page, GAME_WIDTH / 2, cellCenterY(5))
+    await page.touchscreen.tap(start.x, start.y)
+    await page.waitForFunction(() => window.__DROPCHAIN__?.tutorial() !== null)
+    const first = await tutorial(page)
+    expect(first?.prompt).toMatch(/swipe/i)
+
+    const pitch = (CELL + GAP) * (await cssScale(page))
+    const from = await columnPoint(page, 3)
+    // The (3) starts over column 3; the marked column is 1.
+    await swipe(page, from, -2 * pitch, 0)
+    await waitPastStep(page, 0)
+    expect(await tutorial(page)).toMatchObject({ id: 'drop' })
+    await swipe(page, from, 0, 2 * pitch)
     await waitPastStep(page, 1)
     expect(await tutorial(page)).toMatchObject({ id: 'chain' })
   })

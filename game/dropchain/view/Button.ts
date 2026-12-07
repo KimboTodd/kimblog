@@ -1,9 +1,11 @@
 import type * as Phaser from 'phaser'
-import { COLORS } from './layout'
+import { type Box, COLORS } from './layout'
 
 export type Button = {
   bg: Phaser.GameObjects.Rectangle
   label: Phaser.GameObjects.Text
+  /** Moves and resizes the button (Rectangle.setSize keeps the touch area in step). */
+  place: (box: Box) => void
 }
 
 /** A bordered, tappable rectangle with a centered label. */
@@ -36,5 +38,9 @@ export const addButton = (
   })
   bg.on('pointerup', release)
   bg.on('pointerout', release)
-  return { bg, label }
+  const place = ({ x, y, width, height }: Box) => {
+    bg.setPosition(x, y).setSize(width, height)
+    label.setPosition(x, y)
+  }
+  return { bg, label, place }
 }

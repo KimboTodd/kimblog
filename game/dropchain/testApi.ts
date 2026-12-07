@@ -1,5 +1,6 @@
 import type { EngineState } from '../../lib/dropchain/engine'
 import type { Action } from './input/controls'
+import { type Orientation, WORLD } from './view/layout'
 
 export type Phase = 'title' | 'playing' | 'over'
 
@@ -46,6 +47,10 @@ export type DropchainTestApi = {
   readonly fastForwards: number
   /** Inputs rejected with visible feedback (blocked move, extra drop). */
   readonly rejected: number
+  /** The layout on screen: the HUD sits below the board (portrait) or beside it. */
+  readonly orientation: Orientation
+  /** The canvas's logical size and the world y at its top edge. */
+  readonly world: { width: number; height: number; scrollY: number }
   /** A copy of the engine state, or null before the first game. */
   state(): EngineState | null
   /** The tutorial step on screen, or null outside the tutorial. */
@@ -68,6 +73,7 @@ export type TestTarget = {
   readonly actions: number
   readonly fastForwards: number
   readonly rejected: number
+  readonly orientation: Orientation
   readonly engineState: EngineState | null
   readonly beats: BeatRecord[]
   readonly tutorialInfo: TutorialInfo | null
@@ -103,6 +109,12 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     },
     get rejected() {
       return target.rejected
+    },
+    get orientation() {
+      return target.orientation
+    },
+    get world() {
+      return { ...WORLD[target.orientation] }
     },
     state: () =>
       target.engineState ? structuredClone(target.engineState) : null,

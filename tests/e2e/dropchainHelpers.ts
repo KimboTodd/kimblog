@@ -4,9 +4,7 @@ import type {} from '../../game/dropchain/testApi'
 import {
   cellCenterX,
   cellCenterY,
-  GAME_HEIGHT,
-  GAME_WIDTH,
-  HELP_BUTTON,
+  HUD,
   START_BUTTON,
 } from '../../game/dropchain/view/layout'
 
@@ -124,13 +122,25 @@ export const settle = async (page: Page, input: () => Promise<void>) => {
   )
 }
 
-/** Logical game coordinates (720×1280) → page coordinates on the canvas. */
+/** The layout on screen (set by the test API; changes with the viewport). */
+export const getLayout = (page: Page) =>
+  page.evaluate(() => {
+    const api = window.__DROPCHAIN__
+    if (!api) throw new Error('no test API')
+    return { orientation: api.orientation, world: api.world }
+  })
+
+/**
+ * Logical game coordinates → page coordinates on the canvas. The canvas
+ * shows the world's `scrollY` row at its top (landscape crops the top band).
+ */
 export const toPage = async (page: Page, x: number, y: number) => {
   const box = await page.locator('canvas').boundingBox()
   if (!box) throw new Error('canvas has no box')
+  const { world } = await getLayout(page)
   return {
-    x: box.x + (x * box.width) / GAME_WIDTH,
-    y: box.y + (y * box.height) / GAME_HEIGHT,
+    x: box.x + (x * box.width) / world.width,
+    y: box.y + ((y - world.scrollY) * box.height) / world.height,
   }
 }
 
@@ -142,13 +152,61 @@ export const columnPoint = (page: Page, column: number) =>
 export const startButtonPoint = (page: Page) =>
   toPage(page, START_BUTTON.x, START_BUTTON.y)
 
+/** One of the HUD's buttons, wherever the current layout puts it. */
+export const hudPoint = async (
+  page: Page,
+  name: 'help' | 'left' | 'drop' | 'right',
+) => {
+  const { orientation } = await getLayout(page)
+  const { x, y } = HUD[orientation][name]
+  return toPage(page, x, y)
+}
+
 /** The top bar's "?" (how to play) button. */
-export const helpButtonPoint = (page: Page) =>
-  toPage(page, HELP_BUTTON.x, HELP_BUTTON.y)
+export const helpButtonPoint = (page: Page) => hudPoint(page, 'help')
 
 /** CSS pixels per logical game pixel (after FIT scaling). */
 export const cssScale = async (page: Page) => {
   const box = await page.locator('canvas').boundingBox()
   if (!box) throw new Error('canvas has no box')
-  return box.width / GAME_WIDTH
+  const { world } = await getLayout(page)
+  return box.width / world.width
+}
+
+/** Waits until the layout switches to `orientation` (after a resize). */
+export const waitForOrientation = (page: Page, orientation: string) =>
+  page.waitForFunction(
+    o => window.__DROPCHAIN__?.orientation === o,
+    orientation,
+  )
+
+/**
+ * A finger swipe of `dx`, `dy` CSS px from page point `from`, sent as real
+ * touch events (CDP) so it counts as a flick.
+ */
+export const swipe = async (
+  page: Page,
+  from: { x: number; y: number },
+  dx: number,
+  dy: number,
+) => {
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    x: number,
+    y: number,
+  ) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+    })
+  // Sent back to back (CDP keeps their order) so the flick is well under
+  // the swipe time limit even on a busy machine.
+  await Promise.all([
+    touch('touchStart', from.x, from.y),
+    touch('touchMove', from.x + dx / 2, from.y + dy / 2),
+    touch('touchMove', from.x + dx, from.y + dy),
+    touch('touchEnd', from.x + dx, from.y + dy),
+  ])
+  await cdp.detach()
 }
