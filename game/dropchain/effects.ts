@@ -76,3 +76,9 @@ export const shakeFor = (kind: ShakeKind): Shake => {
     intensity: Math.min(MAX_SHAKE_INTENSITY, intensity),
   }
 }
+
+/** The level-up flash: short and faint (a tint over the whole canvas). */
+export const FLASH = { duration: 160, alpha: 0.16 } as const
+
+/** Flashes are at least this far apart: at most 3 a second. */
+export const MIN_FLASH_GAP_MS = 334

@@ -28,6 +28,8 @@ import {
 import { browserBestsStorage } from '../bestsStore'
 import { EVENTS, EventBus } from '../EventBus'
 import {
+  FLASH,
+  MIN_FLASH_GAP_MS,
   reducedEffects,
   type ShakeKind,
   setReducedEffects,
@@ -69,7 +71,12 @@ import {
 } from '../tutorial'
 import { BoardView } from '../view/BoardView'
 import { Hud, type Stats } from '../view/Hud'
-import type { Orientation } from '../view/layout'
+import {
+  COLORS,
+  GAME_HEIGHT,
+  GAME_WIDTH,
+  type Orientation,
+} from '../view/layout'
 import { PauseView } from '../view/PauseView'
 import {
   applyViewEvent,
@@ -124,6 +131,10 @@ export class Play extends Phaser.Scene implements TestTarget {
   pushWarnings = 0
   /** Camera shakes started so far (for the test API). */
   shakes = 0
+  /** Level-up flashes shown so far (for the test API). */
+  flashes = 0
+  private lastFlashAt = Number.NEGATIVE_INFINITY
+  private flashCover!: Phaser.GameObjects.Rectangle
   /** Beats shown for the latest drop, in order (for the test API). */
   beats: BeatRecord[] = []
   /** This run's records, folded from each drop's events (see runStats). */
@@ -158,6 +169,17 @@ export class Play extends Phaser.Scene implements TestTarget {
       toggleEffects: () => this.toggleEffects(),
     })
     this.hud.setReducedEffects(reducedEffects())
+    // Faint tint over the canvas for the level-up flash (under the pause cover).
+    this.flashCover = this.add
+      .rectangle(
+        GAME_WIDTH / 2,
+        GAME_HEIGHT / 2,
+        4 * GAME_WIDTH,
+        4 * GAME_HEIGHT,
+      )
+      .setFillStyle(COLORS.green, 1)
+      .setAlpha(0)
+      .setDepth(15)
     applyAudio(this)
     this.hud.setMuted(audioSettings().muted)
     const offAudio = onAudioChange(s => this.hud.setMuted(s.muted))
@@ -220,7 +242,11 @@ export class Play extends Phaser.Scene implements TestTarget {
   }
 
   get effectsInfo(): EffectsInfo {
-    return { reduced: reducedEffects(), shakes: this.shakes }
+    return {
+      reduced: reducedEffects(),
+      shakes: this.shakes,
+      flashes: this.flashes,
+    }
   }
 
   get audioInfo(): AudioInfo {
@@ -275,6 +301,21 @@ export class Play extends Phaser.Scene implements TestTarget {
     const { duration, intensity } = shakeFor(kind)
     camera.shake(duration, intensity, false)
     this.shakes += 1
+  }
+
+  /** A brief faint flash over the canvas; at most 3 a second. */
+  private flash(): void {
+    if (reducedEffects()) return
+    if (this.time.now - this.lastFlashAt < MIN_FLASH_GAP_MS) return
+    this.lastFlashAt = this.time.now
+    this.flashes += 1
+    this.tweens.killTweensOf(this.flashCover)
+    this.flashCover.setAlpha(FLASH.alpha)
+    this.tweens.add({
+      targets: this.flashCover,
+      alpha: 0,
+      duration: FLASH.duration,
+    })
   }
 
   private showTitle(): void {
@@ -532,6 +573,7 @@ export class Play extends Phaser.Scene implements TestTarget {
           this.at(cursor, () => {
             stats.level = e.level
             this.hud.setStats(stats)
+            this.flash()
           })
           break
         case 'rowPushed':
@@ -612,7 +654,10 @@ export class Play extends Phaser.Scene implements TestTarget {
         // The model drops the whole step at its last beat.
         if (last) {
           this.track(e)
-          if (levelUp !== null) stats.level = levelUp
+          if (levelUp !== null) {
+            stats.level = levelUp
+            this.flash()
+          }
         }
         this.hud.setStats(stats)
       })

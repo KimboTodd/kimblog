@@ -37,8 +37,8 @@ export type BestsInfo = MergeResult & { run: Bests }
 /** The row-push countdown: pips still filled, and warnings shown so far. */
 export type PipsInfo = { remaining: number; warnings: number }
 
-/** Reduced-effects state and how many camera shakes were started. */
-export type EffectsInfo = { reduced: boolean; shakes: number }
+/** Reduced-effects state, and the camera shakes and flashes started. */
+export type EffectsInfo = { reduced: boolean; shakes: number; flashes: number }
 
 /**
  * `window.__DROPCHAIN__`: a read-mostly handle for E2E tests. Installed only
@@ -79,7 +79,7 @@ export type DropchainTestApi = {
   bests(): BestsInfo | null
   /** Audio settings in effect; `applied` is the sound manager's mute flag. */
   audio(): AudioInfo
-  /** Reduced effects on/off, and the shakes started so far. */
+  /** Reduced effects on/off, and the shakes and flashes started so far. */
   effects(): EffectsInfo
   /** Seed for the next `start` (otherwise random). */
   seed(n: number): void
