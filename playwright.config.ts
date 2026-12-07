@@ -5,11 +5,13 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  reporter: process.env.CI ? 'github' : 'list',
+  // Local: one dot per test; failures still print in full. CI also writes
+  // the HTML report that the workflow uploads on failure.
+  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'dot',
   use: {
     baseURL: 'http://localhost:3000',
-    trace: process.env.CI ? 'on-first-retry' : 'on',
-    screenshot: process.env.CI ? 'only-on-failure' : 'on',
+    trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
+    screenshot: 'only-on-failure',
   },
   projects: [
     {
