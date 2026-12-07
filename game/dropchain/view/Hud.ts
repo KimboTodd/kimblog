@@ -8,9 +8,12 @@ import {
   BOARD_TOP,
   BOARD_WIDTH,
   COLORS,
+  DAILY_BUTTON,
   GAME_WIDTH,
   HUD,
   type Orientation,
+  SHARE_BUTTON,
+  SHARE_NOTE_TOP,
   START_BUTTON,
 } from './layout'
 import { PipMeter } from './PipMeter'
@@ -19,6 +22,10 @@ import { SettingsView } from './SettingsView'
 /** Overlay offsets from the board top (the button's top edge is at 440). */
 const DETAIL_TOP = 270
 const DETAIL_LIFT = 90
+/** Title layout: the title block rises to leave room for DAILY and PRACTICE. */
+const TITLE_Y = 90
+const TITLE_SUBTITLE_Y = 165
+const TITLE_STATUS_TOP = 215
 
 /** A gear centered on the origin: a ring with eight teeth. */
 const drawGear = (g: Phaser.GameObjects.Graphics): void => {
@@ -44,6 +51,10 @@ export type HudHandlers = {
   showInstructions: () => void
   toggleMute: () => void
   toggleEffects: () => void
+  /** DAILY on the title. */
+  startDaily: () => void
+  /** SHARE on a daily game over. */
+  share: () => void
   /** The settings panel opened (true) or closed (false). */
   onSettings: (open: boolean) => void
 }
@@ -61,6 +72,9 @@ export class Hud {
   private readonly subtitle: Phaser.GameObjects.Text
   private readonly detail: Phaser.GameObjects.Text
   private readonly startButton: Button
+  private readonly dailyButton: Button
+  private readonly shareButton: Button
+  private readonly shareNote: Phaser.GameObjects.Text
   private readonly gear: Button
   private readonly gearIcon: Phaser.GameObjects.Graphics
   private readonly settings: SettingsView
@@ -72,6 +86,8 @@ export class Hud {
     scene: Phaser.Scene,
     {
       act,
+      startDaily,
+      share,
       showInstructions,
       toggleMute,
       toggleEffects,
@@ -143,6 +159,31 @@ export class Hud {
       '',
       () => act('start'),
     )
+    this.dailyButton = addButton(
+      scene,
+      DAILY_BUTTON.x,
+      DAILY_BUTTON.y,
+      DAILY_BUTTON.width,
+      DAILY_BUTTON.height,
+      'DAILY',
+      startDaily,
+    )
+    this.shareButton = addButton(
+      scene,
+      SHARE_BUTTON.x,
+      SHARE_BUTTON.y,
+      SHARE_BUTTON.width,
+      SHARE_BUTTON.height,
+      'SHARE',
+      share,
+    )
+    this.shareNote = scene.add
+      .text(cx, SHARE_NOTE_TOP, '', {
+        ...text(22),
+        lineSpacing: 6,
+        wordWrap: { width: BOARD_WIDTH - 40 },
+      })
+      .setOrigin(0.5, 0)
     this.overlay = scene.add
       .container(0, 0, [
         backdrop,
@@ -151,6 +192,11 @@ export class Hud {
         this.detail,
         this.startButton.bg,
         this.startButton.label,
+        this.dailyButton.bg,
+        this.dailyButton.label,
+        this.shareButton.bg,
+        this.shareButton.label,
+        this.shareNote,
       ])
       .setDepth(10)
       .setVisible(false)
@@ -230,19 +276,65 @@ export class Hud {
     this.pips.pulse()
   }
 
-  /** `detail` lines (optional) move the title up to make room. */
+  /**
+   * `detail` lines (optional) move the title up to make room. `share` adds
+   * the SHARE button (a daily game over).
+   */
   showOverlay(
     title: string,
     subtitle: string,
     button: string,
     detail: string[] = [],
+    share = false,
   ): void {
     const lift = detail.length > 0 ? DETAIL_LIFT : 0
     this.title.setText(title).setY(BOARD_TOP + 220 - lift)
     this.subtitle.setText(subtitle).setY(BOARD_TOP + 330 - lift)
-    this.detail.setText(detail.join('\n'))
+    this.detail
+      .setAlign('left')
+      .setY(BOARD_TOP + DETAIL_TOP)
+      .setText(detail.join('\n'))
     this.startButton.label.setText(button)
+    this.setDailyShown(false, false)
+    this.setShareShown(share)
     this.overlay.setVisible(true)
+  }
+
+  /**
+   * The title: DAILY above PRACTICE. `status` (the daily's state or the
+   * stored result) sits between the title and DAILY; `played` dims DAILY.
+   */
+  showTitle(status: string[], played: boolean): void {
+    this.title.setText('DROPCHAIN').setY(BOARD_TOP + TITLE_Y)
+    this.subtitle
+      .setText('PRESS S TO PRACTICE')
+      .setY(BOARD_TOP + TITLE_SUBTITLE_Y)
+    this.detail
+      .setAlign('center')
+      .setY(BOARD_TOP + TITLE_STATUS_TOP)
+      .setText(status.join('\n'))
+    this.startButton.label.setText('PRACTICE')
+    this.setDailyShown(true, played)
+    this.setShareShown(false)
+    this.overlay.setVisible(true)
+  }
+
+  /** Text under SHARE: "COPIED" or, without a clipboard, the share text. */
+  setShareNote(note: string): void {
+    this.shareNote.setText(note)
+  }
+
+  private setDailyShown(shown: boolean, played: boolean): void {
+    const alpha = played ? 0.5 : 1
+    this.dailyButton.bg.setVisible(shown).setAlpha(alpha)
+    this.dailyButton.label.setVisible(shown).setAlpha(alpha)
+    this.dailyButton.label.setText(played ? 'DAILY DONE' : 'DAILY')
+  }
+
+  private setShareShown(shown: boolean): void {
+    this.shareButton.bg.setVisible(shown)
+    this.shareButton.label.setVisible(shown)
+    this.shareNote.setText('')
   }
 
   hideOverlay(): void {

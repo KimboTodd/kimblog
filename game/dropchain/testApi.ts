@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser'
 import type { Bests, MergeResult } from '../../lib/dropchain/bests'
+import type { DailyResult } from '../../lib/dropchain/daily'
 import type { EngineState } from '../../lib/dropchain/engine'
 import type { PipMeter } from '../../lib/dropchain/pips'
 import { audioSettings, type SoundLabel, soundCounts } from './audio'
@@ -14,6 +15,22 @@ import type { TutorialFlow } from './tutorialFlow'
 import type { CameraRig } from './view/cameras'
 import type { Hud } from './view/Hud'
 import { type Orientation, WORLD } from './view/layout'
+
+/** A game's mode: today's seeded daily, or a random practice game. */
+export type RunMode = 'daily' | 'practice'
+
+/** The daily puzzle: the current game's mode and seed, and the stored result. */
+export type DailyInfo = {
+  /** The current (or last) game's mode; null before the first game. */
+  mode: RunMode | null
+  seed: number | null
+  /** Today's daily has been played (DAILY is spent). */
+  played: boolean
+  /** The stored daily result (any day), or null. */
+  stored: DailyResult | null
+  /** The last SHARE press: the share text, and whether the clipboard took it. */
+  share: { text: string; copied: boolean } | null
+}
 
 export type Phase = 'title' | 'playing' | 'over'
 
@@ -115,6 +132,8 @@ export type DropchainTestApi = {
   pips(): PipsInfo
   /** The latest game over's run, merged bests and deltas; null before one. */
   bests(): BestsInfo | null
+  /** The daily puzzle's mode, seed, stored result and last share. */
+  daily(): DailyInfo
   /** Audio settings in effect; `applied` is the sound manager's mute flag. */
   audio(): AudioInfo
   /** Sound plays requested so far, per label (move tick, fall = step, land, ...). */
@@ -149,6 +168,7 @@ export type TestTarget = {
   readonly rejected: number
   readonly orientation: Orientation
   readonly engineState: EngineState | null
+  readonly dailyInfo: DailyInfo
   readonly fx: CueFx
   readonly director: ReplayDirector
   readonly hud: Hud
@@ -240,6 +260,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     ladder: () =>
       target.director.ladderInfo ? { ...target.director.ladderInfo } : null,
     bests: () => structuredClone(target.record.info),
+    daily: () => structuredClone(target.dailyInfo),
     audio: () => ({ ...audioSettings(), applied: target.sound.mute }),
     sounds: () => soundCounts(),
     tutorial: () => structuredClone(target.tutorial.info),

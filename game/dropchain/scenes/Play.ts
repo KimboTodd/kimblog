@@ -1,5 +1,12 @@
 import * as Phaser from 'phaser'
 import {
+  attemptToday,
+  type DailyResult,
+  dailyDate,
+  dailySeed,
+  shareText,
+} from '../../../lib/dropchain/daily'
+import {
   createState,
   drop,
   type EngineEvent,
@@ -17,6 +24,7 @@ import {
   toggleMute,
 } from '../audio'
 import { type Cue } from '../cues'
+import { saveDailyOnce, storedDaily } from '../dailyStore'
 import { ReplayDirector } from '../director'
 import { bindBus, EVENTS, EventBus, markSceneReady } from '../EventBus'
 import { reducedEffects, setReducedEffects } from '../effects'
@@ -31,7 +39,13 @@ import { REGISTRY } from '../options'
 import { bindAutoPause, freezeReplay, nextPaused, thawReplay } from '../pause'
 import { RunRecord } from '../runRecord'
 import { playCue } from '../sound/cueSound'
-import { installTestApi, type Phase, type TestTarget } from '../testApi'
+import {
+  type DailyInfo,
+  installTestApi,
+  type Phase,
+  type RunMode,
+  type TestTarget,
+} from '../testApi'
 import { FAST_FORWARD, scaleTiming, type Timing } from '../timing'
 import { TUTORIAL_SEED, tutorialDone } from '../tutorial'
 import { TutorialFlow } from '../tutorialFlow'
@@ -92,6 +106,17 @@ export class Play extends Phaser.Scene implements TestTarget {
    */
   settingsOpen = false
   private nextSeed: number | null = null
+  /** The current game's mode and seed (null before the first game). */
+  private mode: RunMode | null = null
+  private seed: number | null = null
+  /** The mode the next game starts in (a daily waits out the tutorial). */
+  private pendingMode: RunMode = 'practice'
+  /** Day of the current daily game, taken when it starts. */
+  private dailyDay = ''
+  /** This session's daily result, for when storage is unavailable. */
+  private dailyDone: DailyResult | null = null
+  /** The last SHARE press: the text and whether the clipboard took it. */
+  private shared: DailyInfo['share'] = null
   private pauseView!: PauseView
   /** True while the page is hidden or blurred until the player resumes. */
   paused = false
@@ -111,6 +136,8 @@ export class Play extends Phaser.Scene implements TestTarget {
       () =>
         new Hud(this, {
           act: a => this.act(a),
+          startDaily: () => this.startDaily(),
+          share: () => this.share(),
           showInstructions: () => this.showInstructions(),
           toggleMute: () => toggleMute(this),
           toggleEffects: () => this.toggleEffects(),
@@ -213,6 +240,24 @@ export class Play extends Phaser.Scene implements TestTarget {
     return this.state
   }
 
+  get dailyInfo(): DailyInfo {
+    return {
+      mode: this.mode,
+      seed: this.seed,
+      played: this.todayResult() !== null,
+      stored: storedDaily(),
+      share: this.shared ? { ...this.shared } : null,
+    }
+  }
+
+  /** Today's daily result, if the player already has one. */
+  private todayResult(): DailyResult | null {
+    const today = dailyDate(new Date())
+    const stored = storedDaily()
+    if (attemptToday(stored, today)) return stored
+    return attemptToday(this.dailyDone, today) ? this.dailyDone : null
+  }
+
   private showMeter(meter: PipMeter): void {
     this.shownMeter = meter
     this.hud.setPips(meter)
@@ -242,7 +287,16 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.board.render(emptyModel())
     this.hud.setStats({ score: 0, level: 1, linksDropped: 0 })
     this.settleMeter(0)
-    this.hud.showOverlay('DROPCHAIN', 'PRESS S OR TAP START', 'START')
+    const played = this.todayResult()
+    this.hud.showTitle(
+      played
+        ? [
+            'DAILY PLAYED TODAY',
+            `SCORE ${played.score}  LVL ${played.level}  CHAIN ${played.longestChain}`,
+          ]
+        : ["TODAY'S DAILY IS READY"],
+      played !== null,
+    )
     this.phase = 'title'
   }
 
@@ -278,8 +332,11 @@ export class Play extends Phaser.Scene implements TestTarget {
     EventBus.emit(EVENTS.showInstructions)
   }
 
-  private newGame(seed: number): void {
+  private newGame(seed: number, mode: RunMode): void {
     this.cancelReplay()
+    this.mode = mode
+    this.seed = seed
+    this.shared = null
     this.state = createState(seed)
     this.model = modelFromState(this.state)
     this.board.render(this.model)
@@ -316,12 +373,70 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.board.setActive(null, false)
     this.phase = 'over'
     const lines = this.tutorial.active ? [] : this.record.finish()
+    const daily = this.mode === 'daily' && !this.tutorial.active
+    if (daily) this.saveDaily()
     this.hud.showOverlay(
       'GAME OVER',
       lines.length > 0 ? 'THIS RUN' : `SCORE ${stats.score}`,
       'RESTART',
       lines,
+      daily,
     )
+  }
+
+  /**
+   * A daily game over: store the result (one attempt per day, so a repeat
+   * writes nothing) and keep it for SHARE. `record.info` is set once per game,
+   * so this runs once per game over.
+   */
+  private saveDaily(): void {
+    const run = this.record.info?.run
+    if (!run) return
+    const result: DailyResult = {
+      date: this.dailyDay,
+      score: run.score,
+      level: run.level,
+      longestChain: run.longestChain,
+    }
+    saveDailyOnce(result)
+    this.dailyDone = result
+  }
+
+  /**
+   * SHARE: copy the spoiler-free text, or show it when the clipboard is
+   * missing or refuses. Never throws.
+   */
+  private share(): void {
+    if (this.blocked() || this.mode !== 'daily' || !this.dailyDone) return
+    const text = shareText(this.dailyDone)
+    const show = (copied: boolean) => {
+      this.shared = { text, copied }
+      this.hud.setShareNote(copied ? 'COPIED TO CLIPBOARD' : text)
+    }
+    try {
+      const write = navigator.clipboard?.writeText(text)
+      if (!write) return show(false)
+      write.then(
+        () => show(true),
+        () => show(false),
+      )
+    } catch {
+      show(false)
+    }
+  }
+
+  /**
+   * True while input is blocked (modal, settings, intro). The first press
+   * while paused only resumes. Pause and these locks are not changed by the
+   * daily flow.
+   */
+  private blocked(): boolean {
+    if (this.locked || this.settingsOpen) return true
+    if (this.paused) {
+      this.resume()
+      return true
+    }
+    return this.intro
   }
 
   /**
@@ -332,21 +447,9 @@ export class Play extends Phaser.Scene implements TestTarget {
    * buttons, test API).
    */
   act(action: Action): boolean {
-    if (this.locked || this.settingsOpen) return false
-    // The first press only resumes; it must not also move or drop.
-    if (this.paused) {
-      this.resume()
-      return false
-    }
-    if (this.intro) return false
-    if (action === 'start') {
-      // During the tutorial only SKIP leaves it.
-      if (this.busy || this.tutorial.active) return false
-      if (this.autoTutorial && !tutorialDone()) this.startTutorial()
-      else this.startGame()
-      this.actions += 1
-      return true
-    }
+    // The first press while paused only resumes; it must not also move or drop.
+    if (this.blocked()) return false
+    if (action === 'start') return this.begin(this.pendingMode)
     if (this.phase !== 'playing' || !this.state) return false
     if (action === 'drop') {
       if (this.busy) return this.fastForward()
@@ -464,8 +567,36 @@ export class Play extends Phaser.Scene implements TestTarget {
     }
   }
 
-  private startGame(): void {
-    this.newGame(this.nextSeed ?? randomSeed())
+  /** DAILY: once per day; practice (S, PRACTICE, RESTART) is unlimited. */
+  private startDaily(): boolean {
+    if (this.blocked() || this.todayResult()) return false
+    return this.begin('daily')
+  }
+
+  /** Starts a game in `mode`, after the tutorial on the first run. */
+  private begin(mode: RunMode): boolean {
+    // During the tutorial only SKIP leaves it.
+    if (this.busy || this.tutorial.active) return false
+    if (this.autoTutorial && !tutorialDone()) {
+      this.startTutorial()
+      this.pendingMode = mode
+    } else this.startGame(mode)
+    this.actions += 1
+    return true
+  }
+
+  /**
+   * A daily is seeded by the player's local date and never uses the test
+   * API's seed; practice uses it once, else a random seed.
+   */
+  private startGame(mode: RunMode = this.pendingMode): void {
+    this.pendingMode = 'practice'
+    if (mode === 'daily' && !this.todayResult()) {
+      this.dailyDay = dailyDate(new Date())
+      this.newGame(dailySeed(this.dailyDay), 'daily')
+      return
+    }
+    this.newGame(this.nextSeed ?? randomSeed(), 'practice')
     this.nextSeed = null
   }
 
