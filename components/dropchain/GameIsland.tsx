@@ -1,16 +1,34 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { EVENTS, EventBus } from '../../game/dropchain/EventBus'
 import { createGame } from '../../game/dropchain/main'
+import InstructionsModal from './instructionsModal'
 
 // Imports Phaser. Load only via next/dynamic with { ssr: false }.
 export default function GameIsland() {
   const parentRef = useRef<HTMLDivElement>(null)
+  const [instructionsOpen, setInstructionsOpen] = useState(false)
 
   useEffect(() => {
     if (!parentRef.current) return
     const game = createGame(parentRef.current)
+    const open = () => setInstructionsOpen(true)
+    EventBus.on(EVENTS.showInstructions, open)
     // StrictMode runs mount → cleanup → mount; destroying here keeps one game.
-    return () => game.destroy(true)
+    return () => {
+      EventBus.off(EVENTS.showInstructions, open)
+      game.destroy(true)
+    }
   }, [])
 
-  return <div ref={parentRef} className="h-full w-full" />
+  const setOpen = (open: boolean) => {
+    setInstructionsOpen(open)
+    if (!open) EventBus.emit(EVENTS.instructionsClosed)
+  }
+
+  return (
+    <>
+      <div ref={parentRef} className="h-full w-full" />
+      <InstructionsModal open={instructionsOpen} setOpen={setOpen} />
+    </>
+  )
 }

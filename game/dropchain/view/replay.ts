@@ -11,7 +11,7 @@ import type {
   EngineEvent,
   EngineState,
 } from '../../../lib/dropchain/engine'
-import { GRID_WIDTH } from '../../../lib/dropchain/grid'
+import { GRID_HEIGHT, GRID_WIDTH } from '../../../lib/dropchain/grid'
 import { EMPTY, UNBREAKABLE } from '../../../lib/dropchain/links'
 
 export type BoardModel = {
@@ -24,6 +24,13 @@ export type BoardModel = {
 export const modelFromState = (state: EngineState): BoardModel => ({
   grid: state.grid.map(row => row.map(([value]) => value)),
   active: state.active ? { ...state.active } : null,
+})
+
+export const emptyModel = (): BoardModel => ({
+  grid: Array.from({ length: GRID_HEIGHT }, () =>
+    Array.from({ length: GRID_WIDTH }, () => EMPTY),
+  ),
+  active: null,
 })
 
 const copyModel = (m: BoardModel): BoardModel => ({

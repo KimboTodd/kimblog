@@ -1,16 +1,24 @@
 import * as Phaser from 'phaser'
 import {
   createState,
+  drop,
   type EngineEvent,
   type EngineResult,
   type EngineState,
+  move,
 } from '../../../lib/dropchain/engine'
 import { EVENTS, EventBus } from '../EventBus'
+import {
+  type Action,
+  bindControls,
+  setKeyboardCapture,
+} from '../input/controls'
 import { BoardView, PULSE_TOTAL_MS } from '../view/BoardView'
 import { Hud, type Stats } from '../view/Hud'
 import {
   applyEvent,
   type BoardModel,
+  emptyModel,
   modelFromState,
   sameBoard,
 } from '../view/replay'
@@ -40,6 +48,9 @@ export class Play extends Phaser.Scene {
   private phase: Phase = 'title'
   /** Replays whose last frame differed from the engine state (should stay 0). */
   private mismatches = 0
+  /** True while the React instructions modal covers the game. */
+  private locked = false
+  private nextSeed: number | null = null
 
   constructor() {
     super('Play')
@@ -47,9 +58,36 @@ export class Play extends Phaser.Scene {
 
   create() {
     this.board = new BoardView(this)
-    this.hud = new Hud(this)
-    this.newGame(randomSeed())
+    this.hud = new Hud(this, {
+      act: a => this.act(a),
+      showInstructions: () => this.showInstructions(),
+    })
+    bindControls(this, { act: a => this.act(a), aim: c => this.aim(c) })
+
+    const onClosed = () => {
+      this.locked = false
+      setKeyboardCapture(this, true)
+    }
+    EventBus.on(EVENTS.instructionsClosed, onClosed)
+    this.events.once(Phaser.Scenes.Events.DESTROY, () =>
+      EventBus.off(EVENTS.instructionsClosed, onClosed),
+    )
+
+    this.showTitle()
     EventBus.emit(EVENTS.sceneReady, this)
+  }
+
+  private showTitle(): void {
+    this.board.render(emptyModel())
+    this.hud.setStats({ score: 0, level: 1, linksDropped: 0 })
+    this.hud.showOverlay('DROPCHAIN', 'PRESS S OR TAP START', 'START')
+    this.phase = 'title'
+  }
+
+  private showInstructions(): void {
+    this.locked = true
+    setKeyboardCapture(this, false)
+    EventBus.emit(EVENTS.showInstructions)
   }
 
   private newGame(seed: number): void {
@@ -60,6 +98,35 @@ export class Play extends Phaser.Scene {
     this.hud.setStats(this.state)
     this.hud.hideOverlay()
     this.phase = 'playing'
+  }
+
+  /** The single entry point for player actions (keys, buttons, test API). */
+  act(action: Action): boolean {
+    if (this.locked || this.busy) return false
+    if (action === 'start') {
+      this.newGame(this.nextSeed ?? randomSeed())
+      this.nextSeed = null
+      return true
+    }
+    if (this.phase !== 'playing' || !this.state) return false
+    if (action === 'drop') return this.apply(drop(this.state))
+    return this.apply(move(this.state, action === 'left' ? -1 : 1))
+  }
+
+  /** Tap on a column: move the link there, or drop it if it's already there. */
+  aim(column: number): boolean {
+    if (this.locked || this.busy || this.phase !== 'playing') return false
+    const { state } = this
+    if (!state?.active) return false
+    if (column === state.active.x) return this.act('drop')
+    let result: EngineResult = { state, events: [] }
+    const dx = Math.sign(column - state.active.x)
+    while (result.state.active && result.state.active.x !== column) {
+      const step = move(result.state, dx)
+      if (step.events.length === 0) break
+      result = { state: step.state, events: [...result.events, ...step.events] }
+    }
+    return this.apply(result)
   }
 
   private cancelReplay(): void {
@@ -176,7 +243,11 @@ export class Play extends Phaser.Scene {
             run: () => {
               this.show(e)
               this.phase = 'over'
-              this.hud.showOverlay('GAME OVER', `SCORE ${stats.score}`)
+              this.hud.showOverlay(
+                'GAME OVER',
+                `SCORE ${stats.score}`,
+                'RESTART',
+              )
             },
           },
         ]

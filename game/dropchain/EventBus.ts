@@ -5,4 +5,8 @@ export const EventBus = new Phaser.Events.EventEmitter()
 
 export const EVENTS = {
   sceneReady: 'current-scene-ready',
+  /** Game → React: open the instructions modal. */
+  showInstructions: 'show-instructions',
+  /** React → game: the instructions modal closed. */
+  instructionsClosed: 'instructions-closed',
 } as const
