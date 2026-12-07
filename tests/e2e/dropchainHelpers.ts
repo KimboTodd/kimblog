@@ -23,36 +23,65 @@ export const CASCADE_SEED = 123
 export const CASCADE_PLAN = [4, 0, 3, 6, 2, 5]
 
 /**
+ * Starts a game and drops in each column of `plan` through the test API,
+ * waiting for `idle` after each drop. Setup only: key and tap handling have
+ * their own tests. With `untilOver`, keeps dropping in the spawn column
+ * (at most 50 drops) until the game ends.
+ */
+export const playDrops = (
+  page: Page,
+  plan: number[],
+  { untilOver = false } = {},
+) =>
+  page.evaluate(
+    async ({ plan, untilOver }) => {
+      const api = window.__DROPCHAIN__
+      if (!api) throw new Error('no test API')
+      const idle = () =>
+        new Promise<void>(resolve => {
+          const check = () =>
+            api.idle ? resolve() : requestAnimationFrame(check)
+          check()
+        })
+      const aim = (column: number) => {
+        for (let i = 0; i < 7; i++) {
+          const x = api.state()?.active?.x ?? column
+          if (x === column) return
+          api.act(x < column ? 'right' : 'left')
+        }
+      }
+      api.act('start')
+      for (const column of plan) {
+        aim(column)
+        api.act('drop')
+        await idle()
+      }
+      for (let i = 0; untilOver && i < 50 && api.phase === 'playing'; i++) {
+        api.act('drop')
+        await idle()
+      }
+    },
+    { plan, untilOver },
+  )
+
+/**
  * Starts seed 123 and plays every drop of CASCADE_PLAN but the last (fast),
  * then aims the last link and switches animations to real speed.
  */
 export const setUpCascade = async (page: Page) => {
   await openGame(page, CASCADE_SEED)
-  await page.evaluate(async plan => {
+  await playDrops(page, CASCADE_PLAN.slice(0, -1))
+  const last = CASCADE_PLAN[CASCADE_PLAN.length - 1]
+  await page.evaluate(column => {
     const api = window.__DROPCHAIN__
     if (!api) throw new Error('no test API')
-    const idle = () =>
-      new Promise<void>(resolve => {
-        const check = () =>
-          api.idle ? resolve() : requestAnimationFrame(check)
-        check()
-      })
-    const aim = (column: number) => {
-      for (let i = 0; i < 7; i++) {
-        const x = api.state()?.active?.x ?? column
-        if (x === column) return
-        api.act(x < column ? 'right' : 'left')
-      }
+    for (let i = 0; i < 7; i++) {
+      const x = api.state()?.active?.x ?? column
+      if (x === column) break
+      api.act(x < column ? 'right' : 'left')
     }
-    api.act('start')
-    for (const column of plan.slice(0, -1)) {
-      aim(column)
-      api.act('drop')
-      await idle()
-    }
-    aim(plan[plan.length - 1])
     api.setTimingScale(1)
-  }, CASCADE_PLAN)
+  }, last)
 }
 
 /** Reads one of the test API's counters. */

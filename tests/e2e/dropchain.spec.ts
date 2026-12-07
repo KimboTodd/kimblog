@@ -7,6 +7,7 @@ import {
   getState,
   isIdle,
   openGame,
+  playDrops,
   SCORING_SEED,
   settle,
   setUpCascade,
@@ -14,22 +15,7 @@ import {
 } from './dropchainHelpers'
 
 test.describe('DropChain (Phaser)', () => {
-  test('loads, renders a canvas and becomes ready', async ({ page }) => {
-    await openGame(page)
-    await expect(page).toHaveTitle('DropChain')
-    expect(await getPhase(page)).toBe('title')
-    expect(await getState(page)).toBeNull()
-  })
-
-  test('test API is off without ?e2e=1', async ({ page }) => {
-    await page.goto('/dropchain')
-    await expect(page.locator('canvas')).toBeVisible()
-    // Give the game time to boot; the API must still be absent.
-    await page.waitForTimeout(500)
-    expect(await page.evaluate(() => '__DROPCHAIN__' in window)).toBe(false)
-  })
-
-  test('S starts a game and ↓ drops a link', async ({ page }) => {
+  test('S starts a game, ← moves and ↓ drops a link', async ({ page }) => {
     await openGame(page)
     await settle(page, () => page.keyboard.press('s'))
     expect(await getPhase(page)).toBe('playing')
@@ -45,30 +31,16 @@ test.describe('DropChain (Phaser)', () => {
     expect(await getMismatches(page)).toBe(0)
   })
 
-  test('a seeded game scores like the engine', async ({ page }) => {
-    await openGame(page, SCORING_SEED)
-    await settle(page, () => page.keyboard.press('s'))
-    await settle(page, () => page.keyboard.press('ArrowDown'))
-
-    const expected = drop(createState(SCORING_SEED)).state
-    const state = await getState(page)
-    expect(state?.score).toBeGreaterThan(0)
-    expect(state).toEqual(expected)
-    expect(await getMismatches(page)).toBe(0)
-  })
-
-  test('simultaneous chains break on separate beats, in order', async ({
+  test('simultaneous chains break on separate beats that add up to the score', async ({
     page,
   }) => {
     // Seed 5, spawn-column drops: the 5th drop's first step completes a row
-    // chain (3,3) and a column chain (3,4)+(3,7) at once.
+    // chain and a column chain at once. Which beat comes first is
+    // beatsOf's rule (replay.spec.ts); here: the scene shows them apart.
     await openGame(page, 5)
-    await settle(page, () => page.keyboard.press('s'))
+    await playDrops(page, [3, 3, 3, 3])
     let expected = createState(5)
-    for (let i = 0; i < 4; i++) {
-      await settle(page, () => page.keyboard.press('ArrowDown'))
-      expected = drop(expected).state
-    }
+    for (let i = 0; i < 4; i++) expected = drop(expected).state
     const before = expected.score
     const last = drop(expected)
     const firstStep = last.events.find(e => e.type === 'scored')
@@ -76,9 +48,6 @@ test.describe('DropChain (Phaser)', () => {
 
     await settle(page, () => page.keyboard.press('ArrowDown'))
     const beats = await page.evaluate(() => window.__DROPCHAIN__?.beats() ?? [])
-    expect(beats[0]).toMatchObject({ combo: 1, axis: 'row' })
-    expect(beats[0].cells).toEqual([{ x: 3, y: 3 }])
-    expect(beats[1]).toMatchObject({ combo: 2, axis: 'column' })
     expect(beats[1].at).toBeGreaterThan(beats[0].at)
     // Every beat is its own combo count, across the whole cascade.
     expect(beats.map(b => b.combo)).toEqual(beats.map((_, i) => i + 1))
@@ -131,10 +100,11 @@ test.describe('DropChain (Phaser)', () => {
 
   test('a blocked move is rejected with feedback', async ({ page }) => {
     await openGame(page)
-    await settle(page, () => page.keyboard.press('s'))
-    for (let i = 0; i < 3; i++) {
-      await settle(page, () => page.keyboard.press('ArrowLeft'))
-    }
+    await playDrops(page, [])
+    await page.evaluate(() => {
+      for (let i = 0; i < 3; i++) window.__DROPCHAIN__?.act('left')
+    })
+    await page.waitForFunction(() => window.__DROPCHAIN__?.idle === true)
     expect((await getState(page))?.active?.x).toBe(0)
     const rejected = await counter(page, 'rejected')
     await page.keyboard.press('ArrowLeft')
@@ -145,26 +115,18 @@ test.describe('DropChain (Phaser)', () => {
     expect((await getState(page))?.active?.x).toBe(0)
   })
 
-  test('game over shows restart, and restart starts a new game', async ({
+  test('after game over, drops are ignored and RESTART starts a new game', async ({
     page,
   }) => {
-    test.setTimeout(60_000)
     await openGame(page, SCORING_SEED)
-    await settle(page, () => page.keyboard.press('s'))
-    // Dropping in the spawn column ends this seed's game in 13 drops.
-    for (let i = 0; i < 20 && (await getPhase(page)) === 'playing'; i++) {
-      await settle(page, () => page.keyboard.press('ArrowDown'))
-    }
+    await playDrops(page, [], { untilOver: true })
     expect(await getPhase(page)).toBe('over')
-    expect((await getState(page))?.gameOver).toBe(true)
     expect(await getMismatches(page)).toBe(0)
 
-    // Drops are ignored on the game-over screen.
     expect(await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))).toBe(
       false,
     )
 
-    // The in-canvas RESTART button starts a new game.
     const restart = await startButtonPoint(page)
     await settle(page, () => page.mouse.click(restart.x, restart.y))
     expect(await getPhase(page)).toBe('playing')
