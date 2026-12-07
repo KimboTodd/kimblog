@@ -42,3 +42,8 @@
     3px 100%;
   pointer-events: none;
 }
+
+/* Landing screen only: the scanline is off while a game is being played. */
+.crt:has([data-scene='play'])::before {
+  display: none;
+}
