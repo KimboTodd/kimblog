@@ -1,22 +1,23 @@
-import { Link } from '../../lib/dropchain/types'
+import { LINK as LIB_LINK } from '../../lib/dropchain/links'
+import type { Link } from '../../lib/dropchain/types'
 
-export const LINK = [
-  { content: 0, color: 'text-slate-900' },
-  { content: 1, color: 'text-yellow-600' },
-  { content: 2, color: 'text-red-600' },
-  { content: 3, color: 'text-blue-600' },
-  { content: 4, color: 'text-pink-600' },
-  { content: 5, color: 'text-purple-600' },
-  { content: 6, color: 'text-orange-600' },
-  { content: 7, color: 'text-teal-600' },
-  { content: 0, color: 'text-green-600' }, // this is index 8, represents appearance of links
+export { EMPTY, randomLink, UNBREAKABLE } from '../../lib/dropchain/links'
+
+// Tailwind text classes for the React game's cells, by link index.
+const COLOR_CLASSES = [
+  'text-slate-900',
+  'text-yellow-600',
+  'text-red-600',
+  'text-blue-600',
+  'text-pink-600',
+  'text-purple-600',
+  'text-orange-600',
+  'text-teal-600',
+  'text-green-600',
 ]
 
-export const UNBREAKABLE = 8
-export const EMPTY = 0
-
-// Get a random chain, except for the first which is the placeholder
-// and the last which is the merged chain
-// temp TODO: remove this shorter length
-export const randomLink = (): Link =>
-  LINK[Math.floor(Math.random() * (LINK.length - 2) + 1)]
+/** LINK with Tailwind class names as `color` (the lib version uses hex). */
+export const LINK: Link[] = LIB_LINK.map((link, i) => ({
+  ...link,
+  color: COLOR_CLASSES[i],
+}))

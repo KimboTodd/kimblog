@@ -1,10 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import {
-  EMPTY,
-  randomLink,
-  UNBREAKABLE,
-} from '../../components/dropchain/links'
 import { createGrid, newMergedRow } from './grid'
+import { EMPTY, randomLink, UNBREAKABLE } from './links'
 import { Cell, CellState, Grid, Player, Position } from './types'
 
 export const useBoard = (

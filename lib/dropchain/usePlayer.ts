@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
-import { LINK, randomLink } from '../../components/dropchain/links'
 import { GRID_WIDTH } from './grid'
+import { LINK, randomLink } from './links'
 import { Player } from './types'
 
 export const usePlayer = (): [
