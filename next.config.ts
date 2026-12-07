@@ -7,6 +7,20 @@ const nextConfig: NextConfig = {
     agentUpgrade: false,
     agentFeedback: false,
   },
+  async redirects() {
+    return [
+      {
+        source: '/dropchain-react',
+        destination: '/dropchain',
+        permanent: true,
+      },
+      {
+        source: '/dropchain-react/',
+        destination: '/dropchain',
+        permanent: true,
+      },
+    ]
+  },
 }
 
 export default nextConfig
