@@ -55,6 +55,26 @@ const frames = (page: Page, n: number) =>
     n,
   )
 
+/**
+ * Lets the page run at least `n` frames and `ms` of wall time. A frozen game
+ * can only be shown by waiting, so this bounds the wait by both: on a slow
+ * machine frames are few (the game steps at most ~200 ms per frame), on a
+ * fast one they are many but the time floor is still a beat or more.
+ */
+const idleFor = (page: Page, n: number, ms: number) =>
+  page.evaluate(
+    ([frameCount, minMs]) =>
+      new Promise<void>(resolve => {
+        const start = performance.now()
+        const tick = (left: number) =>
+          left <= 0 && performance.now() - start >= minMs
+            ? resolve()
+            : requestAnimationFrame(() => tick(left - 1))
+        tick(frameCount)
+      }),
+    [n, ms],
+  )
+
 const hidePage = (page: Page) =>
   page.evaluate(() => {
     Object.defineProperty(document, 'hidden', {
@@ -83,20 +103,34 @@ test.describe('pause on hidden or blur', () => {
   test('blur freezes a cascade; tapping the overlay finishes it once', async ({
     page,
   }) => {
+    // The cascade runs at real speed and steps by frames, so a loaded machine
+    // plays it slowly. Waits below are on state, so allow the time.
+    test.slow()
     await setUpCascade(page)
     await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
-    await page.waitForFunction(
-      () => (window.__DROPCHAIN__?.beats().length ?? 0) >= 1,
+    // Blur in the same page task that sees the first beat. A separate
+    // round trip let a slow machine run the real-speed cascade past the test.
+    const atBlur = await page.evaluate(
+      () =>
+        new Promise<{ idle: boolean; beats: number }>(resolve => {
+          const check = () => {
+            const api = window.__DROPCHAIN__
+            if (!api || api.beats().length < 1)
+              return requestAnimationFrame(check)
+            window.dispatchEvent(new Event('blur'))
+            resolve({ idle: api.idle, beats: api.beats().length })
+          }
+          check()
+        }),
     )
-    const stateBefore = await getState(page)
-    await blurWindow(page)
+    expect(atBlur.idle).toBe(false)
     expect(await isPaused(page)).toBe(true)
+    const stateBefore = await getState(page)
 
-    const seen = await page.evaluate(() => window.__DROPCHAIN__?.beats().length)
-    await frames(page, 40)
+    await idleFor(page, 3, 600)
     expect(
       await page.evaluate(() => window.__DROPCHAIN__?.beats().length),
-    ).toBe(seen)
+    ).toBe(atBlur.beats)
     expect(await page.evaluate(() => window.__DROPCHAIN__?.idle)).toBe(false)
     expect(await getState(page)).toEqual(stateBefore)
 
