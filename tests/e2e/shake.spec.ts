@@ -89,6 +89,7 @@ test.describe('shake in the game', () => {
     await setUpCascade(page)
     await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
     await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
+    await page.evaluate(() => window.__DROPCHAIN__?.setTimingScale(0.05))
     await playDrops(page, [], { untilOver: true })
     expect(await page.evaluate(() => window.__DROPCHAIN__?.phase)).toBe('over')
     expect(await shakes(page)).toBe(0)

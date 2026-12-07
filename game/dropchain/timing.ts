@@ -4,6 +4,10 @@
  * playtest. Every animation duration reads from here, so the E2E mode can
  * scale all of them at once (`scaleTiming`).
  *
+ * Cascade pacing (glow, hit-stop, break, scorePop, gravity, stepPeriod) is
+ * deliberately slow so each scored step reads on a phone; later beats ease
+ * in by a fixed amount per step down to `stepPeriodMin`. Tune here.
+ *
  * The engine never waits on these: it advances at once and the scene replays
  * its events on this schedule.
  */
@@ -19,22 +23,22 @@ export const TIMING = {
   /** Land: a vertical squash 1 → 0.85 → 1. */
   land: 90,
   /** Anticipation: scored cells glow before they break. */
-  glow: 60,
+  glow: 100,
   /** Hit-stop before each break: base + perStep × step, capped. */
-  hitStopBase: 40,
+  hitStopBase: 60,
   hitStopPerStep: 15,
-  hitStopMax: 100,
+  hitStopMax: 120,
   /** Break: scored cells grow and fade. */
-  break: 180,
+  break: 260,
   /** "+points" pop rises and fades. */
-  scorePop: 600,
+  scorePop: 1000,
   /** Gravity: first row of a fall; each extra row adds `gravityRow`. */
-  gravity: 120,
-  gravityRow: 35,
+  gravity: 240,
+  gravityRow: 60,
   /** Cascade beat: break-to-next-glow period, shrinking per step to a floor. */
-  stepPeriod: 240,
-  stepPeriodPerStep: 15,
-  stepPeriodMin: 160,
+  stepPeriod: 480,
+  stepPeriodPerStep: 30,
+  stepPeriodMin: 320,
   /** Row push: the board slides up one row. */
   rowPush: 220,
   /** Tutorial: pause after a step's drop before the next board. */
@@ -66,3 +70,18 @@ export const stepPeriod = (t: Timing, step: number): number =>
 /** Duration of a gravity fall of `rows` rows. */
 export const fallDuration = (t: Timing, rows: number): number =>
   t.gravity + Math.max(0, rows - 1) * t.gravityRow
+
+/**
+ * Length of a cascade of `beats` single-chain steps, each followed by a
+ * one-row gravity fall. Mirrors the schedule in `Play.cascadeStep`; used to
+ * check that longer cascades take longer.
+ */
+export const cascadeDuration = (t: Timing, beats: number): number => {
+  let total = 0
+  for (let n = 1; n <= beats; n++) {
+    const breakAt = t.glow + hitStop(t, n)
+    total += breakAt + Math.max(0, stepPeriod(t, n) - t.gravity)
+    total += fallDuration(t, 1)
+  }
+  return total
+}
