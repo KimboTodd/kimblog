@@ -1,9 +1,84 @@
 import { expect, test } from '@playwright/test'
+import { createState, drop } from '../../lib/dropchain/engine'
+import {
+  getMismatches,
+  getPhase,
+  getState,
+  openGame,
+  SCORING_SEED,
+  settle,
+  startButtonPoint,
+} from './dropchainHelpers'
 
 test.describe('DropChain (Phaser)', () => {
-  test('loads and renders a canvas', async ({ page }) => {
-    await page.goto('/dropchain')
+  test('loads, renders a canvas and becomes ready', async ({ page }) => {
+    await openGame(page)
     await expect(page).toHaveTitle('DropChain')
+    expect(await getPhase(page)).toBe('title')
+    expect(await getState(page)).toBeNull()
+  })
+
+  test('test API is off without ?e2e=1', async ({ page }) => {
+    await page.goto('/dropchain')
     await expect(page.locator('canvas')).toBeVisible()
+    // Give the game time to boot; the API must still be absent.
+    await page.waitForTimeout(500)
+    expect(await page.evaluate(() => '__DROPCHAIN__' in window)).toBe(false)
+  })
+
+  test('S starts a game and ↓ drops a link', async ({ page }) => {
+    await openGame(page)
+    await settle(page, () => page.keyboard.press('s'))
+    expect(await getPhase(page)).toBe('playing')
+    expect((await getState(page))?.linksDropped).toBe(1)
+
+    await settle(page, () => page.keyboard.press('ArrowLeft'))
+    expect((await getState(page))?.active?.x).toBe(2)
+
+    await settle(page, () => page.keyboard.press('ArrowDown'))
+    const state = await getState(page)
+    expect(state?.linksDropped).toBe(2)
+    expect(state?.grid[7][2][0]).toBeGreaterThan(0)
+    expect(await getMismatches(page)).toBe(0)
+  })
+
+  test('a seeded game scores like the engine', async ({ page }) => {
+    await openGame(page, SCORING_SEED)
+    await settle(page, () => page.keyboard.press('s'))
+    await settle(page, () => page.keyboard.press('ArrowDown'))
+
+    const expected = drop(createState(SCORING_SEED)).state
+    const state = await getState(page)
+    expect(state?.score).toBeGreaterThan(0)
+    expect(state).toEqual(expected)
+    expect(await getMismatches(page)).toBe(0)
+  })
+
+  test('game over shows restart, and restart starts a new game', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000)
+    await openGame(page, SCORING_SEED)
+    await settle(page, () => page.keyboard.press('s'))
+    // Dropping in the spawn column ends this seed's game in 13 drops.
+    for (let i = 0; i < 20 && (await getPhase(page)) === 'playing'; i++) {
+      await settle(page, () => page.keyboard.press('ArrowDown'))
+    }
+    expect(await getPhase(page)).toBe('over')
+    expect((await getState(page))?.gameOver).toBe(true)
+    expect(await getMismatches(page)).toBe(0)
+
+    // Drops are ignored on the game-over screen.
+    expect(await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))).toBe(
+      false,
+    )
+
+    // The in-canvas RESTART button starts a new game.
+    const restart = await startButtonPoint(page)
+    await settle(page, () => page.mouse.click(restart.x, restart.y))
+    expect(await getPhase(page)).toBe('playing')
+    const state = await getState(page)
+    expect(state?.score).toBe(0)
+    expect(state?.linksDropped).toBe(1)
   })
 })

@@ -14,6 +14,8 @@ import {
   bindControls,
   setKeyboardCapture,
 } from '../input/controls'
+import { REGISTRY } from '../options'
+import { installTestApi, type Phase, type TestTarget } from '../testApi'
 import { BoardView, PULSE_TOTAL_MS } from '../view/BoardView'
 import { Hud, type Stats } from '../view/Hud'
 import {
@@ -23,8 +25,6 @@ import {
   modelFromState,
   sameBoard,
 } from '../view/replay'
-
-export type Phase = 'title' | 'playing' | 'over'
 
 /** Delays (ms) before each engine event is shown. Phase 2 swaps in tweens. */
 const TIMING = {
@@ -38,7 +38,7 @@ type Step = { wait: number; run: () => void }
 
 export const randomSeed = (): number => (Math.random() * 2 ** 32) >>> 0
 
-export class Play extends Phaser.Scene {
+export class Play extends Phaser.Scene implements TestTarget {
   private board!: BoardView
   private hud!: Hud
   /** Engine state; always ahead of (or equal to) what the board shows. */
@@ -46,9 +46,11 @@ export class Play extends Phaser.Scene {
   private model: BoardModel | null = null
   private timers: Phaser.Time.TimerEvent[] = []
   private busy = false
-  private phase: Phase = 'title'
+  phase: Phase = 'title'
   /** Replays whose last frame differed from the engine state (should stay 0). */
-  private mismatches = 0
+  mismatches = 0
+  /** Accepted player actions (for the test API). */
+  actions = 0
   /** True while the React instructions modal covers the game. */
   private locked = false
   private nextSeed: number | null = null
@@ -79,7 +81,23 @@ export class Play extends Phaser.Scene {
     )
 
     this.showTitle()
+    if (this.registry.get(REGISTRY.testApi)) {
+      const uninstall = installTestApi(this)
+      this.events.once(Phaser.Scenes.Events.DESTROY, uninstall)
+    }
     EventBus.emit(EVENTS.sceneReady, this)
+  }
+
+  get idle(): boolean {
+    return !this.busy
+  }
+
+  get engineState(): EngineState | null {
+    return this.state
+  }
+
+  setNextSeed(seed: number): void {
+    this.nextSeed = seed >>> 0
   }
 
   private showTitle(): void {
@@ -111,6 +129,7 @@ export class Play extends Phaser.Scene {
     if (action === 'start') {
       this.newGame(this.nextSeed ?? randomSeed())
       this.nextSeed = null
+      this.actions += 1
       return true
     }
     if (this.phase !== 'playing' || !this.state) return false
@@ -149,6 +168,7 @@ export class Play extends Phaser.Scene {
     if (!prev || events.length === 0) return false
     this.state = state
     this.busy = true
+    this.actions += 1
 
     const stats: Stats = {
       score: prev.score,

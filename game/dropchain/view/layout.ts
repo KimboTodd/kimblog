@@ -16,6 +16,8 @@ export const BOARD_WIDTH = COLS * CELL + (COLS - 1) * GAP
 export const BOARD_LEFT = (GAME_WIDTH - BOARD_WIDTH) / 2
 export const BOARD_TOP = 120
 export const BOARD_BOTTOM = BOARD_TOP + ROWS * (CELL + GAP) - GAP + STAGING_GAP
+/** Center of the overlay's START/RESTART button. */
+export const START_BUTTON = { x: GAME_WIDTH / 2, y: BOARD_TOP + 500 } as const
 
 export const COLORS = {
   background: 0x0f172a, // slate-900

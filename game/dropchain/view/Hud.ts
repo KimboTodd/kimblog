@@ -8,6 +8,7 @@ import {
   BOARD_WIDTH,
   COLORS,
   GAME_WIDTH,
+  START_BUTTON,
 } from './layout'
 
 export type Stats = { score: number; level: number; linksDropped: number }
@@ -87,8 +88,14 @@ export class Hud {
     this.subtitle = scene.add
       .text(cx, BOARD_TOP + 330, '', text(36))
       .setOrigin(0.5)
-    this.startButton = addButton(scene, cx, BOARD_TOP + 500, 360, 120, '', () =>
-      act('start'),
+    this.startButton = addButton(
+      scene,
+      START_BUTTON.x,
+      START_BUTTON.y,
+      360,
+      120,
+      '',
+      () => act('start'),
     )
     this.overlay = scene.add
       .container(0, 0, [

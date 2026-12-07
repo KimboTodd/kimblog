@@ -15,6 +15,13 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+      testIgnore: /\.mobile\.spec\.ts$/,
+    },
+    {
+      // Touch-only specs; everything else runs once, on desktop.
+      name: 'mobile',
+      use: { ...devices['Pixel 7'], hasTouch: true },
+      testMatch: /\.mobile\.spec\.ts$/,
     },
   ],
   webServer: {

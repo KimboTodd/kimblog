@@ -10,7 +10,10 @@ export default function GameIsland() {
 
   useEffect(() => {
     if (!parentRef.current) return
-    const game = createGame(parentRef.current)
+    // ?e2e=1 enables window.__DROPCHAIN__ (tests run against the prod build).
+    const testApi =
+      new URLSearchParams(window.location.search).get('e2e') === '1'
+    const game = createGame(parentRef.current, { testApi })
     const open = () => setInstructionsOpen(true)
     EventBus.on(EVENTS.showInstructions, open)
     // StrictMode runs mount → cleanup → mount; destroying here keeps one game.

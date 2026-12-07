@@ -2,6 +2,8 @@
 export type GameOptions = {
   /** URL prefix of the game's audio files, without a trailing slash. */
   assetBase?: string
+  /** Install `window.__DROPCHAIN__` for E2E tests. Off by default. */
+  testApi?: boolean
 }
 
 export const DEFAULT_ASSET_BASE = '/assets/blog/dropchain'
@@ -9,4 +11,5 @@ export const DEFAULT_ASSET_BASE = '/assets/blog/dropchain'
 /** Keys under which `createGame` stores its options in the game registry. */
 export const REGISTRY = {
   assetBase: 'dropchain.assetBase',
+  testApi: 'dropchain.testApi',
 } as const
