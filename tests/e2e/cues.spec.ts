@@ -38,15 +38,15 @@ test('the scripted cascade drop plays the recorded cues', async ({ page }) => {
   }))
   // Recorded on main before the refactor (seed 123, CASCADE_PLAN, last drop).
   expect(delta).toEqual({
-    // Fall + land; a score chime and a ladder note per beat; one push warning.
-    sounds: { step: 2, land: 1, score: 8, gameOver: 0, move: 0, warn: 1 },
+    // Fall + land; one ladder note per scored beat (no commit chime); one push warning.
+    sounds: { step: 2, land: 1, score: 6, gameOver: 0, move: 0, warn: 1 },
     shakes: 2,
     flashes: 1,
   })
   expect(after.sounds).toEqual({
     step: 7,
     land: 6,
-    score: 10,
+    score: 7,
     gameOver: 0,
     move: 10,
     warn: 1,

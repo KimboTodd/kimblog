@@ -19,12 +19,10 @@ export type Cue =
   | { type: 'land' }
   /** Blocks fall after a score or row push: `groups` merged falling groups. */
   | { type: 'fall'; groups: number }
-  /** Cascade beat `n` (1-based) breaks: its ladder note, the 3-chain shake. */
+  /** Cascade beat `n` (1-based) breaks: its ladder note (the only score sound), the 3-chain shake. */
   | { type: 'beat'; n: number }
   /** Beat `n`'s "+points" pop over its chain `cells`. */
   | { type: 'popBeat'; n: number; points: number; cells: CueCell[] }
-  /** A cascade's total lands on the score; `beat` is the next ladder step. */
-  | { type: 'scoreCommit'; beat: number }
   /** The pip meter is full: the row push is due. */
   | { type: 'pushWarn' }
   /** A row was pushed up from below. */

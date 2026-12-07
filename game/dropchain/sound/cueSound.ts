@@ -57,10 +57,6 @@ export const playCue = (scene: Phaser.Scene, cue: Cue): void => {
     case 'beat':
       playBeat(scene, ladderFor(cue.n).rate)
       break
-    case 'scoreCommit':
-      // The chime: the ladder note one above the last beat.
-      playBeat(scene, ladderFor(cue.beat).rate)
-      break
     case 'pushWarn':
       playSound(scene, 'step', {
         gain: WARN_GAIN,

@@ -142,7 +142,7 @@ export class ReplayDirector {
     let open: number[] | null = null
     const commit = () => {
       if (!open) return
-      cursor = this.commitCascade(cursor, stats, cascadeTotal(open), combo)
+      cursor = this.commitCascade(cursor, stats, cascadeTotal(open))
       open = null
     }
 
@@ -327,16 +327,12 @@ export class ReplayDirector {
 
   /**
    * Ends a cascade at `start`: its running total flies to the HUD score and
-   * the score counts up to the new value, then a chime. Returns when it ends.
+   * the score counts up to the new value (visual only: the per-beat ladder
+   * notes are the only score sound). Returns when it ends.
    * With reduced effects there is no fly or punch and the score updates at
    * once (the pops and the total already carried the information).
    */
-  private commitCascade(
-    start: number,
-    stats: Stats,
-    total: number,
-    combo: number,
-  ): number {
+  private commitCascade(start: number, stats: Stats, total: number): number {
     const { host, flyText } = this
     const { board, hud } = host
     const { tweens } = this.scene
@@ -344,18 +340,17 @@ export class ReplayDirector {
     // `stats.score` is what the HUD shows; it only changes when a count lands.
     let from = 0
     const to = () => from + total
-    const chime = () => {
+    const applyScore = () => {
       stats.score = to()
       hud.setScore(stats.score)
       this.counting = false
       this.countTween = null
-      if (!host.inTutorial()) host.cue({ type: 'scoreCommit', beat: combo + 1 })
     }
     if (reducedEffects()) {
       this.at(start, () => {
         from = stats.score
         board.comboClear()
-        chime()
+        applyScore()
       })
       return start
     }
@@ -394,7 +389,7 @@ export class ReplayDirector {
     })
     this.at(start + t.scoreFly + t.scoreCount, () => {
       this.countTween?.remove()
-      chime()
+      applyScore()
     })
     return start + t.scoreFly + t.scoreCount
   }
