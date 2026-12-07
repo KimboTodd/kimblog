@@ -12,7 +12,6 @@ import {
   cellLeft,
   cellTop,
   GAME_WIDTH,
-  RADIUS,
   ROWS,
 } from './layout'
 import type { BoardModel, Fall } from './replay'
@@ -57,7 +56,7 @@ class Tile {
     this.bg = scene.add.graphics()
     this.glow = scene.add.graphics().setAlpha(0)
     this.glow.lineStyle(8, 0xffffff, 0.9)
-    this.glow.strokeRoundedRect(-CELL / 2, -CELL / 2, CELL, CELL, RADIUS)
+    this.glow.strokeRect(-CELL / 2, -CELL / 2, CELL, CELL)
     this.label = scene.add.text(0, 0, '', LABEL_STYLE).setOrigin(0.5)
     this.root = scene.add.container(x, y, [this.bg, this.glow, this.label])
     parent.add(this.root)
@@ -69,9 +68,9 @@ class Tile {
     const color = hexOf(value)
     this.bg.clear()
     this.bg.fillStyle(color, 0.22)
-    this.bg.fillRoundedRect(-CELL / 2, -CELL / 2, CELL, CELL, RADIUS)
+    this.bg.fillRect(-CELL / 2, -CELL / 2, CELL, CELL)
     this.bg.lineStyle(3, color, 1)
-    this.bg.strokeRoundedRect(-CELL / 2, -CELL / 2, CELL, CELL, RADIUS)
+    this.bg.strokeRect(-CELL / 2, -CELL / 2, CELL, CELL)
     this.label.setText(labelOf(value)).setColor(lighten(color, 0.35))
   }
 
@@ -135,9 +134,9 @@ export class BoardView {
       const staging = y === 0
       for (let x = 0; x < COLS; x++) {
         g.fillStyle(staging ? COLORS.stagingFill : COLORS.cellFill, 1)
-        g.fillRoundedRect(cellLeft(x), cellTop(y), CELL, CELL, RADIUS)
+        g.fillRect(cellLeft(x), cellTop(y), CELL, CELL)
         g.lineStyle(2, COLORS.green, staging ? 0.35 : 0.8)
-        g.strokeRoundedRect(cellLeft(x), cellTop(y), CELL, CELL, RADIUS)
+        g.strokeRect(cellLeft(x), cellTop(y), CELL, CELL)
       }
     }
   }
@@ -304,7 +303,7 @@ export class BoardView {
     const outline = this.scene.add.graphics()
     outline.lineStyle(6, COLORS.green, 1)
     for (const { x, y } of cells) {
-      outline.strokeRoundedRect(cellLeft(x), cellTop(y), CELL, CELL, RADIUS)
+      outline.strokeRect(cellLeft(x), cellTop(y), CELL, CELL)
     }
     const group = this.scene.add.container(0, 0, [outline]).setAlpha(alpha)
     group.enableFilters()

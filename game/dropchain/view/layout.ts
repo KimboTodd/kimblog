@@ -8,7 +8,6 @@ export const COLS = GRID_WIDTH
 export const ROWS = GRID_HEIGHT
 export const CELL = 92
 export const GAP = 6
-export const RADIUS = 12
 /** Extra space between the staging row (row 0) and the board. */
 export const STAGING_GAP = 24
 
