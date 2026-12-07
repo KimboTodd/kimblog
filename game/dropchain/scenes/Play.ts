@@ -7,7 +7,7 @@ import {
   type EngineState,
   move,
 } from '../../../lib/dropchain/engine'
-import { playSound, resumeAudio, type SoundKey } from '../audio'
+import { playBeat, playSound, resumeAudio } from '../audio'
 import { EVENTS, EventBus } from '../EventBus'
 import {
   type Action,
@@ -15,32 +15,41 @@ import {
   setKeyboardCapture,
 } from '../input/controls'
 import { REGISTRY } from '../options'
-import { installTestApi, type Phase, type TestTarget } from '../testApi'
-import { BoardView, PULSE_TOTAL_MS } from '../view/BoardView'
+import {
+  type BeatRecord,
+  installTestApi,
+  type Phase,
+  type TestTarget,
+} from '../testApi'
+import {
+  fallDuration,
+  hitStop,
+  scaleTiming,
+  stepPeriod,
+  type Timing,
+} from '../timing'
+import { BoardView } from '../view/BoardView'
 import { Hud, type Stats } from '../view/Hud'
 import {
-  applyEvent,
+  applyViewEvent,
   type BoardModel,
+  beatsOf,
   emptyModel,
+  mergeFalls,
   modelFromState,
+  type ScoredEvent,
   sameBoard,
+  viewOrder,
 } from '../view/replay'
 
-/** Delays (ms) before each engine event is shown. Phase 2 swaps in tweens. */
-const TIMING = {
-  dropStep: 60,
-  landed: 60,
-  gravity: 160,
-  rowPushed: 220,
-} as const
-
-type Step = { wait: number; run: () => void }
-
 export const randomSeed = (): number => (Math.random() * 2 ** 32) >>> 0
+
+type GravityEvent = Extract<EngineEvent, { type: 'gravity' }>
 
 export class Play extends Phaser.Scene implements TestTarget {
   private board!: BoardView
   private hud!: Hud
+  private timing!: Timing
   /** Engine state; always ahead of (or equal to) what the board shows. */
   private state: EngineState | null = null
   private model: BoardModel | null = null
@@ -51,6 +60,8 @@ export class Play extends Phaser.Scene implements TestTarget {
   mismatches = 0
   /** Accepted player actions (for the test API). */
   actions = 0
+  /** Beats shown for the latest drop, in order (for the test API). */
+  beats: BeatRecord[] = []
   /** True while the React instructions modal covers the game. */
   private locked = false
   private nextSeed: number | null = null
@@ -60,7 +71,8 @@ export class Play extends Phaser.Scene implements TestTarget {
   }
 
   create() {
-    this.board = new BoardView(this)
+    this.timing = scaleTiming(this.registry.get(REGISTRY.timingScale) ?? 1)
+    this.board = new BoardView(this, this.timing)
     this.hud = new Hud(this, {
       act: a => this.act(a),
       showInstructions: () => this.showInstructions(),
@@ -100,6 +112,11 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.nextSeed = seed >>> 0
   }
 
+  setTimingScale(scale: number): void {
+    this.timing = scaleTiming(scale)
+    this.board.timing = this.timing
+  }
+
   private showTitle(): void {
     this.board.render(emptyModel())
     this.hud.setStats({ score: 0, level: 1, linksDropped: 0 })
@@ -133,8 +150,8 @@ export class Play extends Phaser.Scene implements TestTarget {
       return true
     }
     if (this.phase !== 'playing' || !this.state) return false
-    if (action === 'drop') return this.apply(drop(this.state))
-    return this.apply(move(this.state, action === 'left' ? -1 : 1))
+    if (action === 'drop') return this.playDrop(drop(this.state))
+    return this.applyMoves(move(this.state, action === 'left' ? -1 : 1))
   }
 
   /** Tap on a column: move the link there, or drop it if it's already there. */
@@ -150,7 +167,17 @@ export class Play extends Phaser.Scene implements TestTarget {
       if (step.events.length === 0) break
       result = { state: step.state, events: [...result.events, ...step.events] }
     }
-    return this.apply(result)
+    return this.applyMoves(result)
+  }
+
+  /** Moves only touch the staging row, so they show at once. */
+  private applyMoves({ state, events }: EngineResult): boolean {
+    if (events.length === 0 || !this.model || !state.active) return false
+    this.state = state
+    this.actions += 1
+    for (const e of events) this.model = applyViewEvent(this.model, e)
+    this.board.moveActive(state.active.x)
+    return true
   }
 
   private cancelReplay(): void {
@@ -159,133 +186,199 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.busy = false
   }
 
+  /** Runs `run` at `ms` after the replay started (now if `ms` is 0). */
+  private at(ms: number, run: () => void): void {
+    if (ms <= 0) run()
+    else this.timers.push(this.time.delayedCall(ms, run))
+  }
+
+  private track(e: EngineEvent): void {
+    if (this.model) this.model = applyViewEvent(this.model, e)
+  }
+
   /**
-   * Advance to `result.state` at once and replay its events on the board.
+   * Advance to the drop's final state at once, then replay its events:
+   * the drop and landing, each cascade step (glow → hit-stop → break →
+   * gravity) on a beat that tightens per step, row pushes and game over.
    * Logic never waits on the view; the view is busy until the replay ends.
    */
-  protected apply({ state, events }: EngineResult): boolean {
+  private playDrop({ state, events }: EngineResult): boolean {
     const prev = this.state
-    if (!prev || events.length === 0) return false
+    if (!prev?.active || events.length === 0) return false
     this.state = state
     this.busy = true
     this.actions += 1
-
+    this.beats = []
+    const t = this.timing
     const stats: Stats = {
       score: prev.score,
       level: prev.level,
       linksDropped: prev.linksDropped,
     }
-    const steps = events.flatMap(e => this.stepsFor(e, stats))
-    steps.push({ wait: 0, run: () => this.finishReplay(state) })
-    this.schedule(steps)
+    const ordered = viewOrder(events)
+    let cursor = 0
+    // Beats so far in the current cascade (the row push starts a new one).
+    let combo = 0
+
+    for (let i = 0; i < ordered.length; i++) {
+      const e = ordered[i]
+      switch (e.type) {
+        case 'spawned':
+          // Shown first: the next link waits in the staging row (see viewOrder).
+          // The dropped link leaves the row in the same frame.
+          this.track(e)
+          stats.linksDropped += 1
+          this.hud.setStats(stats)
+          break
+        case 'dropStep':
+          break
+        case 'landed': {
+          const rows = e.y - prev.active.y
+          playSound(this, 'step')
+          this.board.drop(e.x, e.y)
+          this.board.setActive(this.model?.active ?? null)
+          cursor += rows * t.dropRow
+          this.at(cursor, () => {
+            playSound(this, 'land')
+            this.track(e)
+          })
+          cursor += t.land
+          break
+        }
+        case 'scored': {
+          // Gravity and level-ups that belong to this step follow it.
+          const gravity: GravityEvent[] = []
+          let levelUp: number | null = null
+          while (i + 1 < ordered.length) {
+            const next = ordered[i + 1]
+            if (next.type === 'gravity') gravity.push(next)
+            else if (next.type === 'levelUp') levelUp = next.level
+            else break
+            i += 1
+          }
+          const done = this.cascadeStep(
+            cursor,
+            combo,
+            e,
+            gravity,
+            levelUp,
+            stats,
+          )
+          cursor = done.end
+          combo = done.combo
+          break
+        }
+        case 'gravity':
+          // Only reachable without a preceding `scored` (not emitted today).
+          this.at(cursor, () => this.track(e))
+          break
+        case 'levelUp':
+          this.at(cursor, () => {
+            stats.level = e.level
+            this.hud.setStats(stats)
+          })
+          break
+        case 'rowPushed':
+          this.at(cursor, () => {
+            this.board.comboEnd()
+            this.track(e)
+            this.board.pushRow()
+          })
+          cursor += t.rowPush
+          combo = 0
+          break
+        case 'gameOver':
+          this.at(cursor, () => {
+            playSound(this, 'gameOver')
+            this.track(e)
+            this.board.setActive(null, false)
+            this.phase = 'over'
+            this.hud.showOverlay('GAME OVER', `SCORE ${stats.score}`, 'RESTART')
+          })
+          break
+      }
+    }
+    this.at(cursor, () => {
+      this.board.comboEnd()
+      this.finishReplay(state)
+    })
     return true
   }
 
-  /** Runs steps in order; zero-wait steps run together with the previous one. */
-  private schedule(steps: Step[]): void {
-    let at = 0
-    let batch: (() => void)[] = []
-    const flush = () => {
-      const runs = batch
-      batch = []
-      if (runs.length === 0) return
-      const go = () => {
-        for (const run of runs) run()
-      }
-      if (at === 0) go()
-      else this.timers.push(this.time.delayedCall(at, go))
-    }
-    for (const { wait, run } of steps) {
-      if (wait > 0) {
-        flush()
-        at += wait
-      }
-      batch.push(run)
-    }
-    flush()
-  }
-
-  private show(e: EngineEvent, sound?: SoundKey): void {
-    if (sound) playSound(this, sound)
-    if (!this.model) return
-    this.model = applyEvent(this.model, e)
-    this.board.render(this.model)
-  }
-
-  private stepsFor(e: EngineEvent, stats: Stats): Step[] {
-    switch (e.type) {
-      case 'moved':
-        return [{ wait: 0, run: () => this.show(e) }]
-      case 'dropStep':
-        return [{ wait: TIMING.dropStep, run: () => this.show(e, 'step') }]
-      case 'landed':
-        return [{ wait: TIMING.landed, run: () => this.show(e, 'land') }]
-      case 'scored':
-        return [
-          {
-            wait: 0,
-            run: () => {
-              // Show unlocked 8s first, pulse the scorers, then clear them.
-              if (this.model) {
-                for (const u of e.unlocked) this.model.grid[u.y][u.x] = u.value
-                this.board.render(this.model)
-              }
-              this.board.pulse(e.cells)
-              playSound(this, 'score')
-              stats.score += e.points
-              this.hud.setStats(stats)
-            },
-          },
-          { wait: PULSE_TOTAL_MS, run: () => this.show(e) },
-        ]
-      case 'levelUp':
-        return [
-          {
-            wait: 0,
-            run: () => {
-              stats.level = e.level
-              this.hud.setStats(stats)
-            },
-          },
-        ]
-      case 'gravity':
-        return [{ wait: TIMING.gravity, run: () => this.show(e) }]
-      case 'spawned':
-        return [
-          {
-            wait: 0,
-            run: () => {
-              this.show(e)
-              stats.linksDropped += 1
-              this.hud.setStats(stats)
-            },
-          },
-        ]
-      case 'rowPushed':
-        return [{ wait: TIMING.rowPushed, run: () => this.show(e) }]
-      case 'gameOver':
-        return [
-          {
-            wait: 0,
-            run: () => {
-              this.show(e, 'gameOver')
-              this.phase = 'over'
-              this.hud.showOverlay(
-                'GAME OVER',
-                `SCORE ${stats.score}`,
-                'RESTART',
-              )
-            },
-          },
-        ]
-    }
+  /**
+   * Schedules one cascade step from `start` and returns when it ends. Each
+   * chain in the step is its own beat (glow → hit-stop → break, sound and
+   * "+points"), on a beat period that tightens with the combo count; then
+   * the step's gravity falls.
+   */
+  private cascadeStep(
+    start: number,
+    combo: number,
+    e: ScoredEvent,
+    gravity: GravityEvent[],
+    levelUp: number | null,
+    stats: Stats,
+  ): { end: number; combo: number } {
+    const t = this.timing
+    const beats = beatsOf(e)
+    let cursor = start
+    let breakAt = start
+    beats.forEach((beat, i) => {
+      const n = combo + i + 1
+      const last = i === beats.length - 1
+      this.at(cursor, () => this.board.glow(beat.cells, beat.unlocked, n))
+      breakAt = cursor + t.glow + hitStop(t, n)
+      this.at(breakAt, () => {
+        playBeat(this, n)
+        this.beats.push({
+          combo: n,
+          axis: beat.axis,
+          points: beat.points,
+          cells: beat.chain.map(({ x, y }) => ({ x, y })),
+          at: this.time.now,
+        })
+        this.board.combo(n)
+        this.board.break(beat.cells, n)
+        this.board.pop(beat.chain, beat.points, n)
+        stats.score += beat.points
+        // The model drops the whole step at its last beat.
+        if (last) {
+          this.track(e)
+          if (levelUp !== null) stats.level = levelUp
+        }
+        this.hud.setStats(stats)
+      })
+      // Next beat's break lands one beat period after this one.
+      const next = n + 1
+      cursor = Math.max(
+        breakAt,
+        breakAt + stepPeriod(t, n) - t.glow - hitStop(t, next),
+      )
+    })
+    combo += beats.length
+    if (gravity.length === 0) return { end: breakAt + t.break, combo }
+    // Cells start falling while the last break fades, so the break-to-fall
+    // gap is the beat period too.
+    const fallAt = breakAt + Math.max(0, stepPeriod(t, combo) - t.gravity)
+    const falls = mergeFalls(gravity)
+    const longest = Math.max(...falls.map(f => f.rows))
+    this.at(fallAt, () => {
+      for (const g of gravity) this.track(g)
+      this.board.fall(falls)
+    })
+    return { end: fallAt + fallDuration(t, longest), combo }
   }
 
   private finishReplay(state: EngineState): void {
     const target = modelFromState(state)
-    if (this.model && !sameBoard(this.model, target)) this.mismatches += 1
+    // The replayed model and the drawn tiles must both match the engine.
+    const drifted =
+      !this.model || !sameBoard(this.model, target) || !this.board.shows(target)
+    if (drifted) {
+      this.mismatches += 1
+      this.board.render(target)
+    }
     this.model = target
-    this.board.render(target)
     this.hud.setStats(state)
     this.timers = []
     this.busy = false

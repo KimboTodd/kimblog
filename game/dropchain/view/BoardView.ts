@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser'
+import type { ActiveLink, CellValue } from '../../../lib/dropchain/engine'
 import { EMPTY, LINK, UNBREAKABLE } from '../../../lib/dropchain/links'
 import type { Position } from '../../../lib/dropchain/types'
+import { fallDuration, type Timing } from '../timing'
 import {
   CELL,
   COLORS,
@@ -9,14 +11,11 @@ import {
   cellCenterY,
   cellLeft,
   cellTop,
+  GAME_WIDTH,
   RADIUS,
   ROWS,
 } from './layout'
-import type { BoardModel } from './replay'
-
-const PULSE_MS = 150
-/** Full length of the score pulse (grow + shrink). */
-export const PULSE_TOTAL_MS = PULSE_MS * 2
+import type { BoardModel, Fall } from './replay'
 
 const colorOf = (value: number): string => LINK[value]?.color ?? LINK[0].color
 /** Mix a hex color toward white so labels stay readable on the dark board. */
@@ -31,30 +30,99 @@ const hexOf = (value: number): number =>
 const labelOf = (value: number): string =>
   `(${value === UNBREAKABLE ? 0 : value})`
 
-/** Draws a BoardModel: slots, settled links, the active link and its column. */
+/** Combo readout: between the HUD stats and the staging row. */
+const COMBO_Y = cellTop(0) - 26
+
+const LABEL_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
+  fontFamily: 'monospace',
+  fontSize: '36px',
+  fontStyle: 'bold',
+}
+
+/** One link on the board: a container centered on its cell. */
+class Tile {
+  readonly root: Phaser.GameObjects.Container
+  private readonly bg: Phaser.GameObjects.Graphics
+  readonly glow: Phaser.GameObjects.Graphics
+  private readonly label: Phaser.GameObjects.Text
+  value = EMPTY
+
+  constructor(
+    scene: Phaser.Scene,
+    parent: Phaser.GameObjects.Container,
+    value: number,
+    x: number,
+    y: number,
+  ) {
+    this.bg = scene.add.graphics()
+    this.glow = scene.add.graphics().setAlpha(0)
+    this.glow.lineStyle(8, 0xffffff, 0.9)
+    this.glow.strokeRoundedRect(-CELL / 2, -CELL / 2, CELL, CELL, RADIUS)
+    this.label = scene.add.text(0, 0, '', LABEL_STYLE).setOrigin(0.5)
+    this.root = scene.add.container(x, y, [this.bg, this.glow, this.label])
+    parent.add(this.root)
+    this.setValue(value)
+  }
+
+  setValue(value: number): void {
+    this.value = value
+    const color = hexOf(value)
+    this.bg.clear()
+    this.bg.fillStyle(color, 0.22)
+    this.bg.fillRoundedRect(-CELL / 2, -CELL / 2, CELL, CELL, RADIUS)
+    this.bg.lineStyle(3, color, 1)
+    this.bg.strokeRoundedRect(-CELL / 2, -CELL / 2, CELL, CELL, RADIUS)
+    this.label.setText(labelOf(value)).setColor(lighten(color, 0.35))
+  }
+
+  destroy(): void {
+    this.root.destroy()
+  }
+}
+
+/**
+ * Draws the board: slots, settled links (one Tile each), the staging link and
+ * its column guide. `render` snaps to a model; the other methods animate one
+ * step of a replay with durations from `timing`.
+ */
 export class BoardView {
   private readonly scene: Phaser.Scene
-  private readonly fills: Phaser.GameObjects.Graphics
-  private readonly labels: Phaser.GameObjects.Text[][]
-  private readonly activeLabel: Phaser.GameObjects.Text
+  private readonly guide: Phaser.GameObjects.Rectangle
+  private readonly layer: Phaser.GameObjects.Container
+  private readonly fx: Phaser.GameObjects.Container
+  private tiles: (Tile | null)[][] = []
+  private active: Tile | null = null
+  private readonly comboText: Phaser.GameObjects.Text
+  timing: Timing
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, timing: Timing) {
     this.scene = scene
+    this.timing = timing
     this.drawSlots()
-    this.fills = scene.add.graphics()
-    const style: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: 'monospace',
-      fontSize: '36px',
-      fontStyle: 'bold',
-    }
-    this.labels = Array.from({ length: ROWS }, (_, y) =>
-      Array.from({ length: COLS }, (_, x) =>
-        scene.add
-          .text(cellCenterX(x), cellCenterY(y), '', style)
-          .setOrigin(0.5),
-      ),
+    const guideTop = cellTop(1)
+    const guideHeight = cellTop(ROWS - 1) + CELL - guideTop
+    // Aim guide: a faint stripe under the staging link's column.
+    this.guide = scene.add
+      .rectangle(0, guideTop + guideHeight / 2, CELL, guideHeight)
+      .setFillStyle(COLORS.green, 0.08)
+      .setVisible(false)
+    this.layer = scene.add.container(0, 0)
+    this.fx = scene.add.container(0, 0)
+    this.comboText = scene.add
+      .text(GAME_WIDTH / 2, COMBO_Y, '', {
+        ...LABEL_STYLE,
+        fontSize: '30px',
+        color: COLORS.greenText,
+      })
+      .setOrigin(0.5)
+      .setAlpha(0)
+    this.tiles = this.emptyTiles()
+  }
+
+  private emptyTiles(): (Tile | null)[][] {
+    return Array.from({ length: ROWS }, () =>
+      Array.from({ length: COLS }, () => null),
     )
-    this.activeLabel = scene.add.text(0, 0, '', style).setOrigin(0.5)
   }
 
   private drawSlots(): void {
@@ -70,67 +138,205 @@ export class BoardView {
     }
   }
 
-  /** Snap the board to `model` (Phase 1 has no movement tweens). */
+  private tile(value: number, x: number, y: number): Tile {
+    return new Tile(
+      this.scene,
+      this.layer,
+      value,
+      cellCenterX(x),
+      cellCenterY(y),
+    )
+  }
+
+  /** Stops every board animation and snaps to `model`. */
   render(model: BoardModel): void {
-    const g = this.fills
-    g.clear()
-
-    const { active } = model
-    if (active) {
-      // Aim guide: a faint stripe under the active link's column.
-      g.fillStyle(COLORS.green, 0.08)
-      g.fillRect(
-        cellLeft(active.x),
-        cellTop(1),
-        CELL,
-        cellTop(ROWS - 1) + CELL - cellTop(1),
-      )
-    }
-
+    this.scene.tweens.killAll()
+    this.layer.removeAll(true)
+    this.fx.removeAll(true)
+    this.comboText.setAlpha(0)
+    this.tiles = this.emptyTiles()
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         const value = model.grid[y][x]
-        const label = this.labels[y][x]
-        if (value === EMPTY) {
-          label.setText('')
-          continue
-        }
-        this.fillCell(x, y, value)
-        label.setText(labelOf(value)).setColor(lighten(hexOf(value), 0.35))
+        if (value !== EMPTY) this.tiles[y][x] = this.tile(value, x, y)
       }
     }
+    this.active = null
+    this.setActive(model.active, false)
+  }
 
-    if (active) {
-      this.fillCell(active.x, active.y, active.value)
-      this.activeLabel
-        .setPosition(cellCenterX(active.x), cellCenterY(active.y))
-        .setText(labelOf(active.value))
-        .setColor(lighten(hexOf(active.value), 0.35))
-        .setVisible(true)
-    } else {
-      this.activeLabel.setVisible(false)
+  /** True when the tiles show exactly `model` (values and staging link). */
+  shows(model: BoardModel): boolean {
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if ((this.tiles[y][x]?.value ?? EMPTY) !== model.grid[y][x]) {
+          return false
+        }
+      }
+    }
+    if (!model.active) return this.active === null
+    return this.active?.value === model.active.value
+  }
+
+  /** Puts `link` in the staging row (fading in), or clears the row. */
+  setActive(link: ActiveLink | null, animate = true): void {
+    this.active?.destroy()
+    this.active = null
+    this.guide.setVisible(link !== null)
+    if (!link) return
+    const tile = this.tile(link.value, link.x, link.y)
+    this.active = tile
+    this.guide.setX(cellCenterX(link.x))
+    if (animate) {
+      tile.root.setAlpha(0)
+      this.scene.tweens.add({
+        targets: tile.root,
+        alpha: 1,
+        duration: this.timing.spawn,
+      })
     }
   }
 
-  private fillCell(x: number, y: number, value: number): void {
-    const color = hexOf(value)
-    this.fills.fillStyle(color, 0.22)
-    this.fills.fillRoundedRect(cellLeft(x), cellTop(y), CELL, CELL, RADIUS)
-    this.fills.lineStyle(3, color, 1)
-    this.fills.strokeRoundedRect(cellLeft(x), cellTop(y), CELL, CELL, RADIUS)
+  /** Slides the staging link to column `x`. */
+  moveActive(x: number): void {
+    if (!this.active) return
+    this.active.root.setX(cellCenterX(x))
+    this.guide.setX(cellCenterX(x))
   }
 
-  /** Short scale pulse on scored cells (parity with the React `animate-ping`). */
-  pulse(cells: Position[]): void {
+  /** Detaches the staging link and moves it to its landing cell. */
+  drop(x: number, y: number): void {
+    const tile = this.active
+    if (!tile) return
+    this.active = null
+    this.guide.setVisible(false)
+    tile.root.setPosition(cellCenterX(x), cellCenterY(y))
+    this.tiles[y][x] = tile
+  }
+
+  /**
+   * Anticipation for cascade beat `beat` (1-based): the chain's cells light
+   * up and swell a little more each beat; unlocked 8s show their new value.
+   */
+  glow(cells: Position[], unlocked: CellValue[], beat: number): void {
+    for (const u of unlocked) this.tiles[u.y][u.x]?.setValue(u.value)
+    const swell = Math.min(1.15, 1.03 + 0.02 * beat)
     for (const { x, y } of cells) {
-      const label = this.labels[y][x]
+      const tile = this.tiles[y][x]
+      if (!tile) continue
       this.scene.tweens.add({
-        targets: label,
-        scale: 1.6,
-        duration: PULSE_MS,
-        yoyo: true,
-        onComplete: () => label.setScale(1),
+        targets: tile.glow,
+        alpha: 1,
+        duration: this.timing.glow,
       })
+      this.scene.tweens.add({
+        targets: tile.root,
+        scale: swell,
+        duration: this.timing.glow,
+      })
+    }
+  }
+
+  /** The beat's cells grow and fade (bigger on later beats), then go. */
+  break(cells: Position[], beat: number): void {
+    const scale = Math.min(1.6, 1.2 + 0.06 * (beat - 1))
+    for (const { x, y } of cells) {
+      const tile = this.tiles[y][x]
+      if (!tile) continue
+      this.tiles[y][x] = null
+      this.scene.tweens.add({
+        targets: tile.root,
+        scale,
+        alpha: 0,
+        duration: this.timing.break,
+        ease: 'Quad.easeOut',
+        onComplete: () => tile.destroy(),
+      })
+    }
+  }
+
+  /** "+points" at the chain's centroid; rises and fades. */
+  pop(chain: Position[], points: number, beat: number): void {
+    const cx = chain.reduce((n, c) => n + cellCenterX(c.x), 0) / chain.length
+    const cy = chain.reduce((n, c) => n + cellCenterY(c.y), 0) / chain.length
+    const size = Math.min(56, 34 + 4 * (beat - 1))
+    const text = this.scene.add
+      .text(cx, cy, `+${points}`, {
+        ...LABEL_STYLE,
+        fontSize: `${size}px`,
+        color: '#ffffff',
+        stroke: '#0f172a',
+        strokeThickness: 6,
+      })
+      .setOrigin(0.5)
+    this.fx.add(text)
+    this.scene.tweens.add({
+      targets: text,
+      y: cy - 70,
+      alpha: 0,
+      duration: this.timing.scorePop,
+      ease: 'Quad.easeIn',
+      onComplete: () => text.destroy(),
+    })
+  }
+
+  /** Combo readout above the board: "CHAIN ×n", punched on every beat. */
+  combo(n: number): void {
+    this.scene.tweens.killTweensOf(this.comboText)
+    this.comboText.setText(`CHAIN ×${n}`).setAlpha(1).setScale(1.35)
+    this.scene.tweens.add({
+      targets: this.comboText,
+      scale: 1,
+      duration: this.timing.break,
+      ease: 'Back.easeOut',
+    })
+  }
+
+  /** Fades the combo readout at the end of a cascade. */
+  comboEnd(): void {
+    if (this.comboText.alpha === 0) return
+    this.scene.tweens.add({
+      targets: this.comboText,
+      alpha: 0,
+      duration: this.timing.scorePop,
+    })
+  }
+
+  /** Cells fall to their new rows with a small settle. Returns the length. */
+  fall(falls: Fall[]): number {
+    let longest = 0
+    const moving = falls.map(f => {
+      const tile = this.tiles[f.from.y][f.from.x]
+      this.tiles[f.from.y][f.from.x] = null
+      return { f, tile }
+    })
+    for (const { f, tile } of moving) {
+      if (!tile) continue
+      this.tiles[f.to.y][f.to.x] = tile
+      const duration = fallDuration(this.timing, f.rows)
+      longest = Math.max(longest, duration)
+      this.scene.tweens.add({
+        targets: tile.root,
+        y: cellCenterY(f.to.y),
+        duration,
+        ease: 'Back.easeOut',
+        easeParams: [1.2],
+      })
+    }
+    return longest
+  }
+
+  /** Every row moves up one; a row of 8s enters at the bottom. */
+  pushRow(): void {
+    const [staging, , ...rest] = this.tiles
+    const row = Array.from({ length: COLS }, (_, x) =>
+      this.tile(UNBREAKABLE, x, ROWS - 1),
+    )
+    this.tiles = [staging, ...rest, row]
+    for (let y = 1; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        this.tiles[y][x]?.root.setY(cellCenterY(y))
+      }
     }
   }
 }

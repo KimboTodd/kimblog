@@ -54,6 +54,40 @@ test.describe('DropChain (Phaser)', () => {
     expect(await getMismatches(page)).toBe(0)
   })
 
+  test('simultaneous chains break on separate beats, in order', async ({
+    page,
+  }) => {
+    // Seed 5, spawn-column drops: the 5th drop's first step completes a row
+    // chain (3,3) and a column chain (3,4)+(3,7) at once.
+    await openGame(page, 5)
+    await settle(page, () => page.keyboard.press('s'))
+    let expected = createState(5)
+    for (let i = 0; i < 4; i++) {
+      await settle(page, () => page.keyboard.press('ArrowDown'))
+      expected = drop(expected).state
+    }
+    const before = expected.score
+    const last = drop(expected)
+    const firstStep = last.events.find(e => e.type === 'scored')
+    expect(firstStep?.type === 'scored' && firstStep.chains).toHaveLength(2)
+
+    await settle(page, () => page.keyboard.press('ArrowDown'))
+    const beats = await page.evaluate(() => window.__DROPCHAIN__?.beats() ?? [])
+    expect(beats[0]).toMatchObject({ combo: 1, axis: 'row' })
+    expect(beats[0].cells).toEqual([{ x: 3, y: 3 }])
+    expect(beats[1]).toMatchObject({ combo: 2, axis: 'column' })
+    expect(beats[1].at).toBeGreaterThan(beats[0].at)
+    // Every beat is its own combo count, across the whole cascade.
+    expect(beats.map(b => b.combo)).toEqual(beats.map((_, i) => i + 1))
+    // Honest points: the beats add up to the real score change.
+    const state = await getState(page)
+    expect(state).toEqual(last.state)
+    expect(beats.reduce((n, b) => n + b.points, 0)).toBe(
+      last.state.score - before,
+    )
+    expect(await getMismatches(page)).toBe(0)
+  })
+
   test('game over shows restart, and restart starts a new game', async ({
     page,
   }) => {

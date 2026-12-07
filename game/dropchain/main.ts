@@ -11,7 +11,11 @@ export const BACKGROUND = '#0f172a' // slate-900
 
 export function createGame(
   parent: HTMLElement,
-  { assetBase = DEFAULT_ASSET_BASE, testApi = false }: GameOptions = {},
+  {
+    assetBase = DEFAULT_ASSET_BASE,
+    testApi = false,
+    timingScale = 1,
+  }: GameOptions = {},
 ): Phaser.Game {
   return new Phaser.Game({
     type: Phaser.WEBGL,
@@ -29,6 +33,7 @@ export function createGame(
       preBoot: game => {
         game.registry.set(REGISTRY.assetBase, assetBase.replace(/\/$/, ''))
         game.registry.set(REGISTRY.testApi, testApi)
+        game.registry.set(REGISTRY.timingScale, timingScale)
       },
     },
   })

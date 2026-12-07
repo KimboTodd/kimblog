@@ -37,6 +37,9 @@ export type EngineState = {
 
 export type CellValue = Position & { value: number }
 
+/** One scoring run: the cells of a row or column run that matched its length. */
+export type Chain = { axis: 'row' | 'column'; cells: CellValue[] }
+
 export type GameOverReason = 'blocked' | 'overflow'
 
 export type EngineEvent =
@@ -47,6 +50,11 @@ export type EngineEvent =
       type: 'scored'
       /** Unique scored cells (removed from the grid). */
       cells: CellValue[]
+      /**
+       * The same hits grouped by run, in scan order (rows, then columns). A
+       * cell scoring in both its row and its column is in two chains.
+       */
+      chains: Chain[]
       /** 8s next to scored cells that became breakable links. */
       unlocked: CellValue[]
       /** Cumulative scored-cell count in this cascade (row+column hits). */
@@ -119,13 +127,18 @@ export const move = (state: EngineState, dx: number): EngineResult => {
 }
 
 /**
- * Find chains (contiguous non-empty runs in a row or column) and return every
- * cell whose value equals its chain length. A cell that scores in both its
- * row and its column appears twice, as in the original game.
+ * Find chains (contiguous non-empty runs in a row or column) and return, per
+ * run, every cell whose value equals the run's length. Rows come first (top
+ * to bottom), then columns (left to right). A cell that scores in both its
+ * row and its column appears in both, as in the original game.
  */
-const findScoringCells = (grid: Grid): Position[] => {
-  const hits: Position[] = []
-  const scan = (length: number, at: (i: number) => Position) => {
+const findScoringChains = (grid: Grid): Chain[] => {
+  const chains: Chain[] = []
+  const scan = (
+    axis: Chain['axis'],
+    length: number,
+    at: (i: number) => Position,
+  ) => {
     let start: number | null = null
     for (let i = 0; i <= length; i++) {
       const p = i < length ? at(i) : null
@@ -133,17 +146,22 @@ const findScoringCells = (grid: Grid): Position[] => {
       if (filled && start === null) start = i
       if (!filled && start !== null) {
         const chainLength = i - start
+        const cells: CellValue[] = []
         for (let j = start; j < i; j++) {
           const c = at(j)
-          if (grid[c.y][c.x][0] === chainLength) hits.push(c)
+          const value = grid[c.y][c.x][0]
+          if (value === chainLength) cells.push({ ...c, value })
         }
+        if (cells.length > 0) chains.push({ axis, cells })
         start = null
       }
     }
   }
-  for (let y = 0; y < GRID_HEIGHT; y++) scan(GRID_WIDTH, x => ({ x, y }))
-  for (let x = 0; x < GRID_WIDTH; x++) scan(GRID_HEIGHT, y => ({ x, y }))
-  return hits
+  for (let y = 0; y < GRID_HEIGHT; y++) scan('row', GRID_WIDTH, x => ({ x, y }))
+  for (let x = 0; x < GRID_WIDTH; x++) {
+    scan('column', GRID_HEIGHT, y => ({ x, y }))
+  }
+  return chains
 }
 
 /** One gravity pass (each gap pulls its column down one row). Mutates `grid`. */
@@ -174,8 +192,9 @@ type Working = {
 const resolveCascade = (w: Working): void => {
   let linksBroken = 0
   for (;;) {
-    const hits = findScoringCells(w.grid)
-    if (hits.length === 0) return
+    const chains = findScoringChains(w.grid)
+    if (chains.length === 0) return
+    const hits: Position[] = chains.flatMap(c => c.cells)
 
     const seen = new Set<string>()
     const cells: CellValue[] = []
@@ -210,7 +229,14 @@ const resolveCascade = (w: Working): void => {
     linksBroken += hits.length
     const points = pointsFor(linksBroken)
     w.score += points
-    w.events.push({ type: 'scored', cells, unlocked, linksBroken, points })
+    w.events.push({
+      type: 'scored',
+      cells,
+      chains,
+      unlocked,
+      linksBroken,
+      points,
+    })
 
     if (w.linksDropped >= w.level * LINKS_PER_LEVEL) {
       w.level += 1

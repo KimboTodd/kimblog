@@ -13,7 +13,11 @@ export default function GameIsland() {
     // ?e2e=1 enables window.__DROPCHAIN__ (tests run against the prod build).
     const testApi =
       new URLSearchParams(window.location.search).get('e2e') === '1'
-    const game = createGame(parentRef.current, { testApi })
+    // E2E runs animations 4× faster; tests can change it via the test API.
+    const game = createGame(parentRef.current, {
+      testApi,
+      timingScale: testApi ? 0.25 : 1,
+    })
     const open = () => setInstructionsOpen(true)
     EventBus.on(EVENTS.showInstructions, open)
     // StrictMode runs mount → cleanup → mount; destroying here keeps one game.

@@ -201,6 +201,34 @@ test.describe('drop', () => {
     expect(gridToStrings(state.grid)).toEqual(EMPTY_ROWS)
   })
 
+  test('scored lists each chain separately (two at once)', () => {
+    const rows = [...EMPTY_ROWS]
+    rows[7] = '22.2...'
+    const { state, events } = drop(withBoard(rows, 2, 3))
+    const scored = ofType(events, 'scored')
+    expect(scored).toHaveLength(1)
+    expect(scored[0].chains).toEqual([
+      {
+        axis: 'row',
+        cells: [
+          { x: 0, y: 7, value: 2 },
+          { x: 1, y: 7, value: 2 },
+        ],
+      },
+      {
+        axis: 'column',
+        cells: [
+          { x: 3, y: 6, value: 2 },
+          { x: 3, y: 7, value: 2 },
+        ],
+      },
+    ])
+    expect(scored[0].linksBroken).toBe(4)
+    expect(scored[0].points).toBe(pointsFor(4))
+    expect(state.score).toBe(30)
+    expect(gridToStrings(state.grid)).toEqual(EMPTY_ROWS)
+  })
+
   test('chain of 3: only the 3 in the middle scores', () => {
     const rows = [...EMPTY_ROWS]
     rows[7] = '..5.6..'

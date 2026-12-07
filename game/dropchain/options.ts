@@ -4,6 +4,8 @@ export type GameOptions = {
   assetBase?: string
   /** Install `window.__DROPCHAIN__` for E2E tests. Off by default. */
   testApi?: boolean
+  /** Multiplies every animation duration (E2E runs use < 1). Default 1. */
+  timingScale?: number
 }
 
 export const DEFAULT_ASSET_BASE = '/assets/blog/dropchain'
@@ -12,4 +14,5 @@ export const DEFAULT_ASSET_BASE = '/assets/blog/dropchain'
 export const REGISTRY = {
   assetBase: 'dropchain.assetBase',
   testApi: 'dropchain.testApi',
+  timingScale: 'dropchain.timingScale',
 } as const

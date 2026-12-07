@@ -31,6 +31,15 @@ export const playSound = (scene: Phaser.Scene, key: SoundKey): void => {
 }
 
 /**
+ * The sound of cascade beat `beat` (1-based): the break sample, a little
+ * higher each beat. Phase 3's pentatonic chain ladder replaces this body.
+ */
+export const playBeat = (scene: Phaser.Scene, beat: number): void => {
+  if (!scene.cache.audio.exists('score')) return
+  scene.sound.play('score', { rate: Math.min(2, 1 + 0.08 * (beat - 1)) })
+}
+
+/**
  * Resumes a suspended WebAudio context. Call from input handlers: Phaser
  * processes DOM input synchronously, so this runs inside the user gesture
  * that iOS requires. Phaser also tries this itself on the first touch.

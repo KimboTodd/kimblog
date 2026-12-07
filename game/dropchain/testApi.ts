@@ -3,6 +3,18 @@ import type { Action } from './input/controls'
 
 export type Phase = 'title' | 'playing' | 'over'
 
+/** One cascade beat as shown: a single chain breaking. */
+export type BeatRecord = {
+  /** Beat number in its cascade (the "CHAIN ×n" count). */
+  combo: number
+  axis: 'row' | 'column'
+  /** Points shown for this beat ("+points"). */
+  points: number
+  cells: { x: number; y: number }[]
+  /** Scene time (ms) when the beat broke. */
+  at: number
+}
+
 /**
  * `window.__DROPCHAIN__`: a read-mostly handle for E2E tests. Installed only
  * when `createGame` gets `testApi: true` (the page passes it for `?e2e=1`).
@@ -22,10 +34,14 @@ export type DropchainTestApi = {
   readonly actions: number
   /** A copy of the engine state, or null before the first game. */
   state(): EngineState | null
+  /** Beats shown so far for the latest drop, in order. */
+  beats(): BeatRecord[]
   /** Seed for the next `start` (otherwise random). */
   seed(n: number): void
   /** Same path as keys and buttons; false when ignored (busy, wrong phase). */
   act(action: Action): boolean
+  /** Multiplies animation durations from now on (1 = real speed). */
+  setTimingScale(scale: number): void
 }
 
 /** What the Play scene exposes to the test API. */
@@ -35,7 +51,9 @@ export type TestTarget = {
   readonly mismatches: number
   readonly actions: number
   readonly engineState: EngineState | null
+  readonly beats: BeatRecord[]
   setNextSeed(n: number): void
+  setTimingScale(scale: number): void
   act(action: Action): boolean
 }
 
@@ -63,8 +81,10 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     },
     state: () =>
       target.engineState ? structuredClone(target.engineState) : null,
+    beats: () => structuredClone(target.beats),
     seed: n => target.setNextSeed(n),
     act: action => target.act(action),
+    setTimingScale: scale => target.setTimingScale(scale),
   }
   window.__DROPCHAIN__ = api
   return () => {
