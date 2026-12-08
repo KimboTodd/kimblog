@@ -3,7 +3,7 @@
  * and kept across a reload.
  */
 import { expect, type Page, test } from '@playwright/test'
-import { BESTS_KEY } from '../../lib/dropchain/bests'
+import { BESTS_KEY } from '../../../lib/dropchain/bests'
 import { openGame, playDrops, SCORING_SEED } from './dropchainHelpers'
 
 const stored = (page: Page) =>

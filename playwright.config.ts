@@ -24,15 +24,20 @@ export default defineConfig({
       testIgnore: /node_modules|\.next/,
     },
     {
-      name: 'chromium',
-      testDir: './tests/e2e',
+      name: 'blog',
+      testIgnore: /dropchain\//,
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'dropchain',
+      testDir: './tests/e2e/dropchain',
       use: { ...devices['Desktop Chrome'] },
       testIgnore: /\.mobile\.spec\.ts$/,
     },
     {
-      // Touch-only specs; everything else runs once, on desktop.
-      name: 'mobile',
-      testDir: './tests/e2e',
+      // Touch-only DropChain specs; everything else runs once, on desktop.
+      name: 'dropchain-mobile',
+      testDir: './tests/e2e/dropchain',
       use: { ...devices['Pixel 7'], hasTouch: true },
       testMatch: /\.mobile\.spec\.ts$/,
     },

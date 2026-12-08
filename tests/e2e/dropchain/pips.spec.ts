@@ -3,7 +3,7 @@
  * meter and full-strip warning through the test API.
  */
 import { expect } from '@playwright/test'
-import { isPushWarning, pipMeter } from '../../lib/dropchain/pips'
+import { isPushWarning, pipMeter } from '../../../lib/dropchain/pips'
 import {
   playDrops,
   seedGame,

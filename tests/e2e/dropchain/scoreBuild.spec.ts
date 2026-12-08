@@ -5,9 +5,9 @@
  * Tests read `score()` from the test API instead of looking at pixels.
  */
 import { expect, type Page } from '@playwright/test'
-import { cascadeTotal, runningTotals } from '../../game/dropchain/score'
+import { cascadeTotal, runningTotals } from '../../../game/dropchain/score'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
-import type {} from '../../game/dropchain/testApi'
+import type {} from '../../../game/dropchain/testApi'
 import { setUpCascade, shareGame, sharedTest as test } from './dropchainHelpers'
 
 const score = (page: Page) => page.evaluate(() => window.__DROPCHAIN__?.score())

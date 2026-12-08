@@ -5,7 +5,7 @@
  */
 import { expect } from '@playwright/test'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
-import type {} from '../../game/dropchain/testApi'
+import type {} from '../../../game/dropchain/testApi'
 import { setUpCascade, shareGame, sharedTest as test } from './dropchainHelpers'
 
 test.describe('scripted cascade', () => {

@@ -3,10 +3,10 @@
  * reduced. Tests count `effects().flashes` instead of looking at pixels.
  */
 import { expect, type Page, test } from '@playwright/test'
-import { EFFECTS_KEY } from '../../game/dropchain/effects'
+import { EFFECTS_KEY } from '../../../game/dropchain/effects'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
-import type {} from '../../game/dropchain/testApi'
-import { LINKS_PER_LEVEL } from '../../lib/dropchain/engine'
+import type {} from '../../../game/dropchain/testApi'
+import { LINKS_PER_LEVEL } from '../../../lib/dropchain/engine'
 import { openGame, playDrops } from './dropchainHelpers'
 
 const flashes = (page: Page) =>

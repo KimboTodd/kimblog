@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { nextPaused } from '../../game/dropchain/pause'
+import { nextPaused } from '../../../game/dropchain/pause'
 import {
   columnPoint,
   getState,

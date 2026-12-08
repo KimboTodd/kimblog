@@ -4,7 +4,7 @@
  */
 import { expect, test } from '@playwright/test'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
-import type {} from '../../game/dropchain/testApi'
+import type {} from '../../../game/dropchain/testApi'
 import {
   CASCADE_PLAN,
   CASCADE_SEED,

@@ -1,25 +1,25 @@
 import { devices, expect, type Page, test } from '@playwright/test'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
-import type {} from '../../game/dropchain/testApi'
+import type {} from '../../../game/dropchain/testApi'
 import {
   gridOf,
   TUTORIAL,
   TUTORIAL_DONE_KEY,
   TUTORIAL_SEED,
-} from '../../game/dropchain/tutorial'
+} from '../../../game/dropchain/tutorial'
 import {
   CELL,
   cellCenterX,
   cellCenterY,
   GAP,
   TUTORIAL_PANEL,
-} from '../../game/dropchain/view/layout'
+} from '../../../game/dropchain/view/layout'
 import {
   createState,
   drop,
   type EngineEvent,
   move,
-} from '../../lib/dropchain/engine'
+} from '../../../lib/dropchain/engine'
 import {
   clickSettingsRow,
   cssScale,

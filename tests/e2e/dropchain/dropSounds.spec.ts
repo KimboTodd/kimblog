@@ -7,9 +7,9 @@ import {
   MOVE_TICK_GAIN,
   MOVE_TICK_RATE,
   shouldTickMove,
-} from '../../game/dropchain/sound/cueSound'
+} from '../../../game/dropchain/sound/cueSound'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
-import type {} from '../../game/dropchain/testApi'
+import type {} from '../../../game/dropchain/testApi'
 import {
   QUIET_SEED,
   seedGame,

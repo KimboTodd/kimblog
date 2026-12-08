@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { createState, drop } from '../../lib/dropchain/engine'
+import { createState, drop } from '../../../lib/dropchain/engine'
 import {
   counter,
   getMismatches,

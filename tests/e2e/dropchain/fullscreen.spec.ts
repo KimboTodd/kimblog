@@ -3,7 +3,7 @@
  * (one request per page load; the game starts without fullscreen support).
  */
 import { expect, type Page, test } from '@playwright/test'
-import { shouldRequestFullscreen } from '../../game/dropchain/fullscreen'
+import { shouldRequestFullscreen } from '../../../game/dropchain/fullscreen'
 import { getPhase, openGame, settle, titleBoxPoint } from './dropchainHelpers'
 
 const requested = (page: Page) =>

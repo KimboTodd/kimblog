@@ -1,6 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
-import type {} from '../../game/dropchain/testApi'
+import type {} from '../../../game/dropchain/testApi'
 import {
   BOARD_TOP,
   cellCenterX,
@@ -9,7 +9,7 @@ import {
   HUD,
   SETTINGS_PANEL,
   START_BUTTON,
-} from '../../game/dropchain/view/layout'
+} from '../../../game/dropchain/view/layout'
 
 /** Seed 79, always dropping in the spawn column: scores on the 1st drop. */
 export const SCORING_SEED = 79

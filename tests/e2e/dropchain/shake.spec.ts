@@ -12,9 +12,9 @@ import {
   type ShakeKind,
   shakeFor,
   shakeVector,
-} from '../../game/dropchain/effects'
+} from '../../../game/dropchain/effects'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
-import type {} from '../../game/dropchain/testApi'
+import type {} from '../../../game/dropchain/testApi'
 import {
   openGame,
   playDrops,

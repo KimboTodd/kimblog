@@ -4,7 +4,7 @@ import {
   GAP,
   HUD,
   SETTINGS_PANEL,
-} from '../../game/dropchain/view/layout'
+} from '../../../game/dropchain/view/layout'
 import {
   clickSettingsRow,
   columnPoint,

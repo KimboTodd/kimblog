@@ -8,9 +8,9 @@ import {
   EFFECTS_KEY,
   parseStoredEffects,
   resolveReducedEffects,
-} from '../../game/dropchain/effects'
+} from '../../../game/dropchain/effects'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
-import type {} from '../../game/dropchain/testApi'
+import type {} from '../../../game/dropchain/testApi'
 import { openGame } from './dropchainHelpers'
 
 const reduced = (page: Page) =>

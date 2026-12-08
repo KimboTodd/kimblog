@@ -3,14 +3,14 @@
  * the saved result and the share text. Practice is never saved as a daily.
  */
 import { expect, type Page, test } from '@playwright/test'
-import { SHARE_BUTTON } from '../../game/dropchain/view/layout'
+import { SHARE_BUTTON } from '../../../game/dropchain/view/layout'
 import {
   DAILY_KEY,
   type DailyResult,
   dailyDate,
   dailySeed,
   shareText,
-} from '../../lib/dropchain/daily'
+} from '../../../lib/dropchain/daily'
 import {
   openGame,
   QUIET_SEED,
