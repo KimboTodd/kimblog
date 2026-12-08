@@ -43,8 +43,8 @@ export const TIMING = {
   settle: 320,
   /** Chains of one step (a row and a column) break this far apart. */
   stepPeriod: 340,
-  /** Power roll: the pause while the rolled power is revealed. */
-  roll: 900,
+  /** Power roll: the wheel spins, lands and holds before the power fires. */
+  roll: 2200,
   /** Row push: the board slides up one row. */
   rowPush: 220,
   /** Full meter: wait after the warning tick so it reads before the push. */

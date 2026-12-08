@@ -13,6 +13,7 @@ import type {
   Orientation,
   Phase,
   PipMeter,
+  Power,
   Preset,
   TutorialInfo,
 } from '../../lib/dropchain/types'
@@ -104,6 +105,8 @@ type DropchainTestApi = {
   pips(): PipsInfo
   /** Power cues shown so far (roll, blast, strike, scramble). */
   powerCues(): PowerCues
+  /** The power the dartboard wheel last stopped on, and spins started. */
+  dartboard(): { landed: Power | null; spins: number }
   /**
    * Starts a practice game from a preset (a board, a level, a power to
    * roll), or with `daily` today's daily on that board. Practice uses the seed
@@ -244,6 +247,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
       particles: target.fx.particles,
       vibrations: target.fx.vibrations,
     }),
+    dartboard: () => target.hud.dartboardState,
     boardOffset: () => shakeOffset(target.rig.board),
     hudOffset: () => shakeOffset(target.rig.hud),
     score: () => {

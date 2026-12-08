@@ -10,6 +10,7 @@
 
 import * as Phaser from 'phaser'
 import { isPushWarning, pipMeter } from '../../lib/dropchain/pips'
+import { isPowerLevel } from '../../lib/dropchain/powers'
 import type {
   BeatRecord,
   BoardModel,
@@ -243,6 +244,7 @@ export class ReplayDirector {
         case 'levelUp':
           this.at(cursor, () => {
             stats.level = e.level
+            if (isPowerLevel(e.level)) hud.armBonus()
             hud.setStats(stats)
             host.cue({ type: 'levelUp' })
           })
@@ -327,6 +329,7 @@ export class ReplayDirector {
           host.track(e)
           if (levelUp !== null) {
             stats.level = levelUp
+            if (isPowerLevel(levelUp)) hud.armBonus()
             host.cue({ type: 'levelUp' })
           }
         }

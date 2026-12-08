@@ -34,8 +34,8 @@ type HudLayout = {
   stats: Record<StatName, StatSlot>
   /** The CHAIN readout: just under the score (move it here to move it). */
   combo: { x: number; y: number; originX: number }
-  /** Row-push fill meter: left edge, vertical center, width and bar height. */
-  meter: { x: number; y: number; width: number; height: number; gap: number }
+  /** The dartboard meter: its centre and outer radius. */
+  dartboard: { x: number; y: number; radius: number }
   /** The gear (top bar, far right) that opens the settings panel. */
   settings: Box
   hint: { x: number; y: number; wrap: number; text: string }
@@ -56,17 +56,14 @@ export const WORLD = {
 } as const
 
 /**
- * Row-push meter: a bar the board's width, just under the bottom row (row 7
- * ends at BOARD_BOTTOM). Same in both orientations, since the board never
- * moves. It spans BOARD_BOTTOM+10..+22, inside the landscape crop (+30) and
- * above the portrait hint (about +31).
+ * Dartboard meter (row push ring, bonus disc), centred under the board in
+ * portrait. Its pointer rides 24 px above the ring, clear of the bottom row
+ * (BOARD_BOTTOM); the hint sits under it, inside the 1180 px canvas.
  */
-const METER = {
-  x: BOARD_LEFT,
-  y: BOARD_BOTTOM + 16,
-  width: BOARD_WIDTH,
-  height: 12,
-  gap: GAP,
+const DARTBOARD_PORTRAIT = {
+  x: GAME_WIDTH / 2,
+  y: BOARD_BOTTOM + 10 + 24 + 88,
+  radius: 88,
 } as const
 
 // Mobile-first: the on-screen hint is touch only. Keyboard still works.
@@ -91,11 +88,11 @@ const portraitHud = (): HudLayout => {
     },
     // A thin line under the score value; the gap above the board is ~16 px.
     combo: { x: BOARD_LEFT, y: STAT_LABEL_Y + STAT_VALUE_DY + 34, originX: 0 },
-    meter: METER,
+    dartboard: DARTBOARD_PORTRAIT,
     settings,
     hint: {
       x: GAME_WIDTH / 2,
-      y: BOARD_BOTTOM + 56,
+      y: DARTBOARD_PORTRAIT.y + 88 + 24,
       wrap: BOARD_WIDTH,
       text: TOUCH_HINT,
     },
@@ -125,11 +122,12 @@ const landscapeHud = (): HudLayout => {
       link: { x: left + 250, y: row2, originX: 0 },
     },
     combo: { x: left, y: top + STAT_VALUE_DY + 34, originX: 0 },
-    meter: METER,
+    // Below the stats, in the side column (the board's foot has no room).
+    dartboard: { x: left + colWidth / 2, y: scrollY + 410, radius: 112 },
     settings,
     hint: {
       x: left + colWidth / 2,
-      y: scrollY + 340,
+      y: scrollY + 410 + 112 + 40,
       wrap: colWidth,
       text: TOUCH_HINT,
     },

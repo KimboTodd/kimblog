@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser'
+import { bonusMeter } from '../../../lib/dropchain/powers'
 import type {
   Action,
   PipMeter as Meter,
@@ -8,6 +9,7 @@ import type {
 } from '../../../lib/dropchain/types'
 import { bestView } from '../score'
 import { addButton, type Button } from './Button'
+import { Dartboard } from './Dartboard'
 import {
   BOARD_BOTTOM,
   BOARD_LEFT,
@@ -24,7 +26,6 @@ import {
   STAT_VALUE_DY,
   type StatName,
 } from './layout'
-import { PipMeter } from './PipMeter'
 import { css, linkYellow } from './palette'
 import { SettingsView } from './SettingsView'
 
@@ -75,13 +76,6 @@ const drawGear = (g: Phaser.GameObjects.Graphics): void => {
   })
 }
 
-/** The banner for each rolled power (a placeholder reveal). */
-const POWER_WORDS: Record<Power, string> = {
-  bomb: 'BOMB!',
-  bolt: 'BOLT!',
-  die: 'MIX!',
-}
-
 type HudHandlers = {
   act: (action: Action) => boolean
   showInstructions: () => void
@@ -115,8 +109,10 @@ export class Hud {
   private readonly gear: Button
   private readonly gearIcon: Phaser.GameObjects.Graphics
   private readonly settings: SettingsView
-  private readonly pips: PipMeter
-  private readonly banner: Phaser.GameObjects.Text
+  private readonly dartboard: Dartboard
+  /** True from a power level-up until its roll: the bonus disc reads full. */
+  private bonusArmed = false
+  private level = 1
   private readonly hint: Phaser.GameObjects.Text
 
   constructor(
@@ -154,18 +150,7 @@ export class Hud {
     column('level', 'LVL')
     column('link', 'LINK')
 
-    this.pips = new PipMeter(scene)
-    this.banner = scene.add
-      .text(cx, BOARD_TOP + 250, '', {
-        ...text(84),
-        fontStyle: 'bold',
-        color: '#ffffff',
-        stroke: COLORS.backgroundText,
-        strokeThickness: 8,
-      })
-      .setOrigin(0.5)
-      .setDepth(5)
-      .setAlpha(0)
+    this.dartboard = new Dartboard(scene)
     // Gear in the top bar; opens the settings panel (FX and sound).
     this.gear = addButton(scene, 0, 0, 1, 1, '', () => this.settings.toggle())
     // No box: the tap target is invisible.
@@ -261,7 +246,7 @@ export class Hud {
         .setPosition(x, y + STAT_VALUE_DY)
         .setOrigin(originX, 0.5)
     }
-    this.pips.place(orientation)
+    this.dartboard.place(orientation)
     this.gear.place(l.settings)
     this.gearIcon.setPosition(l.settings.x, l.settings.y)
     this.hint
@@ -339,38 +324,53 @@ export class Hud {
 
   setStats({ score, level, linksDropped }: Stats): void {
     this.setScore(score)
+    this.level = level
+    this.dartboard.setBonus(bonusMeter(level, this.bonusArmed))
     this.statValues.level.setText(`${level}`)
     this.statValues.link.setText(`${linksDropped}`)
   }
 
-  /** Draws the row-push fill meter. */
+  /** Draws the row-push ring. */
   setPips(meter: Meter): void {
-    this.pips.set(meter)
+    this.dartboard.setRing(meter)
   }
 
-  /** Reveals a rolled power over the board: pops in, then fades over `ms`. */
+  /** A new run: the saved best to beat, and the bonus disc unarmed. */
+  startRun(best: number): void {
+    this.bonusArmed = false
+    this.setBest(best)
+  }
+
+  /** The bonus is due (a power level, or a staged power): the disc reads full. */
+  armBonus(): void {
+    this.bonusArmed = true
+    this.dartboard.setBonus(bonusMeter(this.level, true))
+  }
+
+  /** Forgets the dartboard's landing and spin count (the test API's reset). */
+  resetDartboardCounts(): void {
+    this.dartboard.resetCounts()
+  }
+
+  /** The dartboard's last landing and spin count (for the test API). */
+  get dartboardState(): { landed: Power | null; spins: number } {
+    return { landed: this.dartboard.landed, spins: this.dartboard.spins }
+  }
+
+  /**
+   * Reveals a rolled power: the dartboard's disc spins like a prize wheel and
+   * stops on it (the wheel is the whole reveal: no wording). The bonus empties
+   * as the wheel gives way to the disc, `ms` after the spin starts.
+   */
   revealPower(power: Power, ms: number): void {
-    const word = POWER_WORDS[power]
-    const { tweens } = this.banner.scene
-    tweens.killTweensOf(this.banner)
-    this.banner.setText(word).setAlpha(1).setScale(1.5)
-    tweens.add({
-      targets: this.banner,
-      scale: 1,
-      duration: ms * 0.25,
-      ease: 'Back.easeOut',
-    })
-    tweens.add({
-      targets: this.banner,
-      alpha: 0,
-      delay: ms * 0.5,
-      duration: ms * 0.5,
-    })
+    this.bonusArmed = false
+    this.dartboard.setBonus(bonusMeter(this.level, false))
+    this.dartboard.spin(power, ms)
   }
 
   /** Pulses the full meter (the push is due). */
   warnPush(): void {
-    this.pips.pulse()
+    this.dartboard.pulse()
   }
 
   /**

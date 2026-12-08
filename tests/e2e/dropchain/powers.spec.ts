@@ -54,6 +54,7 @@ const stageAndDrop = async (page: Page, preset: Preset) => {
   return page.evaluate(() => ({
     state: window.__DROPCHAIN__?.state(),
     cues: window.__DROPCHAIN__?.powerCues(),
+    wheel: window.__DROPCHAIN__?.dartboard(),
     mismatches: window.__DROPCHAIN__?.mismatches,
   }))
 }
@@ -75,6 +76,8 @@ test.describe('the power roll in the game', () => {
       const shown = await stageAndDrop(page, preset)
       expect(shown.cues?.powerRoll).toBe(1)
       expect(shown.cues?.[cue]).toBe(1)
+      // The dartboard's wheel stopped on the power the engine chose.
+      expect(shown.wheel).toEqual({ landed: power, spins: 1 })
       expect(shown.state?.grid).toEqual(expected.grid)
       expect(shown.state?.score).toBe(expected.score)
       expect(shown.mismatches).toBe(0)
