@@ -173,8 +173,6 @@ test.describe('pause on hidden or blur', () => {
   }) => {
     const info = () => page.evaluate(() => window.__DROPCHAIN__?.score())
     await setUpCascade(page)
-    // Slow the replay so the count-up window is wide.
-    await page.evaluate(() => window.__DROPCHAIN__?.setTimingScale(2))
     await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
     await page.waitForFunction(() => window.__DROPCHAIN__?.score().counting)
     await hidePage(page)

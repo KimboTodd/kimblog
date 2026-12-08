@@ -18,7 +18,7 @@ test('reset after a played cascade: title, counts at zero, timing back to defaul
   page,
 }) => {
   await openGame(page)
-  await setUpCascade(page)
+  await setUpCascade(page, 0.1)
   await page.evaluate(() => {
     const api = window.__DROPCHAIN__
     api?.act('drop')
@@ -78,7 +78,7 @@ test('reset restores the default timing scale after setTimingScale', async ({
       return (beats[beats.length - 1]?.at ?? 0) - (beats[0]?.at ?? 0)
     })
   await openGame(page)
-  await setUpCascade(page)
+  await setUpCascade(page, 0.5)
   await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
   await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
   const realSpeed = await span()
@@ -88,5 +88,6 @@ test('reset restores the default timing scale after setTimingScale', async ({
   await playDrops(page, CASCADE_PLAN)
   const afterReset = await span()
   expect(realSpeed).toBeGreaterThan(0)
-  expect(afterReset).toBeLessThan(realSpeed / 2)
+  // Half the default's speed scale (0.5) against the page default (0.25).
+  expect(afterReset).toBeLessThan(realSpeed * 0.7)
 })

@@ -23,6 +23,11 @@ export const QUIET_SEED = 1
 export const CASCADE_SEED = 123
 export const CASCADE_PLAN = [4, 0, 3, 6, 2, 5]
 
+/** Timing scale for setup play, so a long run costs little. */
+const SETUP_SCALE = 0
+/** The page's default e2e timing scale (see GameIsland). */
+const E2E_SCALE = 0.25
+
 /**
  * Starts a game and drops in each column of `plan` through the test API,
  * waiting for `idle` after each drop. Setup only: key and tap handling have
@@ -35,9 +40,10 @@ export const playDrops = (
   { untilOver = false } = {},
 ) =>
   page.evaluate(
-    async ({ plan, untilOver }) => {
+    async ({ plan, untilOver, fast, normal }) => {
       const api = window.__DROPCHAIN__
       if (!api) throw new Error('no test API')
+      api.setTimingScale(fast)
       const idle = () =>
         new Promise<void>(resolve => {
           const check = () =>
@@ -62,29 +68,50 @@ export const playDrops = (
         api.act('drop')
         await idle()
       }
+      api.setTimingScale(normal)
     },
-    { plan, untilOver },
+    { plan, untilOver, fast: SETUP_SCALE, normal: E2E_SCALE },
   )
 
 /**
+ * Ends a practice game at once: stages a full board and drops, so game over
+ * costs one drop instead of a played-out run. The page must be open.
+ */
+export const endPracticeGame = async (page: Page) => {
+  await page.evaluate(() => {
+    const full = Array.from({ length: 8 }, () =>
+      Array.from({ length: 7 }, () => [2, 'merged']),
+    )
+    // No chain of any length matches a 2, so nothing scores.
+    window.__DROPCHAIN__?.stage({ grid: full as never })
+    window.__DROPCHAIN__?.act('drop')
+  })
+  await page.waitForFunction(() => window.__DROPCHAIN__?.phase === 'over')
+}
+
+/**
  * Seeds seed 123 and plays every drop of CASCADE_PLAN but the last (fast),
- * then aims the last link and switches animations to real speed. The page
+ * then aims the last link and switches animations to `scale` (default real
+ * speed; a test that only needs a cascade in flight can pass less). The page
  * must be open (`openGame`, or a shared page after its reset).
  */
-export const setUpCascade = async (page: Page) => {
+export const setUpCascade = async (page: Page, scale = 1) => {
   await seedGame(page, CASCADE_SEED)
   await playDrops(page, CASCADE_PLAN.slice(0, -1))
   const last = CASCADE_PLAN[CASCADE_PLAN.length - 1]
-  await page.evaluate(column => {
-    const api = window.__DROPCHAIN__
-    if (!api) throw new Error('no test API')
-    for (let i = 0; i < 7; i++) {
-      const x = api.state()?.active?.x ?? column
-      if (x === column) break
-      api.act(x < column ? 'right' : 'left')
-    }
-    api.setTimingScale(1)
-  }, last)
+  await page.evaluate(
+    ({ column, scale }) => {
+      const api = window.__DROPCHAIN__
+      if (!api) throw new Error('no test API')
+      for (let i = 0; i < 7; i++) {
+        const x = api.state()?.active?.x ?? column
+        if (x === column) break
+        api.act(x < column ? 'right' : 'left')
+      }
+      api.setTimingScale(scale)
+    },
+    { column: last, scale },
+  )
 }
 
 /** Reads one of the test API's counters. */

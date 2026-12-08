@@ -13,6 +13,7 @@ import {
 } from '../../../lib/dropchain/daily'
 import type { DailyResult } from '../../../lib/dropchain/types'
 import {
+  endPracticeGame,
   openGame,
   QUIET_SEED,
   settle,
@@ -45,7 +46,7 @@ const playToGameOver = async (page: Page) => {
   await page.evaluate(async () => {
     const api = window.__DROPCHAIN__
     if (!api) throw new Error('no test API')
-    api.setTimingScale(0.02)
+    api.setTimingScale(0)
     const idle = () =>
       new Promise<void>(resolve => {
         const check = () =>
@@ -125,11 +126,17 @@ test('game over in a daily saves the result once, across a reload', async ({
 test('one attempt a day: the title offers practice once the daily is played', async ({
   page,
 }) => {
-  test.slow() // two full games
-  await playDaily(page)
-  const saved = await storedDaily(page)
-
-  await page.reload()
+  // A result saved earlier today (playing the daily is covered above).
+  const saved: DailyResult = {
+    date: today(),
+    score: 120,
+    level: 2,
+    longestChain: 3,
+  }
+  await page.addInitScript(
+    ([key, value]) => localStorage.setItem(key, value),
+    [DAILY_KEY, JSON.stringify(saved)],
+  )
   await openGame(page, QUIET_SEED)
   expect((await daily(page))?.played).toBe(true)
   expect((await daily(page))?.title).toContain('DAILY CLEARED')
@@ -140,7 +147,7 @@ test('one attempt a day: the title offers practice once the daily is played', as
   })
   expect((await daily(page))?.seed).not.toBe(dailySeed(today()))
 
-  await playToGameOver(page)
+  await endPracticeGame(page)
   expect(await storedDaily(page)).toEqual(saved)
 })
 
@@ -189,7 +196,7 @@ test('S after the daily is played starts practice, never a saved daily', async (
   expect(info?.mode).toBe('practice')
   expect(info?.seed).not.toBe(dailySeed(today()))
 
-  await playToGameOver(page)
+  await endPracticeGame(page)
   expect(await storedDaily(page)).toEqual(stored)
 })
 

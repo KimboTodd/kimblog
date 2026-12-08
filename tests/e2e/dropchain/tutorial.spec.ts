@@ -99,6 +99,8 @@ test.describe('DropChain tutorial', () => {
     page,
   }) => {
     await openGame(page)
+    // Setup, not the subject: shorten every step's pause.
+    await page.evaluate(() => window.__DROPCHAIN__?.setTimingScale(0.05))
     expect(await doneFlag(page)).toBeNull()
     await page.keyboard.press('s')
     await page.waitForFunction(() => window.__DROPCHAIN__?.tutorial() !== null)

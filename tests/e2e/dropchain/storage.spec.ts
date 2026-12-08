@@ -36,7 +36,7 @@ test('without storage the tutorial, a daily and the bests still work', async ({
   await page.evaluate(async () => {
     const api = window.__DROPCHAIN__
     if (!api) throw new Error('no test API')
-    api.setTimingScale(0.02)
+    api.setTimingScale(0)
     const idle = () =>
       new Promise<void>(resolve => {
         const check = () =>

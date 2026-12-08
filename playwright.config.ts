@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test'
 const unitOnly = process.argv.includes('--project=unit')
 
 export default defineConfig({
+  // A test that needs more than 15 s is a bad test: make it cheaper instead.
+  timeout: 15_000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
