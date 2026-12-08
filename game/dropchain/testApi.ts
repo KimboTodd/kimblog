@@ -74,6 +74,8 @@ export type EffectsInfo = {
   flashes: number
   glows: number
   particles: number
+  /** Haptic buzzes fired (counted even where the device cannot vibrate). */
+  vibrations: number
 }
 
 /** Each camera's current shake offset in logical px (the HUD's is always 0). */
@@ -255,6 +257,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
       flashes: target.fx.flashes,
       glows: target.fx.glows,
       particles: target.fx.particles,
+      vibrations: target.fx.vibrations,
     }),
     boardOffset: () => shakeOffset(target.rig.board),
     hudOffset: () => shakeOffset(target.rig.hud),

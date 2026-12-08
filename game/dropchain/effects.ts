@@ -55,6 +55,9 @@ export const setReducedEffects = (value: boolean): void => {
   }
 }
 
+/** The first cascade beat ("CHAIN ×n") that shakes the screen and buzzes. */
+export const CHAIN_SHAKE_AT = 3
+
 export type ShakeKind = 'rowPush' | 'chain' | 'gameOver'
 export type Shake = { duration: number; intensity: number }
 

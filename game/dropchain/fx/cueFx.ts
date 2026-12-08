@@ -8,6 +8,7 @@
 import * as Phaser from 'phaser'
 import type { Cue, CueCell } from '../cues'
 import {
+  CHAIN_SHAKE_AT,
   escalation,
   FLASH,
   glowActive,
@@ -19,13 +20,11 @@ import {
   shakeFor,
   shakeVector,
 } from '../effects'
+import { hapticFor, vibrate } from '../haptics'
 import type { BoardView } from '../view/BoardView'
 import type { CameraRig } from '../view/cameras'
 import type { Hud } from '../view/Hud'
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../view/layout'
-
-/** The first cascade beat ("CHAIN ×n") that shakes the screen. */
-export const CHAIN_SHAKE_AT = 3
 
 /**
  * The chain shake's ceiling at beat 10: the 6 px offset cap on the width, so
@@ -42,6 +41,10 @@ export class CueFx {
   glows = 0
   /** Particles launched so far (for the test API). */
   particles = 0
+  /** Haptic buzzes fired so far, whether or not the device vibrates (for the test API). */
+  vibrations = 0
+  /** Whether the current cascade has buzzed already. */
+  private buzzed = false
   private lastFlashAt = Number.NEGATIVE_INFINITY
   /** Faint tint over the canvas for the flash (under the pause cover). */
   private readonly flashCover: Phaser.GameObjects.Rectangle
@@ -68,6 +71,7 @@ export class CueFx {
 
   /** Shows whatever `cue` calls for; most cues have no visual effect. */
   show(cue: Cue): void {
+    this.buzz(cue)
     switch (cue.type) {
       case 'beat':
         // A shake from the third link on, a little harder each beat to beat 10.
@@ -94,6 +98,15 @@ export class CueFx {
       default:
         break
     }
+  }
+
+  /** A short buzz for a big chain or a level-up; skipped with reduced effects. */
+  private buzz(cue: Cue): void {
+    const { ms, buzzed } = hapticFor(cue, this.buzzed)
+    this.buzzed = buzzed
+    if (ms === 0 || reducedEffects()) return
+    this.vibrations += 1
+    vibrate(ms)
   }
 
   /** The chain shake for beat `n`: the preset at CHAIN_SHAKE_AT, rising to the top by beat 10. */
