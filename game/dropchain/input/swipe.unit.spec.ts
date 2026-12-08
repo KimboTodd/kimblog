@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { classifyGesture } from '../../game/dropchain/input/swipe'
+import { classifyGesture } from './swipe'
 
 // Pure gesture rules (no browser); the touch wiring is in dropchain.mobile.spec.ts.
 const PITCH = 50

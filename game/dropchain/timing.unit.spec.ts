@@ -2,11 +2,7 @@
  * Cascade pacing (pure module, no browser page; runs in the Playwright runner).
  */
 import { expect, test } from '@playwright/test'
-import {
-  cascadeDuration,
-  scaleTiming,
-  TIMING,
-} from '../../game/dropchain/timing'
+import { cascadeDuration, scaleTiming, TIMING } from './timing'
 
 test.describe('cascade pacing', () => {
   test('a longer cascade takes longer, so momentum builds', () => {

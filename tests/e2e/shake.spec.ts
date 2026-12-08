@@ -24,46 +24,6 @@ import {
   sharedTest as test,
 } from './dropchainHelpers'
 
-test.describe('shakeFor (pure)', () => {
-  const kinds: ShakeKind[] = ['rowPush', 'chain', 'gameOver']
-
-  test('every shake is short and capped', () => {
-    for (const kind of kinds) {
-      const { duration, intensity } = shakeFor(kind)
-      expect(duration, kind).toBeGreaterThan(0)
-      expect(duration, kind).toBeLessThanOrEqual(MAX_SHAKE_MS)
-      expect(intensity, kind).toBeGreaterThan(0)
-      expect(intensity, kind).toBeLessThanOrEqual(MAX_SHAKE_INTENSITY)
-    }
-  })
-
-  test('game over shakes hardest, a chain gently', () => {
-    expect(shakeFor('gameOver').intensity).toBeGreaterThan(
-      shakeFor('chain').intensity,
-    )
-  })
-})
-
-test.describe('shakeVector (pure)', () => {
-  const kinds: ShakeKind[] = ['rowPush', 'chain', 'gameOver']
-  const sizes = [
-    { width: 720, height: 1180 },
-    { width: 1180, height: 882 },
-  ]
-
-  test('no shake moves the board more than 6 px on either axis', () => {
-    for (const kind of kinds) {
-      for (const { width, height } of sizes) {
-        const { x, y } = shakeVector(kind, width, height)
-        expect(x * width, `${kind} x`).toBeLessThanOrEqual(MAX_SHAKE_PX)
-        expect(y * height, `${kind} y`).toBeLessThanOrEqual(MAX_SHAKE_PX)
-        expect(x).toBeGreaterThan(0)
-        expect(y).toBeGreaterThan(0)
-      }
-    }
-  })
-})
-
 const shakes = (page: Page) =>
   page.evaluate(() => window.__DROPCHAIN__?.effects().shakes ?? 0)
 

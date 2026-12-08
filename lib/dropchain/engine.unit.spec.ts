@@ -29,10 +29,10 @@ import {
   type EngineState,
   move,
   pointsFor,
-} from '../../lib/dropchain/engine'
-import { GRID_HEIGHT, GRID_WIDTH } from '../../lib/dropchain/grid'
-import { EMPTY, UNBREAKABLE } from '../../lib/dropchain/links'
-import { type Cell, CellState, type Grid } from '../../lib/dropchain/types'
+} from './engine'
+import { GRID_HEIGHT, GRID_WIDTH } from './grid'
+import { EMPTY, UNBREAKABLE } from './links'
+import { type Cell, CellState, type Grid } from './types'
 
 /** Build a grid from 8 strings of 7 chars: '.' is empty, digits are links. */
 const parseGrid = (rows: string[]): Grid => {

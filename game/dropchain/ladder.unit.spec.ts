@@ -8,7 +8,7 @@ import {
   ladderStep,
   MAX_RATE,
   MIN_RATE,
-} from '../../game/dropchain/ladder'
+} from './ladder'
 
 test.describe('chain ladder (pure)', () => {
   test('beat 1 plays at the base, a fourth below the sample', () => {

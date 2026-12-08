@@ -1,7 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
 
+// `--project=unit` runs pure specs only: no server, so skip the web server.
+const unitOnly = process.argv.includes('--project=unit')
+
 export default defineConfig({
-  testDir: './tests/e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -15,20 +17,31 @@ export default defineConfig({
   },
   projects: [
     {
+      // Pure specs next to their modules. No server, no browser.
+      name: 'unit',
+      testDir: '.',
+      testMatch: /\.unit\.spec\.ts$/,
+      testIgnore: /node_modules|\.next/,
+    },
+    {
       name: 'chromium',
+      testDir: './tests/e2e',
       use: { ...devices['Desktop Chrome'] },
       testIgnore: /\.mobile\.spec\.ts$/,
     },
     {
       // Touch-only specs; everything else runs once, on desktop.
       name: 'mobile',
+      testDir: './tests/e2e',
       use: { ...devices['Pixel 7'], hasTouch: true },
       testMatch: /\.mobile\.spec\.ts$/,
     },
   ],
-  webServer: {
-    command: 'bun run start',
-    url: 'http://localhost:3000',
-    reuseExistingServer: false,
-  },
+  webServer: unitOnly
+    ? undefined
+    : {
+        command: 'bun run start',
+        url: 'http://localhost:3000',
+        reuseExistingServer: false,
+      },
 })

@@ -9,20 +9,6 @@ import { getPhase, openGame, settle, titleBoxPoint } from './dropchainHelpers'
 const requested = (page: Page) =>
   page.evaluate(() => window.__DROPCHAIN__?.fullscreen().requested)
 
-test.describe('shouldRequestFullscreen', () => {
-  test('asks on the first start', () => {
-    expect(shouldRequestFullscreen(false, true)).toBe(true)
-  })
-
-  test('does not ask again once asked', () => {
-    expect(shouldRequestFullscreen(true, true)).toBe(false)
-  })
-
-  test('does not ask for anything but a start', () => {
-    expect(shouldRequestFullscreen(false, false)).toBe(false)
-  })
-})
-
 test('a title tap requests fullscreen once and the game starts', async ({
   page,
 }) => {

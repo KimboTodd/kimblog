@@ -4,12 +4,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import {
-  background,
-  css,
-  gridGreen,
-  NES,
-} from '../../game/dropchain/view/palette'
+import { background, css, gridGreen, NES } from './palette'
 
 const stylesheet = readFileSync('pages/dropchain/styles.module.css', 'utf8')
 

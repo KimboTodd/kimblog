@@ -9,19 +9,19 @@
  */
 import { expect, test } from '@playwright/test'
 import {
+  createState,
+  drop,
+  type EngineEvent,
+  move,
+} from '../../../lib/dropchain/engine'
+import {
   applyViewEvent,
   beatsOf,
   mergeFalls,
   modelFromState,
   sameBoard,
   viewOrder,
-} from '../../game/dropchain/view/replay'
-import {
-  createState,
-  drop,
-  type EngineEvent,
-  move,
-} from '../../lib/dropchain/engine'
+} from './replay'
 
 const SEEDS = [5, 7]
 

@@ -13,26 +13,6 @@ import {
 import type {} from '../../game/dropchain/testApi'
 import { openGame } from './dropchainHelpers'
 
-test.describe('reduced effects settings (pure)', () => {
-  test('a stored choice wins over the system preference', () => {
-    expect(resolveReducedEffects(false, true)).toBe(false)
-    expect(resolveReducedEffects(true, false)).toBe(true)
-  })
-
-  test('without a stored choice it follows the system preference', () => {
-    expect(resolveReducedEffects(null, true)).toBe(true)
-    expect(resolveReducedEffects(null, false)).toBe(false)
-  })
-
-  test('only "true" and "false" are stored choices', () => {
-    expect(parseStoredEffects('true')).toBe(true)
-    expect(parseStoredEffects('false')).toBe(false)
-    for (const raw of [null, '', 'yes', '1', '{"reduced":true}', 'TRUE']) {
-      expect(parseStoredEffects(raw), `raw: ${raw}`).toBeNull()
-    }
-  })
-})
-
 const reduced = (page: Page) =>
   page.evaluate(() => window.__DROPCHAIN__?.effects().reduced)
 

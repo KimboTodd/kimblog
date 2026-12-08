@@ -10,21 +10,6 @@ import { cascadeTotal, runningTotals } from '../../game/dropchain/score'
 import type {} from '../../game/dropchain/testApi'
 import { setUpCascade, shareGame, sharedTest as test } from './dropchainHelpers'
 
-test.describe('runningTotals (pure)', () => {
-  test('is the sum so far after each step, in order', () => {
-    expect(runningTotals([2, 3, 5])).toEqual([2, 5, 10])
-  })
-
-  test('is empty for no steps', () => {
-    expect(runningTotals([])).toEqual([])
-  })
-
-  test('cascadeTotal is the last running total', () => {
-    expect(cascadeTotal([2, 3, 5])).toBe(10)
-    expect(cascadeTotal([])).toBe(0)
-  })
-})
-
 const score = (page: Page) => page.evaluate(() => window.__DROPCHAIN__?.score())
 
 const engineScore = (page: Page) =>

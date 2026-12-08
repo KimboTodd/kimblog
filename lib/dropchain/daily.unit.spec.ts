@@ -12,7 +12,7 @@ import {
   loadDaily,
   saveDaily,
   shareText,
-} from '../../lib/dropchain/daily'
+} from './daily'
 
 const memoryStorage = (initial: Record<string, string> = {}): DailyStorage => {
   const data = { ...initial }
