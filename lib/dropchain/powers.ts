@@ -1,6 +1,7 @@
 /**
- * Power pieces and the dice meter: pure rules, no Phaser. Every 5 levels the
- * meter fills and the next link is a power piece (bomb, bolt or die). The grid
+ * Powers and the bonus meter: pure rules, no Phaser. Every 5 levels the meter
+ * fills and, once the drop has settled, a power (bomb, bolt or die) is rolled
+ * and fires on the board by itself. The grid
  * functions change the grid they are given (the engine's working copy) and
  * return what they did; randomness comes only from the seeded `Rng`.
  */
@@ -8,9 +9,9 @@
 import { GRID_HEIGHT, GRID_WIDTH } from './grid'
 import { EMPTY, randomLink, UNBREAKABLE } from './links'
 import type {
+  BonusMeter,
   Cell,
   CellValue,
-  DiceMeter,
   Grid,
   Position,
   Power,
@@ -18,24 +19,24 @@ import type {
 } from './types'
 import { CellState } from './types'
 
-/** Pips on the die: one per level gained between power pieces. */
-export const DICE_PIPS = 5
+/** Pips on the die: one per level gained between powers. */
+export const BONUS_PIPS = 5
 
 export const POWERS: readonly Power[] = ['bomb', 'bolt', 'die']
 
-/** Levels 6, 11, 16, ... bring a power piece. */
+/** Levels 6, 11, 16, ... bring a power. */
 export const isPowerLevel = (level: number): boolean =>
-  level > 1 && (level - 1) % DICE_PIPS === 0
+  level > 1 && (level - 1) % BONUS_PIPS === 0
 
 /**
- * The dice meter at `level`. One pip fills per level gained; at a power level
- * it reads full only while the piece is `armed` (due or staged) and is empty
- * once that piece has been dropped.
+ * The bonus meter at `level`. One pip fills per level gained; at a power level
+ * it reads full only while the power is `armed` (due, not yet rolled) and is
+ * empty once it has fired.
  */
-export const diceMeter = (level: number, armed = false): DiceMeter => {
-  if (armed) return { filled: DICE_PIPS, total: DICE_PIPS, full: true }
-  const filled = Math.max(0, level - 1) % DICE_PIPS
-  return { filled, total: DICE_PIPS, full: false }
+export const bonusMeter = (level: number, armed = false): BonusMeter => {
+  if (armed) return { filled: BONUS_PIPS, total: BONUS_PIPS, full: true }
+  const filled = Math.max(0, level - 1) % BONUS_PIPS
+  return { filled, total: BONUS_PIPS, full: false }
 }
 
 /** A power from the RNG, never the same as `last`. */
@@ -47,7 +48,7 @@ export const choosePower = (rng: Rng, last?: Power): Power => {
 const emptyCell = (): Cell => [EMPTY, CellState.Clear]
 
 /**
- * Bomb at `at`: numbered cells (1-7) in the 3x3 around it are cleared and
+ * Bomb centred on `at`: numbered cells (1-7) in the 3x3 around it are cleared and
  * shells (8s) crack into random numbers. The staging row is skipped.
  */
 export const blast = (

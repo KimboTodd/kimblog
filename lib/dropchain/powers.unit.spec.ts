@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test'
 import { GRID_HEIGHT, GRID_WIDTH } from './grid'
 import { EMPTY, UNBREAKABLE } from './links'
 import {
+  BONUS_PIPS,
   blast,
+  bonusMeter,
   choosePower,
-  DICE_PIPS,
-  diceMeter,
   isPowerLevel,
   POWERS,
   scramble,
@@ -38,15 +38,15 @@ test.describe('dice meter', () => {
   })
 
   test('fills one pip per level gained', () => {
-    expect(diceMeter(1)).toEqual({ filled: 0, total: DICE_PIPS, full: false })
-    expect(diceMeter(2).filled).toBe(1)
-    expect(diceMeter(5).filled).toBe(4)
+    expect(bonusMeter(1)).toEqual({ filled: 0, total: BONUS_PIPS, full: false })
+    expect(bonusMeter(2).filled).toBe(1)
+    expect(bonusMeter(5).filled).toBe(4)
   })
 
   test('is full only while the power piece is armed, then resets', () => {
-    expect(diceMeter(6, true)).toEqual({ filled: 5, total: 5, full: true })
-    expect(diceMeter(6)).toEqual({ filled: 0, total: 5, full: false })
-    expect(diceMeter(7).filled).toBe(1)
+    expect(bonusMeter(6, true)).toEqual({ filled: 5, total: 5, full: true })
+    expect(bonusMeter(6)).toEqual({ filled: 0, total: 5, full: false })
+    expect(bonusMeter(7).filled).toBe(1)
   })
 })
 

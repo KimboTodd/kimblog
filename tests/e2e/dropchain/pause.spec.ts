@@ -74,10 +74,8 @@ test.describe('pause on hidden or blur', () => {
   test('blur freezes a cascade; tapping the overlay finishes it once', async ({
     page,
   }) => {
-    // The cascade runs at real speed and steps by frames, so a loaded machine
-    // plays it slowly. Waits below are on state, so allow the time.
-    test.slow()
-    await setUpCascade(page)
+    // A cascade at half speed: still long enough to blur in the middle of.
+    await setUpCascade(page, 0.5)
     await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
     // Blur in the same page task that sees the first beat. A separate
     // round trip let a slow machine run the real-speed cascade past the test.
@@ -172,7 +170,7 @@ test.describe('pause on hidden or blur', () => {
     page,
   }) => {
     const info = () => page.evaluate(() => window.__DROPCHAIN__?.score())
-    await setUpCascade(page)
+    await setUpCascade(page, 0.5)
     await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
     await page.waitForFunction(() => window.__DROPCHAIN__?.score().counting)
     await hidePage(page)

@@ -50,7 +50,7 @@ export const applyEvent = (model: BoardModel, e: EngineEvent): BoardModel => {
       if (m.active) m.active = { ...m.active, x: e.x, y: e.y }
       break
     case 'landed':
-      if (!e.power) m.grid[e.y][e.x] = e.value
+      m.grid[e.y][e.x] = e.value
       m.active = null
       break
     case 'blast':
@@ -77,7 +77,6 @@ export const applyEvent = (model: BoardModel, e: EngineEvent): BoardModel => {
       break
     case 'spawned':
       m.active = { x: e.x, y: e.y, value: e.value }
-      if (e.power) m.active.power = e.power
       break
     case 'rowPushed':
       m.grid = [
@@ -90,7 +89,7 @@ export const applyEvent = (model: BoardModel, e: EngineEvent): BoardModel => {
       m.active = null
       break
     case 'levelUp':
-    case 'powerReady':
+    case 'powerRoll':
       break
   }
   return m
@@ -121,7 +120,7 @@ export const applyViewEvent = (
   if (e.type === 'dropStep') return model
   if (e.type === 'landed') {
     const m = copyModel(model)
-    if (!e.power) m.grid[e.y][e.x] = e.value
+    m.grid[e.y][e.x] = e.value
     return m
   }
   return applyEvent(model, e)

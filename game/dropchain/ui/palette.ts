@@ -98,17 +98,5 @@ export const linkTeal = NES_1C
 /** The unbreakable (0) block: the same green as the grid. */
 export const unbreakable = gridGreen
 
-// Power pieces. The numbered links own the saturated hues, so powers use
-// grays, black and yellow, which read as "different" at a glance.
-/** The bomb: black body on a gray block, orange fuse, yellow spark. */
-export const powerBombBlock = NES_00
-export const powerBombBody = NES_0F
-export const powerBombShine = NES_10
-export const powerFuse = NES_17
-export const powerSpark = NES_18
-/** The bolt: yellow zigzag on a dark blue block. */
-export const powerBoltBlock = NES_02
+// Powers: the bolt's yellow, for its strike.
 export const powerBolt = NES_18
-/** The die: light cube, black pips. */
-export const powerDieBlock = NES_10
-export const powerPip = NES_0F

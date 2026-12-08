@@ -4,14 +4,14 @@
  */
 import { expect, type Page, test } from '@playwright/test'
 import { BESTS_KEY } from '../../../lib/dropchain/bests'
-import { openGame, playDrops, SCORING_SEED } from './dropchainHelpers'
+import { openGame, playOut } from './dropchainHelpers'
 
 const stored = (page: Page) =>
   page.evaluate(k => localStorage.getItem(k), BESTS_KEY)
 
 const playToGameOver = async (page: Page) => {
-  await openGame(page, SCORING_SEED)
-  await playDrops(page, [], { untilOver: true })
+  await openGame(page)
+  await playOut(page)
   await page.waitForFunction(() => window.__DROPCHAIN__?.bests() != null)
 }
 

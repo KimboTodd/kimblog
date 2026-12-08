@@ -7,6 +7,7 @@ import {
   getState,
   isIdle,
   playDrops,
+  playOut,
   SCORING_SEED,
   seedGame,
   settle,
@@ -94,7 +95,7 @@ test.describe('DropChain (Phaser)', () => {
     page,
   }) => {
     await seedGame(page, SCORING_SEED)
-    await playDrops(page, [], { untilOver: true })
+    await playOut(page)
     expect(await getPhase(page)).toBe('over')
     expect(await getMismatches(page)).toBe(0)
 

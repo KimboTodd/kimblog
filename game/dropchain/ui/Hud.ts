@@ -1,14 +1,12 @@
 import type * as Phaser from 'phaser'
 import type {
   Action,
-  DiceMeter as Dice,
   PipMeter as Meter,
   Orientation,
   Power,
   Stats,
 } from '../../../lib/dropchain/types'
 import { addButton, type Button } from './Button'
-import { DiceMeter } from './DiceMeter'
 import {
   BOARD_BOTTOM,
   BOARD_LEFT,
@@ -51,11 +49,11 @@ const drawGear = (g: Phaser.GameObjects.Graphics): void => {
   }
 }
 
-/** The banner for each power when its piece is staged. */
+/** The banner for each rolled power (a placeholder reveal). */
 const POWER_WORDS: Record<Power, string> = {
   bomb: 'BOMB!',
   bolt: 'BOLT!',
-  die: 'ROLL!',
+  die: 'MIX!',
 }
 
 type HudHandlers = {
@@ -90,7 +88,6 @@ export class Hud {
   private readonly gearIcon: Phaser.GameObjects.Graphics
   private readonly settings: SettingsView
   private readonly pips: PipMeter
-  private readonly dice: DiceMeter
   private readonly banner: Phaser.GameObjects.Text
   private readonly hint: Phaser.GameObjects.Text
 
@@ -117,7 +114,6 @@ export class Hud {
     this.stats = scene.add.text(0, 0, '', text(30))
 
     this.pips = new PipMeter(scene)
-    this.dice = new DiceMeter(scene)
     this.banner = scene.add
       .text(cx, BOARD_TOP + 250, '', {
         ...text(84),
@@ -218,7 +214,6 @@ export class Hud {
     this.score.setPosition(l.score.x, l.score.y).setOrigin(l.score.originX, 0.5)
     this.stats.setPosition(l.stats.x, l.stats.y).setOrigin(l.stats.originX, 0.5)
     this.pips.place(orientation)
-    this.dice.place(orientation)
     this.gear.place(l.settings)
     this.gearIcon.setPosition(l.settings.x, l.settings.y)
     this.hint
@@ -283,18 +278,8 @@ export class Hud {
     this.pips.set(meter)
   }
 
-  /** Draws the dice meter (a filling pip pops). */
-  setDice(meter: Dice): void {
-    this.dice.set(meter)
-  }
-
-  /** The full die rolls. */
-  rollDice(): void {
-    this.dice.roll()
-  }
-
-  /** Names a staged power over the board: pops in, then fades over `ms`. */
-  announcePower(power: Power, ms: number): void {
+  /** Reveals a rolled power over the board: pops in, then fades over `ms`. */
+  revealPower(power: Power, ms: number): void {
     const word = POWER_WORDS[power]
     const { tweens } = this.banner.scene
     tweens.killTweensOf(this.banner)

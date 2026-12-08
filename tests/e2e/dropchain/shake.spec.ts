@@ -14,6 +14,7 @@ import {
   CASCADE_PLAN,
   CASCADE_SEED,
   playDrops,
+  playOut,
   seedGame,
   shareGame,
   sharedTest as test,
@@ -55,7 +56,7 @@ test.describe('shake in the game', () => {
 
   test('game over shakes', async ({ page }) => {
     await seedGame(page)
-    await playDrops(page, [], { untilOver: true })
+    await playOut(page)
     expect(await page.evaluate(() => window.__DROPCHAIN__?.phase)).toBe('over')
     expect(await shakes(page)).toBeGreaterThan(0)
   })
@@ -72,7 +73,7 @@ test.describe('shake with reduced effects', () => {
 
     await page.evaluate(() => window.__DROPCHAIN__?.reset())
     await seedGame(page)
-    await playDrops(page, [], { untilOver: true })
+    await playOut(page)
     expect(await page.evaluate(() => window.__DROPCHAIN__?.phase)).toBe('over')
     expect(await shakes(page)).toBe(0)
   })

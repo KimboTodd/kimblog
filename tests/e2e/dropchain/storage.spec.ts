@@ -6,7 +6,7 @@
  */
 import { expect, test } from '@playwright/test'
 import { TUTORIAL_PANEL } from '../../../game/dropchain/ui/layout'
-import { toPage } from './dropchainHelpers'
+import { playOut, toPage } from './dropchainHelpers'
 
 // Own page per test: localStorage carries between tests in a shared page (blocked or saved storage would leak).
 test('without storage the tutorial, a daily and the bests still work', async ({
@@ -33,21 +33,7 @@ test('without storage the tutorial, a daily and the bests still work', async ({
   await page.waitForFunction(() => window.__DROPCHAIN__?.phase === 'playing')
 
   // Play the daily out: its result and the bests have nowhere to be saved.
-  await page.evaluate(async () => {
-    const api = window.__DROPCHAIN__
-    if (!api) throw new Error('no test API')
-    api.setTimingScale(0)
-    const idle = () =>
-      new Promise<void>(resolve => {
-        const check = () =>
-          api.idle ? resolve() : requestAnimationFrame(check)
-        check()
-      })
-    for (let i = 0; i < 300 && api.phase === 'playing'; i++) {
-      api.act('drop')
-      await idle()
-    }
-  })
+  await playOut(page, true)
   await page.waitForFunction(() => window.__DROPCHAIN__?.phase === 'over')
   expect(
     await page.evaluate(() => window.__DROPCHAIN__?.bests()),

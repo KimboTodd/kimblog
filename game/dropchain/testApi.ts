@@ -7,7 +7,6 @@ import type {
   BestsInfo,
   DailyInfo,
   DailyResult,
-  DiceMeter,
   EngineState,
   LadderInfo,
   MergeResult,
@@ -59,7 +58,7 @@ type ScoreInfo = {
 
 /** Power cues shown so far, by type. */
 type PowerCues = {
-  powerReady: number
+  powerRoll: number
   blast: number
   strike: number
   scramble: number
@@ -101,15 +100,14 @@ type DropchainTestApi = {
   beats(): BeatRecord[]
   /** Drops left until the next row push, and last-drop warnings shown. */
   pips(): PipsInfo
-  /** The dice meter as drawn. */
-  dice(): DiceMeter
-  /** Power cues shown so far (ready, blast, strike, scramble). */
+  /** Power cues shown so far (roll, blast, strike, scramble). */
   powerCues(): PowerCues
   /**
-   * Starts a practice game from a preset (a board, a level, a staged power
-   * piece). Uses the seed from `seed`, else 1.
+   * Starts a practice game from a preset (a board, a level, a power to
+   * roll), or with `daily` today's daily on that board. Practice uses the seed
+   * from `seed`, else 1.
    */
-  stage(preset: Preset): void
+  stage(preset: Preset, daily?: boolean): void
   /** The latest game over's run, merged bests and deltas; null before one. */
   bests(): BestsInfo | null
   /** The daily puzzle's mode, seed, stored result and last share. */
@@ -168,11 +166,9 @@ type TestTarget = {
   readonly sound: { mute: boolean }
   /** The pip meter as drawn. */
   readonly shownMeter: PipMeter
-  /** The dice meter as drawn. */
-  readonly shownDice: DiceMeter
   readonly record: RunRecord
   setNextSeed(n: number): void
-  stageForTest(preset: Preset): void
+  stageForTest(preset: Preset, daily?: boolean): void
   setTimingScale(scale: number): void
   resetForTest(): void
   act(action: Action): boolean
@@ -234,9 +230,9 @@ export const installTestApi = (target: TestTarget): (() => void) => {
       const { filled, total } = target.shownMeter
       return { filled, total, warnings: target.director.pushWarnings }
     },
-    dice: () => ({ ...target.shownDice }),
     powerCues: () => ({ ...target.fx.powerCues }),
-    stage: preset => target.stageForTest(structuredClone(preset)),
+    stage: (preset, daily) =>
+      target.stageForTest(structuredClone(preset), daily),
     fullscreen: () => ({ requested: target.fullscreenRequests }),
     effects: () => ({
       reduced: reducedEffects(),

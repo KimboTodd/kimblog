@@ -10,13 +10,10 @@
 
 import * as Phaser from 'phaser'
 import { isPushWarning, pipMeter } from '../../lib/dropchain/pips'
-import { diceMeter, isPowerLevel } from '../../lib/dropchain/powers'
 import type {
-  ActiveLink,
   BeatRecord,
   BoardModel,
   Cue,
-  DiceMeter,
   EngineEvent,
   EngineResult,
   EngineState,
@@ -45,9 +42,6 @@ import { beatsOf, mergeFalls, viewOrder } from './ui/replay'
 
 type GravityEvent = Extract<EngineEvent, { type: 'gravity' }>
 
-/** The cascade beat a power's "+points" pop is sized for (a mid-size pop). */
-const POP_BEAT = 3
-
 /** What the director needs from the scene. */
 type DirectorHost = {
   board: BoardView
@@ -61,7 +55,6 @@ type DirectorHost = {
   /** Applies a view event to the replayed model. */
   track(e: EngineEvent): void
   showMeter(meter: PipMeter): void
-  showDice(meter: DiceMeter): void
   settleMeter(linksDropped: number): void
   /** Game over: track it, show the overlay, save the run. */
   gameOver(e: EngineEvent, stats: Stats): void
@@ -155,13 +148,9 @@ export class ReplayDirector {
     }
     const ordered = viewOrder(events)
     const pushes = ordered.some(e => e.type === 'rowPushed')
-    // A power piece readied by this drop appears when its meter fills.
-    const readied = ordered.some(e => e.type === 'powerReady')
     let cursor = 0
     // Beats so far in the current cascade (the row push starts a new one).
     let combo = 0
-    // Where the dropped power piece landed (its tile goes when it fires).
-    let landedAt: Position | null = null
     // Step points of the open cascade; committed to the score when it ends.
     let open: number[] | null = null
     const commit = () => {
@@ -182,7 +171,6 @@ export class ReplayDirector {
           host.track(e)
           stats.linksDropped += 1
           hud.setStats(stats)
-          if (e.power && !readied) hud.announcePower(e.power, t.scorePop)
           // A push-triggering spawn fills box 7 with its warning (rowPushed).
           if (!pushes) host.showMeter(pipMeter(stats.linksDropped))
           break
@@ -192,7 +180,7 @@ export class ReplayDirector {
           const rows = e.y - active.y
           host.cue({ type: 'drop' })
           board.drop(e.x, e.y, rows)
-          board.setActive(this.waiting(host.model()?.active ?? null, readied))
+          board.setActive(host.model()?.active ?? null)
           cursor += rows * t.dropRow
           this.at(cursor, () => {
             host.cue({ type: 'land' })
@@ -200,12 +188,6 @@ export class ReplayDirector {
             host.track(e)
           })
           cursor += t.land
-          if (e.power) {
-            landedAt = { x: e.x, y: e.y }
-            // The piece is spent: the dice meter starts over.
-            const { level } = stats
-            this.at(cursor, () => host.showDice(diceMeter(level)))
-          }
           break
         }
         case 'blast':
@@ -216,29 +198,22 @@ export class ReplayDirector {
             gravity.push(ordered[i + 1] as GravityEvent)
             i += 1
           }
-          const points = e.type === 'scramble' ? 0 : e.points
-          if (points > 0) {
-            if (!open) {
-              open = []
-              this.at(cursor, () => {
-                this.cascadeSteps = []
-              })
-            }
-            open.push(points)
-          }
-          cursor = this.powerStep(cursor, e, landedAt, gravity, points)
+          cursor = this.powerStep(cursor, e, gravity)
           break
         }
+        case 'powerRoll':
+          cursor = this.rollPower(cursor, e.power)
+          // The cascade after the power is a fresh one.
+          combo = 0
+          break
         case 'scored': {
           // Gravity and level-ups that belong to this step follow it.
           const gravity: GravityEvent[] = []
           let levelUp: number | null = null
-          let ready: Power | null = null
           while (i + 1 < ordered.length) {
             const next = ordered[i + 1]
             if (next.type === 'gravity') gravity.push(next)
             else if (next.type === 'levelUp') levelUp = next.level
-            else if (next.type === 'powerReady') ready = next.power
             else break
             i += 1
           }
@@ -259,7 +234,6 @@ export class ReplayDirector {
           )
           cursor = done.end
           combo = done.combo
-          if (ready) cursor = this.readyPower(cursor, ready, stats.level)
           break
         }
         case 'gravity':
@@ -270,7 +244,6 @@ export class ReplayDirector {
           this.at(cursor, () => {
             stats.level = e.level
             hud.setStats(stats)
-            this.showLevelDice(e.level)
             host.cue({ type: 'levelUp' })
           })
           break
@@ -354,7 +327,6 @@ export class ReplayDirector {
           host.track(e)
           if (levelUp !== null) {
             stats.level = levelUp
-            this.showLevelDice(levelUp)
             host.cue({ type: 'levelUp' })
           }
         }
@@ -452,22 +424,19 @@ export class ReplayDirector {
   }
 
   /**
-   * Fires a landed power at `start` and returns when its step ends: the
+   * Fires a rolled power at `start` and returns when its step ends: the
    * effect (cleared cells break, or the numbers flip), then the fall of what
-   * was above. Its points join the open cascade as its first step.
+   * was above. Powers score nothing; the cascade after them is a fresh one.
    */
   private powerStep(
     start: number,
     e: Extract<EngineEvent, { type: 'blast' | 'strike' | 'scramble' }>,
-    landed: Position | null,
     gravity: GravityEvent[],
-    points: number,
   ): number {
     const { host } = this
     const { board } = host
     const t = host.timing()
     this.at(start, () => {
-      if (landed) board.consumePower(landed.x, landed.y)
       host.track(e)
       if (e.type === 'blast') {
         board.clearByPower(e.cleared, e.cracked)
@@ -478,10 +447,6 @@ export class ReplayDirector {
       } else {
         board.scramble(e.cells)
         host.cue({ type: 'scramble' })
-      }
-      if (points > 0 && e.type !== 'scramble') {
-        this.cascadeSteps.push(points)
-        board.pop(e.cleared, points, POP_BEAT)
       }
     })
     if (gravity.length === 0) return start + powerDuration(t, e.type)
@@ -495,34 +460,18 @@ export class ReplayDirector {
     return start + powerDuration(t, e.type, longest)
   }
 
-  /** The dice meter fills and rolls, and the staged power piece appears. */
-  private readyPower(start: number, power: Power, level: number): number {
+  /**
+   * The roll: a brief pause after the drop settles, then the rolled power is
+   * revealed over the board (a banner for now) before it fires.
+   */
+  private rollPower(start: number, power: Power): number {
     const { host } = this
     const t = host.timing()
     this.at(start, () => {
-      host.showDice(diceMeter(level, true))
-      host.cue({ type: 'powerReady', power })
-      host.board.setActive(host.model()?.active ?? null)
-      host.hud.announcePower(power, t.scorePop)
+      host.cue({ type: 'powerRoll', power })
+      host.hud.revealPower(power, t.roll)
     })
-    // Hold a beat so the roll reads before play goes on.
-    return start + t.pushWarn
-  }
-
-  /**
-   * The staging link to draw while a drop falls: not a power piece that this
-   * drop readies (it appears when the dice meter fills).
-   */
-  private waiting(
-    link: ActiveLink | null,
-    readied: boolean,
-  ): ActiveLink | null {
-    return link?.power && readied ? null : link
-  }
-
-  /** The dice meter after a level-up; a power level waits for its power. */
-  private showLevelDice(level: number): void {
-    if (!isPowerLevel(level)) this.host.showDice(diceMeter(level))
+    return start + t.roll
   }
 
   /** Meter full: a short quiet tick and a pulse; the push follows. */

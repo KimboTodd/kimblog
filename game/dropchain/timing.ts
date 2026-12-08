@@ -42,6 +42,8 @@ export const TIMING = {
   settle: 300,
   /** Cascade beat: break-to-next-glow period, the same for every step. */
   stepPeriod: 560,
+  /** Power roll: the pause while the rolled power is revealed. */
+  roll: 900,
   /** Row push: the board slides up one row. */
   rowPush: 220,
   /** Full meter: wait after the warning tick so it reads before the push. */

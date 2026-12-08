@@ -48,7 +48,7 @@ export class CueFx {
   /** Haptic buzzes fired so far, whether or not the device vibrates (for the test API). */
   vibrations = 0
   /** Power cues shown so far, by type (for the test API). */
-  powerCues = { powerReady: 0, blast: 0, strike: 0, scramble: 0 }
+  powerCues = { powerRoll: 0, blast: 0, strike: 0, scramble: 0 }
   /** Whether the current cascade has buzzed already. */
   private buzzed = false
   private lastFlashAt = Number.NEGATIVE_INFINITY
@@ -82,7 +82,7 @@ export class CueFx {
     this.glows = 0
     this.particles = 0
     this.vibrations = 0
-    this.powerCues = { powerReady: 0, blast: 0, strike: 0, scramble: 0 }
+    this.powerCues = { powerRoll: 0, blast: 0, strike: 0, scramble: 0 }
     this.buzzed = false
     this.lastFlashAt = Number.NEGATIVE_INFINITY
   }
@@ -113,9 +113,8 @@ export class CueFx {
       case 'levelUp':
         this.flash()
         break
-      case 'powerReady':
-        this.powerCues.powerReady += 1
-        this.hud.rollDice()
+      case 'powerRoll':
+        this.powerCues.powerRoll += 1
         break
       case 'blast':
         this.powerCues.blast += 1

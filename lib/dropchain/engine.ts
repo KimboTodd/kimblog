@@ -50,26 +50,12 @@ const copyGrid = (grid: Grid): Grid =>
 
 const emptyCell = (): Cell => [EMPTY, CellState.Clear]
 
-/** The staged piece for a power: no number, it fires when it lands. */
-const powerPiece = (power: Power): ActiveLink => ({
+/** The next link: from the queue while it lasts (consuming it), else the RNG. */
+const spawn = (rng: Rng, queue?: number[]): ActiveLink => ({
   x: SPAWN_X,
   y: 0,
-  value: EMPTY,
-  power,
+  value: queue?.shift() ?? randomLink(rng).content,
 })
-
-/**
- * The next link: the pending power piece, else from the queue while it lasts
- * (consuming it), else the RNG.
- */
-const spawn = (rng: Rng, queue?: number[], power?: Power): ActiveLink =>
-  power
-    ? powerPiece(power)
-    : {
-        x: SPAWN_X,
-        y: 0,
-        value: queue?.shift() ?? randomLink(rng).content,
-      }
 
 /**
  * A new game. `preset` starts from a given board and fixed upcoming links
@@ -78,7 +64,7 @@ const spawn = (rng: Rng, queue?: number[], power?: Power): ActiveLink =>
 export const createState = (seed: number, preset: Preset = {}): EngineState => {
   const rng = createRng(seed)
   const queue = preset.queue && [...preset.queue]
-  const active = spawn(rng, queue, preset.power)
+  const active = spawn(rng, queue)
   const grid = preset.grid
     ? copyGrid(preset.grid)
     : createGrid().map(row => row.map(emptyCell))
@@ -91,14 +77,15 @@ export const createState = (seed: number, preset: Preset = {}): EngineState => {
     gameOver: false,
     rngState: rng.state,
     ...(queue ? { queue } : {}),
-    ...(preset.power ? { lastPower: preset.power } : {}),
+    ...(preset.pendingPower
+      ? { pendingPower: preset.pendingPower, lastPower: preset.pendingPower }
+      : {}),
   }
 }
 
-/** Collision treats content 0 as no piece, so a power piece counts as solid. */
 const asPlayer = (active: ActiveLink) => ({
   pos: { x: active.x, y: active.y },
-  content: active.power ? 1 : active.value,
+  content: active.value,
   collided: false,
 })
 
@@ -190,13 +177,9 @@ const settle = (w: Working): void => {
   }
 }
 
-/**
- * Score → remove → gravity until the board is stable. Mutates `w`.
- * `linksBroken` starts above 0 when a power already cleared cells, so the
- * chains that follow score higher.
- */
-const resolveCascade = (w: Working, brokenBefore = 0): void => {
-  let linksBroken = brokenBefore
+/** Score → remove → gravity until the board is stable. Mutates `w`. */
+const resolveCascade = (w: Working): void => {
+  let linksBroken = 0
   for (;;) {
     const chains = findScoringChains(w.grid)
     if (chains.length === 0) return
@@ -250,7 +233,6 @@ const resolveCascade = (w: Working, brokenBefore = 0): void => {
       if (isPowerLevel(w.level)) {
         w.pendingPower = choosePower(w.rng, w.lastPower)
         w.lastPower = w.pendingPower
-        w.events.push({ type: 'powerReady', power: w.pendingPower })
       }
     }
 
@@ -259,31 +241,46 @@ const resolveCascade = (w: Working, brokenBefore = 0): void => {
   }
 }
 
+/** Columns (0-6) that hold at least one cell in rows 1-7. */
+const filledColumns = (grid: Grid): number[] =>
+  Array.from({ length: GRID_WIDTH }, (_, x) => x).filter(x =>
+    grid.some((row, y) => y > 0 && row[x][0] !== EMPTY),
+  )
+
 /**
- * Fires a landed power at (x, y), then lets the board settle and cascade.
- * The bomb and bolt score `pointsFor(cleared)` and seed the cascade with that
- * many broken links; the die scores nothing itself.
+ * Rolls and fires a power on the board by itself: bolt and bomb pick a
+ * non-empty column with the seeded RNG (nothing to hit: the roll fizzles).
+ * The power scores nothing and seeds no chain count; the cascade it sets up
+ * is a fresh one that scores normally. Mutates `w`.
  */
-const firePower = (w: Working, power: Power, x: number, y: number): void => {
-  if (power === 'bomb') {
-    const { cleared, cracked } = blast(w.grid, { x, y }, w.rng)
-    const points = pointsFor(cleared.length)
-    w.score += points
-    w.events.push({ type: 'blast', at: { x, y }, cleared, cracked, points })
-    settle(w)
-    resolveCascade(w, cleared.length)
-  } else if (power === 'bolt') {
-    const cleared = strike(w.grid, x)
-    const points = pointsFor(cleared.length)
-    w.score += points
-    w.events.push({ type: 'strike', x, cleared, points })
-    settle(w)
-    resolveCascade(w, cleared.length)
-  } else {
+const firePower = (w: Working, power: Power): void => {
+  w.events.push({ type: 'powerRoll', power })
+  if (power === 'die') {
     w.events.push({ type: 'scramble', cells: scramble(w.grid, w.rng) })
     resolveCascade(w)
+    return
   }
+  const columns = filledColumns(w.grid)
+  if (columns.length === 0) return
+  const x = columns[Math.floor(w.rng.next() * columns.length)]
+  if (power === 'bomb') {
+    // Centred on the top cell of the column.
+    const y = w.grid.findIndex((row, i) => i > 0 && row[x][0] !== EMPTY)
+    const { cleared, cracked } = blast(w.grid, { x, y }, w.rng)
+    w.events.push({ type: 'blast', at: { x, y }, cleared, cracked })
+  } else {
+    w.events.push({ type: 'strike', x, cleared: strike(w.grid, x) })
+  }
+  settle(w)
+  resolveCascade(w)
 }
+
+const omitOptional = ({
+  queue: _queue,
+  pendingPower: _pendingPower,
+  lastPower: _lastPower,
+  ...rest
+}: EngineState): EngineState => rest
 
 const finish = (
   state: EngineState,
@@ -292,7 +289,9 @@ const finish = (
   gameOver: boolean,
 ): EngineResult => ({
   state: {
-    ...state,
+    // The optional fields are rebuilt from `w` below: spreading them from
+    // `state` would keep a spent `pendingPower` forever.
+    ...omitOptional(state),
     grid: w.grid,
     active,
     score: w.score,
@@ -329,29 +328,21 @@ export const drop = (state: EngineState): EngineResult => {
 
   // Fall one row at a time until the next row is the floor or a settled cell.
   let { y } = active
-  const { x, value, power } = active
+  const { x, value } = active
   while (!checkCollision(asPlayer({ ...active, y }), w.grid, { x: 0, y: 1 })) {
     y += 1
     w.events.push({ type: 'dropStep', x, y })
   }
-  // A bolt into a full column still strikes; anything else is blocked.
-  if (y < 1 && power !== 'bolt') {
+  if (y < 1) {
     w.events.push({ type: 'gameOver', reason: 'blocked' })
     return finish(state, w, null, true)
   }
 
-  if (power) {
-    w.events.push({ type: 'landed', x, y, value, power })
-    firePower(w, power, x, y)
-  } else {
-    w.grid[y][x] = [value, CellState.Merged]
-    w.events.push({ type: 'landed', x, y, value })
-    resolveCascade(w)
-  }
+  w.grid[y][x] = [value, CellState.Merged]
+  w.events.push({ type: 'landed', x, y, value })
+  resolveCascade(w)
 
-  const pending = w.pendingPower
-  w.pendingPower = undefined
-  const next = spawn(w.rng, w.queue, pending)
+  const next = spawn(w.rng, w.queue)
   w.linksDropped += 1
   w.events.push({ type: 'spawned', ...next })
 
@@ -363,6 +354,13 @@ export const drop = (state: EngineState): EngineResult => {
     w.grid = [w.grid[0], ...w.grid.slice(2), newMergedRow()]
     w.events.push({ type: 'rowPushed' })
     resolveCascade(w)
+  }
+
+  // The meter filled: the roll comes after everything else has settled.
+  if (w.pendingPower) {
+    const power = w.pendingPower
+    w.pendingPower = undefined
+    firePower(w, power)
   }
 
   return finish(state, w, next, false)

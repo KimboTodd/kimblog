@@ -23,11 +23,6 @@ export const QUIET_SEED = 1
 export const CASCADE_SEED = 123
 export const CASCADE_PLAN = [4, 0, 3, 6, 2, 5]
 
-/** Timing scale for setup play, so a long run costs little. */
-const SETUP_SCALE = 0
-/** The page's default e2e timing scale (see GameIsland). */
-const E2E_SCALE = 0.25
-
 /**
  * Starts a game and drops in each column of `plan` through the test API,
  * waiting for `idle` after each drop. Setup only: key and tap handling have
@@ -40,10 +35,9 @@ export const playDrops = (
   { untilOver = false } = {},
 ) =>
   page.evaluate(
-    async ({ plan, untilOver, fast, normal }) => {
+    async ({ plan, untilOver }) => {
       const api = window.__DROPCHAIN__
       if (!api) throw new Error('no test API')
-      api.setTimingScale(fast)
       const idle = () =>
         new Promise<void>(resolve => {
           const check = () =>
@@ -68,24 +62,40 @@ export const playDrops = (
         api.act('drop')
         await idle()
       }
-      api.setTimingScale(normal)
     },
-    { plan, untilOver, fast: SETUP_SCALE, normal: E2E_SCALE },
+    { plan, untilOver },
   )
 
 /**
- * Ends a practice game at once: stages a full board and drops, so game over
- * costs one drop instead of a played-out run. The page must be open.
+ * Plays a short game out through a preset board instead of a long run: a
+ * lone 1 in column 0 scores (so the run has a score), a 5 fills column 3's
+ * last gap, and the next drop into it is blocked: game over. `daily` makes
+ * it today's daily.
  */
-export const endPracticeGame = async (page: Page) => {
-  await page.evaluate(() => {
-    const full = Array.from({ length: 8 }, () =>
-      Array.from({ length: 7 }, () => [2, 'merged']),
+export const playOut = async (page: Page, daily = false) => {
+  await page.evaluate(async d => {
+    const api = window.__DROPCHAIN__
+    if (!api) throw new Error('no test API')
+    // Column 3 is full but for its top cell; the rest is empty.
+    const grid = Array.from({ length: 8 }, (_, y) =>
+      Array.from({ length: 7 }, (_, x) =>
+        x === 3 && y >= 2 ? [5, 'merged'] : [0, 'clear'],
+      ),
     )
-    // No chain of any length matches a 2, so nothing scores.
-    window.__DROPCHAIN__?.stage({ grid: full as never })
-    window.__DROPCHAIN__?.act('drop')
-  })
+    api.stage({ grid: grid as never, queue: [1, 5, 5] }, d)
+    const dropAt = async (column: number) => {
+      for (let i = 0; i < 7 && api.state()?.active?.x !== column; i++) {
+        api.act((api.state()?.active?.x ?? column) < column ? 'right' : 'left')
+      }
+      api.act('drop')
+      await new Promise<void>(resolve => {
+        const check = () =>
+          api.idle ? resolve() : requestAnimationFrame(check)
+        check()
+      })
+    }
+    for (const column of [0, 3, 3]) await dropAt(column)
+  }, daily)
   await page.waitForFunction(() => window.__DROPCHAIN__?.phase === 'over')
 }
 

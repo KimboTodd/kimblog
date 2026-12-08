@@ -13,8 +13,8 @@ import {
 } from '../../../lib/dropchain/daily'
 import type { DailyResult } from '../../../lib/dropchain/types'
 import {
-  endPracticeGame,
   openGame,
+  playOut,
   QUIET_SEED,
   settle,
   titleBoxPoint,
@@ -41,30 +41,10 @@ const tapTitle = async (page: Page) => {
   await settle(page, () => page.mouse.click(x, y))
 }
 
-/** Drops in the spawn column until the game ends (setup only). */
-const playToGameOver = async (page: Page) => {
-  await page.evaluate(async () => {
-    const api = window.__DROPCHAIN__
-    if (!api) throw new Error('no test API')
-    api.setTimingScale(0)
-    const idle = () =>
-      new Promise<void>(resolve => {
-        const check = () =>
-          api.idle ? resolve() : requestAnimationFrame(check)
-        check()
-      })
-    for (let i = 0; i < 300 && api.phase === 'playing'; i++) {
-      api.act('drop')
-      await idle()
-    }
-  })
-  await page.waitForFunction(() => window.__DROPCHAIN__?.phase === 'over')
-}
-
 const playDaily = async (page: Page) => {
   await openGame(page, null)
   await tapTitle(page)
-  await playToGameOver(page)
+  await playOut(page, true)
 }
 
 /** Counts the page's writes to the daily key. */
@@ -94,7 +74,7 @@ test('practice is a normal game and writes no daily', async ({ page }) => {
     played: false,
     stored: null,
   })
-  await playToGameOver(page)
+  await playOut(page)
   expect(await storedRaw(page)).toBeNull()
 })
 
@@ -147,7 +127,7 @@ test('one attempt a day: the title offers practice once the daily is played', as
   })
   expect((await daily(page))?.seed).not.toBe(dailySeed(today()))
 
-  await endPracticeGame(page)
+  await playOut(page)
   expect(await storedDaily(page)).toEqual(saved)
 })
 
@@ -196,7 +176,7 @@ test('S after the daily is played starts practice, never a saved daily', async (
   expect(info?.mode).toBe('practice')
   expect(info?.seed).not.toBe(dailySeed(today()))
 
-  await endPracticeGame(page)
+  await playOut(page)
   expect(await storedDaily(page)).toEqual(stored)
 })
 

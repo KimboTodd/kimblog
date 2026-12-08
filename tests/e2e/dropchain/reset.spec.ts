@@ -10,6 +10,7 @@ import {
   CASCADE_SEED,
   openGame,
   playDrops,
+  playOut,
   seedGame,
   setUpCascade,
 } from './dropchainHelpers'
@@ -27,7 +28,7 @@ test('reset after a played cascade: title, counts at zero, timing back to defaul
   })
   await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
   await page.evaluate(() => window.__DROPCHAIN__?.setTimingScale(0.05))
-  await playDrops(page, [], { untilOver: true })
+  await playOut(page)
 
   const after = await page.evaluate(() => {
     const api = window.__DROPCHAIN__

@@ -26,7 +26,7 @@ const WARN_RATE = 1.8
  * ladder's lowest note), the strike a fast zap of the step sound, and the
  * scramble a rattle of three quick ticks.
  */
-export const POWER_READY_RATE = 2.2
+export const POWER_ROLL_RATE = 2.2
 export const STRIKE_RATE = 2.4
 export const RATTLE_RATES: readonly number[] = [1.5, 1.9, 1.7]
 export const RATTLE_GAP_MS = 60
@@ -77,8 +77,8 @@ export const playCue = (scene: Phaser.Scene, cue: Cue): void => {
     case 'gameOver':
       playSound(scene, 'gameOver')
       break
-    case 'powerReady':
-      playSound(scene, 'score', { rate: POWER_READY_RATE, label: 'power' })
+    case 'powerRoll':
+      playSound(scene, 'score', { rate: POWER_ROLL_RATE, label: 'power' })
       break
     case 'blast':
       playSound(scene, 'score', { rate: ladderRate(1), label: 'power' })
