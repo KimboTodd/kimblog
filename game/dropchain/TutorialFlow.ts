@@ -10,8 +10,29 @@ import type {
   TutorialInfo,
   TutorialStep,
 } from '../../lib/dropchain/types'
-import { markTutorialDone, TUTORIAL } from './tutorial'
+import { TUTORIAL } from './tutorialSteps'
 import type { TutorialView } from './ui/TutorialView'
+
+/** localStorage key; '1' once the tutorial was completed or skipped. */
+export const TUTORIAL_DONE_KEY = 'dropchain:tutorialDone'
+
+/** True once done. Storage that can't be read (private mode) reads as false. */
+export const tutorialDone = (): boolean => {
+  try {
+    return window.localStorage.getItem(TUTORIAL_DONE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+/** Remembers the tutorial was done; does nothing if storage is unavailable. */
+export const markTutorialDone = (): void => {
+  try {
+    window.localStorage.setItem(TUTORIAL_DONE_KEY, '1')
+  } catch {
+    // No storage (private mode, blocked): the tutorial shows again next time.
+  }
+}
 
 type TutorialHost = {
   /** A step brings a fresh board: load it from `preset`. */

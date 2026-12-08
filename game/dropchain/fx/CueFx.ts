@@ -9,7 +9,7 @@
 import * as Phaser from 'phaser'
 import type { Cue, Position, ShakeKind } from '../../../lib/dropchain/types'
 import type { BoardView } from '../ui/BoardView'
-import type { CameraRig } from '../ui/cameras'
+import type { CameraRig } from '../ui/CameraRig'
 import type { Hud } from '../ui/Hud'
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../ui/layout'
 import {

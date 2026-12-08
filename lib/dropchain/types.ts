@@ -85,7 +85,7 @@ export type Chain = { axis: 'row' | 'column'; cells: CellValue[] }
 /**
  * A game event, as plain data: a tagged union keyed by `type`. The Play scene
  * and ReplayDirector emit one per moment and decide only WHEN; `sound/cueSound.ts`
- * maps each to a sound, `fx/cueFx.ts` to shake, flash, pops and the meter
+ * maps each to a sound, `fx/CueFx.ts` to shake, flash, pops and the meter
  * pulse, `haptics.ts` to a buzz. To add a moment, add a variant here and emit it.
  */
 export type Cue =

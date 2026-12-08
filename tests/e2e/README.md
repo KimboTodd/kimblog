@@ -42,7 +42,7 @@ unless marked otherwise.
 | Fullscreen | `fullscreen.spec.ts`; unit: `fullscreen.unit` | Title tap requests fullscreen once; the decision |
 | Title and daily | `dailyGame.spec.ts`; unit: `lib/dropchain/daily.unit` | Title start, one attempt a day, saved result, SHARE; date seed, share text |
 | Bests | `bestsGame.spec.ts`; unit: `lib/dropchain/bests.unit`, `runStats.unit` | Game-over save and reload; load, merge, save, drop stats |
-| Tutorial | `tutorial.spec.ts`; unit: `tutorial.unit` | Keyboard run, one phone run (tap and swipe), SKIP, replay from HOW TO PLAY; the script |
+| Tutorial | `tutorial.spec.ts`; unit: `tutorialSteps.unit`, `TutorialFlow.unit` | Keyboard run, one phone run (tap and swipe), SKIP, replay from HOW TO PLAY; the script |
 | Mobile and touch | `dropchain.mobile.spec.ts`; unit: `input/swipe.unit` | Tap to aim, pad, swipe wiring, no horizontal scroll, touch targets 44 CSS px, rotation; `classifyGesture` |
 | Palette | unit: `ui/palette.unit` | The CSS page background matches the palette |
 | Storage | `storage.spec.ts` | One run with `localStorage` blocked: tutorial, daily and bests still work |
@@ -54,5 +54,5 @@ unless marked otherwise.
 
 - Settings persistence lives only in `settings.spec.ts`.
 - The reduced-effects gate: pure `glowEnabled`; browser tests for shake and
-  flash in their own specs (each gate is inline in `fx/cueFx.ts`).
+  flash in their own specs (each gate is inline in `fx/CueFx.ts`).
 - Storage being unavailable: only `storage.spec.ts`.

@@ -9,8 +9,8 @@ import {
   loadBests,
   mergeBests,
   saveBests,
-} from '../../lib/dropchain/bests'
-import { addDrop, bestLines } from '../../lib/dropchain/runStats'
+} from '../../../lib/dropchain/bests'
+import { addDrop, bestLines } from '../../../lib/dropchain/runStats'
 import type {
   Bests,
   BestsInfo,
@@ -18,7 +18,7 @@ import type {
   EngineEvent,
   EngineState,
   MergeResult,
-} from '../../lib/dropchain/types'
+} from '../../../lib/dropchain/types'
 
 const noStore: BestsStorage = { getItem: () => null, setItem: () => {} }
 

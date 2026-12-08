@@ -1,12 +1,12 @@
 import { devices, expect, type Page, test } from '@playwright/test'
+import { TUTORIAL_DONE_KEY } from '../../../game/dropchain/TutorialFlow'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../../game/dropchain/testApi'
 import {
   gridOf,
   TUTORIAL,
-  TUTORIAL_DONE_KEY,
   TUTORIAL_SEED,
-} from '../../../game/dropchain/tutorial'
+} from '../../../game/dropchain/tutorialSteps'
 import {
   CELL,
   cellCenterX,

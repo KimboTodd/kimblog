@@ -26,15 +26,14 @@ import type {
   RunMode,
   Stats,
 } from '../../../lib/dropchain/types'
-import { ReplayDirector } from '../director'
 import { bindBus, EVENTS, EventBus, markSceneReady } from '../EventBus'
 import { requestFullscreen, shouldRequestFullscreen } from '../fullscreen'
-import { CueFx } from '../fx/cueFx'
+import { CueFx } from '../fx/CueFx'
 import { reducedEffects, setReducedEffects } from '../fx/effects'
 import { classifyGesture } from '../input/swipe'
 import { REGISTRY } from '../options'
 import { bindAutoPause, freezeReplay, nextPaused, thawReplay } from '../pause'
-import { RunRecord } from '../runRecord'
+import { ReplayDirector } from '../ReplayDirector'
 import {
   applyAudio,
   audioSettings,
@@ -44,11 +43,12 @@ import {
   toggleMute,
 } from '../sound/audio'
 import { playCue } from '../sound/cueSound'
+import { RunRecord } from '../storage/RunRecord'
+import { TutorialFlow, tutorialDone } from '../TutorialFlow'
 import { FAST_FORWARD, scaleTiming, type Timing } from '../timing'
-import { TUTORIAL_SEED, tutorialDone } from '../tutorial'
-import { TutorialFlow } from '../tutorialFlow'
+import { TUTORIAL_SEED } from '../tutorialSteps'
 import { BoardView } from '../ui/BoardView'
-import { CameraRig } from '../ui/cameras'
+import { CameraRig } from '../ui/CameraRig'
 import { Hud } from '../ui/Hud'
 import {
   BOARD_BOTTOM,

@@ -15,14 +15,14 @@ import type {
   PipMeter,
   TutorialInfo,
 } from '../../lib/dropchain/types'
-import type { ReplayDirector } from './director'
-import type { CueFx } from './fx/cueFx'
+import type { CueFx } from './fx/CueFx'
 import { reducedEffects } from './fx/effects'
-import type { RunRecord } from './runRecord'
+import type { ReplayDirector } from './ReplayDirector'
 import { runningTotals } from './score'
 import { audioSettings, type SoundLabel, soundCounts } from './sound/audio'
-import type { TutorialFlow } from './tutorialFlow'
-import type { CameraRig } from './ui/cameras'
+import type { RunRecord } from './storage/RunRecord'
+import type { TutorialFlow } from './TutorialFlow'
+import type { CameraRig } from './ui/CameraRig'
 import type { Hud } from './ui/Hud'
 import { WORLD } from './ui/layout'
 

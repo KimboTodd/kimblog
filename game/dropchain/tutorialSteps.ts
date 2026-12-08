@@ -1,6 +1,6 @@
 /**
- * The first-run tutorial: a short script of preset boards and the flag that
- * remembers it was done. Pure TS (no Phaser, no Next) so specs can import it.
+ * The first-run tutorial's script: a short list of preset boards and prompts.
+ * Pure TS (no Phaser, no Next) so specs can import it.
  */
 
 import { EMPTY } from '../../lib/dropchain/links'
@@ -112,24 +112,3 @@ export const TUTORIAL: TutorialStep[] = [
     },
   },
 ]
-
-/** localStorage key; '1' once the tutorial was completed or skipped. */
-export const TUTORIAL_DONE_KEY = 'dropchain:tutorialDone'
-
-/** True once done. Storage that can't be read (private mode) reads as false. */
-export const tutorialDone = (): boolean => {
-  try {
-    return window.localStorage.getItem(TUTORIAL_DONE_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-/** Remembers the tutorial was done; does nothing if storage is unavailable. */
-export const markTutorialDone = (): void => {
-  try {
-    window.localStorage.setItem(TUTORIAL_DONE_KEY, '1')
-  } catch {
-    // No storage (private mode, blocked): the tutorial shows again next time.
-  }
-}
