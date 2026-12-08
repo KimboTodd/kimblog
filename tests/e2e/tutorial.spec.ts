@@ -150,6 +150,7 @@ test.describe('tutorial script', () => {
 
 // --- In the game (desktop, keyboard and mouse) ------------------------------
 
+// Own page per test: localStorage carries between tests in a shared page (the tutorial-done flag would leak).
 test.describe('DropChain tutorial', () => {
   test('the first Start runs the tutorial; finishing it sets the flag', async ({
     page,
@@ -241,6 +242,7 @@ test.describe('DropChain tutorial', () => {
 // Pixel 7 itself (everything but the browser type, which can't change here).
 const { defaultBrowserType: _browser, ...pixel7 } = devices['Pixel 7']
 
+// Own page per test: the tutorial-done flag (localStorage) would leak between tests in a shared page.
 test.describe('DropChain tutorial on a phone', () => {
   test.use({ ...pixel7, hasTouch: true })
 

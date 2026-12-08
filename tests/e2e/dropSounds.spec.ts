@@ -2,7 +2,7 @@
  * Drop sounds: the move tick decision (pure), then the sound counters in the
  * real game: a drop is three beats (move, fall, land).
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import {
   MOVE_TICK_GAIN,
   MOVE_TICK_RATE,
@@ -10,7 +10,13 @@ import {
 } from '../../game/dropchain/sound/cueSound'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
-import { openGame, QUIET_SEED, settle } from './dropchainHelpers'
+import {
+  QUIET_SEED,
+  seedGame,
+  settle,
+  shareGame,
+  sharedTest as test,
+} from './dropchainHelpers'
 
 test.describe('move tick (pure)', () => {
   test('ticks only for a real column change', () => {
@@ -32,10 +38,12 @@ const press = (page: Page, key: string) =>
   settle(page, () => page.keyboard.press(key))
 
 test.describe('drop sounds in the game', () => {
+  shareGame()
+
   test('a move ticks, a blocked move does not, a drop is move + fall + land', async ({
     page,
   }) => {
-    await openGame(page, QUIET_SEED)
+    await seedGame(page, QUIET_SEED)
     await press(page, 'KeyS')
     await page.waitForFunction(() => window.__DROPCHAIN__?.state()?.active)
     // Walk to the left wall: every real move ticks, then repeats do not.

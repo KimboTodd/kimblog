@@ -15,6 +15,7 @@ const playToGameOver = async (page: Page) => {
   await page.waitForFunction(() => window.__DROPCHAIN__?.bests() != null)
 }
 
+// Own page per test: localStorage carries between tests in a shared page (the saved bests would leak).
 test('game over saves this run and exposes the merge', async ({ page }) => {
   await playToGameOver(page)
   const info = await page.evaluate(() => window.__DROPCHAIN__?.bests())

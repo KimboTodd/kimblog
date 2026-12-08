@@ -4,7 +4,7 @@
  * share the pure `glowEnabled` gate (glow.spec.ts). Tests count
  * `effects().particles`, not pixels.
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import {
   burstPerCell,
   burstPlan,
@@ -20,7 +20,7 @@ import {
 } from '../../game/dropchain/effects'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
-import { CASCADE_SEED, openGame, setUpCascade } from './dropchainHelpers'
+import { setUpCascade, shareGame, sharedTest as test } from './dropchainHelpers'
 
 test.describe('burst size (pure)', () => {
   test('chains of 3 or more burst bigger, rising to the cap at beat 10', () => {
@@ -88,15 +88,15 @@ const withSettings = async (
 }
 
 const dropCascade = async (page: Page) => {
-  await openGame(page, CASCADE_SEED)
   await setUpCascade(page)
   await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
   await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
 }
 
 test.describe('particles in the game', () => {
+  shareGame(page => withSettings(page, { effects: true, glow: true }))
+
   test('a scored cascade bursts particles', async ({ page }) => {
-    await withSettings(page, { effects: true, glow: true })
     await dropCascade(page)
     expect(await particles(page)).toBeGreaterThan(0)
   })

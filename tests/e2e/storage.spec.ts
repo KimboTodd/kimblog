@@ -8,6 +8,7 @@ import { expect, test } from '@playwright/test'
 import { TUTORIAL_PANEL } from '../../game/dropchain/view/layout'
 import { toPage } from './dropchainHelpers'
 
+// Own page per test: localStorage carries between tests in a shared page (blocked or saved storage would leak).
 test('without storage the tutorial, a daily and the bests still work', async ({
   page,
 }) => {

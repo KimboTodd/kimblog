@@ -1,23 +1,26 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { createState, drop } from '../../lib/dropchain/engine'
 import {
-  CASCADE_SEED,
   counter,
   getMismatches,
   getPhase,
   getState,
   isIdle,
-  openGame,
   playDrops,
   SCORING_SEED,
+  seedGame,
   settle,
   setUpCascade,
+  shareGame,
   startButtonPoint,
+  sharedTest as test,
 } from './dropchainHelpers'
 
 test.describe('DropChain (Phaser)', () => {
+  shareGame()
+
   test('S starts a game, ← moves and ↓ drops a link', async ({ page }) => {
-    await openGame(page)
+    await seedGame(page)
     await settle(page, () => page.keyboard.press('s'))
     expect(await getPhase(page)).toBe('playing')
     expect((await getState(page))?.linksDropped).toBe(1)
@@ -38,7 +41,7 @@ test.describe('DropChain (Phaser)', () => {
     // Seed 5, spawn-column drops: the 5th drop's first step completes a row
     // chain and a column chain at once. Which beat comes first is
     // beatsOf's rule (replay.spec.ts); here: the scene shows them apart.
-    await openGame(page, 5)
+    await seedGame(page, 5)
     await playDrops(page, [3, 3, 3, 3])
     let expected = createState(5)
     for (let i = 0; i < 4; i++) expected = drop(expected).state
@@ -64,7 +67,6 @@ test.describe('DropChain (Phaser)', () => {
   test('input during a cascade: moves apply, drop fast-forwards once', async ({
     page,
   }) => {
-    await openGame(page, CASCADE_SEED)
     await setUpCascade(page)
     const before = await getState(page)
     expect(before?.active?.x).toBe(5)
@@ -101,7 +103,7 @@ test.describe('DropChain (Phaser)', () => {
   })
 
   test('a blocked move is rejected with feedback', async ({ page }) => {
-    await openGame(page)
+    await seedGame(page)
     await playDrops(page, [])
     await page.evaluate(() => {
       for (let i = 0; i < 3; i++) window.__DROPCHAIN__?.act('left')
@@ -120,7 +122,7 @@ test.describe('DropChain (Phaser)', () => {
   test('after game over, drops are ignored and RESTART starts a new game', async ({
     page,
   }) => {
-    await openGame(page, SCORING_SEED)
+    await seedGame(page, SCORING_SEED)
     await playDrops(page, [], { untilOver: true })
     expect(await getPhase(page)).toBe('over')
     expect(await getMismatches(page)).toBe(0)

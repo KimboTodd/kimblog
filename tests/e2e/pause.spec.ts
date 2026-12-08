@@ -1,13 +1,14 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { nextPaused } from '../../game/dropchain/pause'
 import {
-  CASCADE_SEED,
   columnPoint,
   getState,
-  openGame,
   playDrops,
   QUIET_SEED,
+  seedGame,
   setUpCascade,
+  shareGame,
+  sharedTest as test,
 } from './dropchainHelpers'
 
 test.describe('nextPaused (pure)', () => {
@@ -73,6 +74,14 @@ const hidePage = (page: Page) =>
     document.dispatchEvent(new Event('visibilitychange'))
   })
 
+const showPage = (page: Page) =>
+  page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', {
+      configurable: true,
+      get: () => false,
+    })
+  })
+
 const blurWindow = (page: Page) =>
   page.evaluate(() => window.dispatchEvent(new Event('blur')))
 
@@ -82,8 +91,12 @@ const tapOverlay = async (page: Page) => {
 }
 
 test.describe('pause on hidden or blur', () => {
+  shareGame()
+  // A hidden-page test leaves `document.hidden` overridden on the shared page.
+  test.afterEach(({ page }) => showPage(page))
+
   test('does not pause on the title screen', async ({ page }) => {
-    await openGame(page)
+    await seedGame(page)
     await blurWindow(page)
     await idleFor(page, 3, 300)
     expect(await isPaused(page)).toBe(false)
@@ -95,7 +108,6 @@ test.describe('pause on hidden or blur', () => {
     // The cascade runs at real speed and steps by frames, so a loaded machine
     // plays it slowly. Waits below are on state, so allow the time.
     test.slow()
-    await openGame(page, CASCADE_SEED)
     await setUpCascade(page)
     await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
     // Blur in the same page task that sees the first beat. A separate
@@ -136,7 +148,7 @@ test.describe('pause on hidden or blur', () => {
   test('pausing during the start beat holds the first link until resume', async ({
     page,
   }) => {
-    await openGame(page, QUIET_SEED)
+    await seedGame(page, QUIET_SEED)
     await page.evaluate(() => window.__DROPCHAIN__?.act('start'))
     await blurWindow(page)
     expect(await isPaused(page)).toBe(true)
@@ -155,7 +167,7 @@ test.describe('pause on hidden or blur', () => {
   test('a hidden page pauses; a key resumes without acting', async ({
     page,
   }) => {
-    await openGame(page, QUIET_SEED)
+    await seedGame(page, QUIET_SEED)
     await playDrops(page, [])
     const before = await getState(page)
     await hidePage(page)
@@ -176,7 +188,7 @@ test.describe('pause on hidden or blur', () => {
   })
 
   test('tapping the overlay does not drop or aim', async ({ page }) => {
-    await openGame(page)
+    await seedGame(page)
     await playDrops(page, [])
     const before = await getState(page)
     await blurWindow(page)
@@ -191,7 +203,6 @@ test.describe('pause on hidden or blur', () => {
     page,
   }) => {
     const info = () => page.evaluate(() => window.__DROPCHAIN__?.score())
-    await openGame(page, CASCADE_SEED)
     await setUpCascade(page)
     // Slow the replay so the count-up window is wide.
     await page.evaluate(() => window.__DROPCHAIN__?.setTimingScale(2))
@@ -206,13 +217,8 @@ test.describe('pause on hidden or blur', () => {
     expect(after?.counting).toBe(true)
 
     // Resume with a tap on the cover (the page is "visible" again).
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'hidden', {
-        configurable: true,
-        get: () => false,
-      })
-      window.__DROPCHAIN__?.act('left')
-    })
+    await showPage(page)
+    await page.evaluate(() => window.__DROPCHAIN__?.act('left'))
     await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
     const done = await info()
     expect(done?.counting).toBe(false)

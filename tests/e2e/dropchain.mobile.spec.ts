@@ -6,7 +6,6 @@ import {
   SETTINGS_PANEL,
 } from '../../game/dropchain/view/layout'
 import {
-  CASCADE_SEED,
   clickSettingsRow,
   columnPoint,
   counter,
@@ -17,8 +16,11 @@ import {
   getState,
   openGame,
   openSettings,
+  seedGame,
   settle,
   setUpCascade,
+  sharedTest,
+  shareGame,
   startButtonPoint,
   swipe,
   waitForOrientation,
@@ -83,9 +85,12 @@ test.describe('DropChain on a phone', () => {
     }
   })
 
-  test.describe('swipes', () => {
+  // Shared page: the swipes need no saved state (reset() clears the game).
+  sharedTest.describe('swipes', () => {
+    shareGame()
+
     const startPlaying = async (page: Page) => {
-      await openGame(page)
+      await seedGame(page)
       const start = await startButtonPoint(page)
       await settle(page, () => page.touchscreen.tap(start.x, start.y))
       return { pitch: (CELL + GAP) * (await cssScale(page)) }
@@ -94,55 +99,59 @@ test.describe('DropChain on a phone', () => {
 
     // The gesture rules (steps per width, speed, direction) are the pure
     // classifyGesture tests in swipe.spec.ts; this proves the touch wiring.
-    test('a flick moves one column and never taps or drops', async ({
-      page,
-    }) => {
-      const { pitch } = await startPlaying(page)
-      const from = await columnPoint(page, 3)
-      await settle(page, () => swipe(page, from, -pitch, 0))
-      expect(await activeColumn(page)).toBe(2)
-      // Swiping never taps: nothing aimed at the swipe's start, nothing dropped.
-      expect((await getState(page))?.linksDropped).toBe(1)
-    })
+    sharedTest(
+      'a flick moves one column and never taps or drops',
+      async ({ page }) => {
+        const { pitch } = await startPlaying(page)
+        const from = await columnPoint(page, 3)
+        await settle(page, () => swipe(page, from, -pitch, 0))
+        expect(await activeColumn(page)).toBe(2)
+        // Swiping never taps: nothing aimed at the swipe's start, nothing dropped.
+        expect((await getState(page))?.linksDropped).toBe(1)
+      },
+    )
 
-    test('swiping down drops once, even from the aimed column', async ({
-      page,
-    }) => {
-      const { pitch } = await startPlaying(page)
-      const from = await columnPoint(page, 3)
-      expect(await activeColumn(page)).toBe(3)
-      await settle(page, () => swipe(page, from, 0, 2 * pitch))
-      const state = await getState(page)
-      expect(state?.linksDropped).toBe(2)
-      expect(state?.grid[7][3][0]).toBeGreaterThan(0)
-      expect(await getMismatches(page)).toBe(0)
-    })
+    sharedTest(
+      'swiping down drops once, even from the aimed column',
+      async ({ page }) => {
+        const { pitch } = await startPlaying(page)
+        const from = await columnPoint(page, 3)
+        expect(await activeColumn(page)).toBe(3)
+        await settle(page, () => swipe(page, from, 0, 2 * pitch))
+        const state = await getState(page)
+        expect(state?.linksDropped).toBe(2)
+        expect(state?.grid[7][3][0]).toBeGreaterThan(0)
+        expect(await getMismatches(page)).toBe(0)
+      },
+    )
 
-    test('during a cascade a move applies, then a swipe down fast-forwards it', async ({
-      page,
-    }) => {
-      await openGame(page, CASCADE_SEED)
-      await setUpCascade(page)
-      const pitch = (CELL + GAP) * (await cssScale(page))
-      const from = await columnPoint(page, 3)
-      const before = await counter(page, 'actions')
-      await swipe(page, from, 0, 2 * pitch)
-      await page.waitForFunction(
-        n => window.__DROPCHAIN__?.actions === n,
-        before + 1,
-      )
-      const column = await activeColumn(page)
-      await swipe(page, from, -pitch, 0)
-      await page.waitForFunction(
-        n => window.__DROPCHAIN__?.actions === n,
-        before + 2,
-      )
-      expect(await activeColumn(page)).toBe((column ?? 0) - 1)
-      await swipe(page, from, 0, 2 * pitch)
-      await page.waitForFunction(() => window.__DROPCHAIN__?.fastForwards === 1)
-      await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
-      expect(await getMismatches(page)).toBe(0)
-    })
+    sharedTest(
+      'during a cascade a move applies, then a swipe down fast-forwards it',
+      async ({ page }) => {
+        await setUpCascade(page)
+        const pitch = (CELL + GAP) * (await cssScale(page))
+        const from = await columnPoint(page, 3)
+        const before = await counter(page, 'actions')
+        await swipe(page, from, 0, 2 * pitch)
+        await page.waitForFunction(
+          n => window.__DROPCHAIN__?.actions === n,
+          before + 1,
+        )
+        const column = await activeColumn(page)
+        await swipe(page, from, -pitch, 0)
+        await page.waitForFunction(
+          n => window.__DROPCHAIN__?.actions === n,
+          before + 2,
+        )
+        expect(await activeColumn(page)).toBe((column ?? 0) - 1)
+        await swipe(page, from, 0, 2 * pitch)
+        await page.waitForFunction(
+          () => window.__DROPCHAIN__?.fastForwards === 1,
+        )
+        await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
+        expect(await getMismatches(page)).toBe(0)
+      },
+    )
   })
 
   test('the layout follows a rotation, without a reload', async ({ page }) => {

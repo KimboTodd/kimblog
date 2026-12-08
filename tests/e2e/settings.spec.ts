@@ -21,6 +21,7 @@ const muted = (page: Page) =>
 const stored = (page: Page, key: string) =>
   page.evaluate(k => window.localStorage.getItem(k), key)
 
+// Own page per test: localStorage carries between tests in a shared page (saved FX and sound settings would leak).
 test.describe('settings panel', () => {
   test('the FX and SOUND rows update the settings and survive a reload', async ({
     page,

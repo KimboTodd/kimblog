@@ -2,9 +2,14 @@
  * Row-push fill meter: the pure helper (no browser page) and the live
  * meter and full-strip warning through the test API.
  */
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { isPushWarning, pipMeter } from '../../lib/dropchain/pips'
-import { openGame, playDrops } from './dropchainHelpers'
+import {
+  playDrops,
+  seedGame,
+  shareGame,
+  sharedTest as test,
+} from './dropchainHelpers'
 
 // Distinct columns keep the board from filling up in a few drops.
 const COLUMNS = [0, 1, 2, 3, 4, 5, 6]
@@ -50,10 +55,12 @@ test.describe('pipMeter', () => {
 })
 
 test.describe('pips in the game', () => {
+  shareGame()
+
   test('are empty before the first link, then show 1 of 7', async ({
     page,
   }) => {
-    await openGame(page)
+    await seedGame(page)
     expect(await pips(page)).toEqual({ filled: 0, total: 7, warnings: 0 })
     await page.evaluate(() => window.__DROPCHAIN__?.act('start'))
     // The staged link is hidden and the meter empty during the start beat.
@@ -65,13 +72,13 @@ test.describe('pips in the game', () => {
   test('fill one box per landed drop, with no warning yet', async ({
     page,
   }) => {
-    await openGame(page)
+    await seedGame(page)
     await playDrops(page, COLUMNS.slice(0, 5))
     expect(await pips(page)).toEqual({ filled: 6, total: 7, warnings: 0 })
   })
 
   test('show 7 of 7 and warn before the push, then reset', async ({ page }) => {
-    await openGame(page)
+    await seedGame(page)
     await playDrops(page, COLUMNS.slice(0, 5))
     // Real speed for the last drop, so the full strip is on screen a while.
     await page.evaluate(() => {
@@ -92,7 +99,7 @@ test.describe('pips in the game', () => {
   test('the next cycle has 7 boxes, starting on the next link', async ({
     page,
   }) => {
-    await openGame(page)
+    await seedGame(page)
     await playDrops(page, COLUMNS.slice(0, 7))
     expect(await pips(page)).toEqual({ filled: 1, total: 7, warnings: 1 })
   })

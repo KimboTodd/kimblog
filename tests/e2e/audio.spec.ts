@@ -75,6 +75,7 @@ const resume = (page: Page) => page.keyboard.press('ArrowLeft')
 const waitForMuted = (page: Page, muted: boolean) =>
   page.waitForFunction(m => window.__DROPCHAIN__?.audio().applied === m, muted)
 
+// Own page per test: localStorage carries between tests in a shared page (the saved mute would leak).
 test.describe('mute', () => {
   test('the M key toggles mute and a saved mute is applied after a reload', async ({
     page,

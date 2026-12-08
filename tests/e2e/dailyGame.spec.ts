@@ -82,6 +82,7 @@ const dailyWrites = (page: Page) =>
     () => (window as unknown as { dailyWrites: number }).dailyWrites,
   )
 
+// Own page per test: localStorage carries between tests in a shared page (the saved daily result would leak).
 test('a daily uses the date seed: the same first link every time', async ({
   page,
 }) => {
