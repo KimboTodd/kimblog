@@ -4,6 +4,7 @@ import type {
   ActiveLink,
   BoardModel,
   CellValue,
+  Chain,
   Fall,
   Position,
   Power,
@@ -31,6 +32,7 @@ import {
   ROWS,
 } from './layout'
 import { css, powerBolt } from './palette'
+import { popSpot } from './popSpot'
 
 /** Draw depth of the burst particles: over tiles and glow groups (depth 0). */
 const FX_DEPTH = 10
@@ -566,10 +568,12 @@ export class BoardView {
     })
   }
 
-  /** "+points" at the chain's centroid; rises and fades. */
-  pop(chain: Position[], points: number, beat: number): void {
-    const cx = chain.reduce((n, c) => n + cellCenterX(c.x), 0) / chain.length
-    const cy = chain.reduce((n, c) => n + cellCenterY(c.y), 0) / chain.length
+  /**
+   * "+points" for one chain, from the side it burst along (see `popSpot`);
+   * rises and fades.
+   */
+  pop(axis: Chain['axis'], chain: Position[], points: number, beat: number) {
+    const { x: cx, y: cy, rise } = popSpot(axis, chain)
     const size = Math.round(30 + 27 * escalation(beat))
     const text = this.scene.add
       .text(cx, cy, `+${points}`, {
@@ -583,7 +587,7 @@ export class BoardView {
     this.fx.add(text)
     this.scene.tweens.add({
       targets: text,
-      y: cy - 70,
+      y: cy - rise,
       alpha: 0,
       duration: this.timing.scorePop,
       ease: 'Quad.easeIn',

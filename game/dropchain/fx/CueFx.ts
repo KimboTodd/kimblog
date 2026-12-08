@@ -97,7 +97,7 @@ export class CueFx {
           this.shake('chain', this.chainIntensity(cue.n))
         break
       case 'popBeat':
-        this.board.pop(cue.cells, cue.points, cue.n)
+        this.board.pop(cue.axis, cue.cells, cue.points, cue.n)
         this.glow(cue.cells, cue.n)
         this.burst(cue.cells, cue.n)
         break
