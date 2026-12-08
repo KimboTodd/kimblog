@@ -72,8 +72,8 @@ const METER = {
   gap: GAP,
 } as const
 
+// Mobile-first: the on-screen hint is touch only. Keyboard still works.
 const TOUCH_HINT = 'TAP OR SWIPE ◀ ▶ TO AIM, ▼ TO DROP'
-const KEYS_HINT = 'KEYS: ← → MOVE   ↓ DROP   S START   M MUTE'
 
 const portraitHud = (): HudLayout => {
   // 88 logical px stays ≥ 44 CSS px down to a 360 px wide screen.
@@ -95,7 +95,7 @@ const portraitHud = (): HudLayout => {
       x: GAME_WIDTH / 2,
       y: BOARD_BOTTOM + 56,
       wrap: BOARD_WIDTH,
-      text: `${TOUCH_HINT}\n${KEYS_HINT}`,
+      text: TOUCH_HINT,
     },
     left: { x: BOARD_LEFT + side / 2, y: PAD.y, width: side, height },
     drop: { x: GAME_WIDTH / 2, y: PAD.y, width: dropWidth, height },
@@ -133,7 +133,7 @@ const landscapeHud = (): HudLayout => {
       x: left + colWidth / 2,
       y: scrollY + 340,
       wrap: colWidth,
-      text: `${TOUCH_HINT}\n\n${KEYS_HINT}`,
+      text: TOUCH_HINT,
     },
     left: { x: left + side / 2, y: padY, width: side, height },
     drop: {

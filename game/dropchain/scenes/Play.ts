@@ -300,7 +300,7 @@ export class Play extends Phaser.Scene implements TestTarget {
             "TODAY'S DAILY IS DONE",
             `SCORE ${played.score}  LVL ${played.level}  CHAIN ${played.longestChain}`,
           ]
-        : ['ONE ATTEMPT A DAY · PRESS S OR TAP'],
+        : ['ONE ATTEMPT A DAY'],
     )
     this.atTitle = true
     this.phase = 'title'
