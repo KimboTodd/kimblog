@@ -37,3 +37,15 @@ test.describe('pipMeter', () => {
     ])
   })
 })
+
+test.describe('pipMeter over a cycle', () => {
+  test('fills one box per link, from 1 of 7 up to 7 of 7', () => {
+    const filled = [1, 2, 3, 4, 5, 6, 7].map(n => pipMeter(n).filled)
+    expect(filled).toEqual([1, 2, 3, 4, 5, 6, 7])
+  })
+
+  test('shows no warning until the seventh link', () => {
+    const warns = [1, 2, 3, 4, 5, 6].map(n => isPushWarning(pipMeter(n)))
+    expect(warns).toEqual([false, false, false, false, false, false])
+  })
+})

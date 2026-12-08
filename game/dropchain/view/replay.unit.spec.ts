@@ -124,3 +124,40 @@ test('beats split a two-chain step top-left first', () => {
   // Running totals 10 → 30, as fib(2)·10 then fib(4)·10.
   expect(beats.map(b => b.points)).toEqual([10, 20])
 })
+
+/** Plays `columns` from `seed`, moving the link to each column first. */
+const dropInColumns = (seed: number, columns: number[]) => {
+  let state = createState(seed)
+  let last = { state, events: [] as EngineEvent[] }
+  for (const column of columns) {
+    while ((state.active?.x ?? column) !== column) {
+      state = move(state, column - (state.active?.x ?? column)).state
+    }
+    last = drop(state)
+    state = last.state
+  }
+  return last
+}
+
+const scoredOf = (events: EngineEvent[]) =>
+  events.filter(
+    (e): e is Extract<EngineEvent, { type: 'scored' }> => e.type === 'scored',
+  )
+
+test('the seed-123 scripted drop scores five steps in six beats after a row push', () => {
+  const { events } = dropInColumns(123, [4, 0, 3, 6, 2, 5])
+  const steps = scoredOf(events)
+  expect(events.some(e => e.type === 'rowPushed')).toBe(true)
+  expect(steps.map(e => e.points)).toEqual([10, 10, 20, 30, 50])
+  expect(steps.flatMap(beatsOf)).toHaveLength(6)
+})
+
+test('simultaneous chains break on separate beats that add up to the score', () => {
+  const before = dropInColumns(5, [3, 3, 3, 3]).state
+  const { state, events } = dropInColumns(5, [3, 3, 3, 3, 3])
+  const steps = scoredOf(events)
+  expect(steps[0].chains).toHaveLength(2)
+  expect(beatsOf(steps[0])).toHaveLength(2)
+  const beatPoints = steps.flatMap(beatsOf).map(b => b.points)
+  expect(beatPoints.reduce((n, p) => n + p, 0)).toBe(state.score - before.score)
+})

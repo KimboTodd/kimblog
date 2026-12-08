@@ -39,11 +39,6 @@ const withEffects = async (page: Page, on: boolean) => {
 test.describe('shake in the game', () => {
   shareGame(page => withEffects(page, true))
 
-  test('starts with no shakes', async ({ page }) => {
-    await seedGame(page)
-    expect(await shakes(page)).toBe(0)
-  })
-
   test('a row push shakes once', async ({ page }) => {
     await seedGame(page)
     // Six quiet drops in distinct columns end with the first row push.

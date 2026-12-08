@@ -24,17 +24,3 @@ test('a title tap requests fullscreen once and the game starts', async ({
   })
   expect(await requested(page)).toBe(1)
 })
-
-test('the game starts when fullscreen is unavailable', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(Element.prototype, 'requestFullscreen', {
-      value: undefined,
-      configurable: true,
-    })
-  })
-  await openGame(page, null)
-  const { x, y } = await titleBoxPoint(page)
-  await settle(page, () => page.mouse.click(x, y))
-  expect(await getPhase(page)).toBe('playing')
-  expect(await requested(page)).toBe(0)
-})

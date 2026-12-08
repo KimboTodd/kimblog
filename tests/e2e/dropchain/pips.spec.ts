@@ -20,26 +20,6 @@ const pips = (page: import('@playwright/test').Page) =>
 test.describe('pips in the game', () => {
   shareGame()
 
-  test('are empty before the first link, then show 1 of 7', async ({
-    page,
-  }) => {
-    await seedGame(page)
-    expect(await pips(page)).toEqual({ filled: 0, total: 7, warnings: 0 })
-    await page.evaluate(() => window.__DROPCHAIN__?.act('start'))
-    // The staged link is hidden and the meter empty during the start beat.
-    expect(await pips(page)).toEqual({ filled: 0, total: 7, warnings: 0 })
-    await page.waitForFunction(() => window.__DROPCHAIN__?.idle === true)
-    expect(await pips(page)).toEqual({ filled: 1, total: 7, warnings: 0 })
-  })
-
-  test('fill one box per landed drop, with no warning yet', async ({
-    page,
-  }) => {
-    await seedGame(page)
-    await playDrops(page, COLUMNS.slice(0, 5))
-    expect(await pips(page)).toEqual({ filled: 6, total: 7, warnings: 0 })
-  })
-
   test('show 7 of 7 and warn before the push, then reset', async ({ page }) => {
     await seedGame(page)
     await playDrops(page, COLUMNS.slice(0, 5))
@@ -57,13 +37,5 @@ test.describe('pips in the game', () => {
     await expect
       .poll(() => pips(page), { intervals: [30] })
       .toEqual({ filled: 0, total: 7, warnings: 1 })
-  })
-
-  test('the next cycle has 7 boxes, starting on the next link', async ({
-    page,
-  }) => {
-    await seedGame(page)
-    await playDrops(page, COLUMNS.slice(0, 7))
-    expect(await pips(page)).toEqual({ filled: 1, total: 7, warnings: 1 })
   })
 })

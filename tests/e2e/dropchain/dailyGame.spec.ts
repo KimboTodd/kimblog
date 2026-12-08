@@ -84,23 +84,6 @@ const dailyWrites = (page: Page) =>
   )
 
 // Own page per test: localStorage carries between tests in a shared page (the saved daily result would leak).
-test('a daily uses the date seed: the same first link every time', async ({
-  page,
-}) => {
-  await openGame(page, null)
-  await tapTitle(page)
-  const first = await page.evaluate(() => window.__DROPCHAIN__?.state()?.active)
-  expect((await daily(page))?.mode).toBe('daily')
-  expect((await daily(page))?.seed).toBe(dailySeed(today()))
-
-  await page.reload()
-  await openGame(page, null)
-  await tapTitle(page)
-  const again = await page.evaluate(() => window.__DROPCHAIN__?.state()?.active)
-  expect(again).toEqual(first)
-  expect((await daily(page))?.seed).toBe(dailySeed(today()))
-})
-
 test('practice is a normal game and writes no daily', async ({ page }) => {
   await openGame(page, QUIET_SEED)
   await tapTitle(page)

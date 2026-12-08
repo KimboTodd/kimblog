@@ -12,6 +12,7 @@ import {
   saveDaily,
   shareText,
 } from './daily'
+import { createState } from './engine'
 import type { DailyResult, DailyStorage } from './types'
 
 const memoryStorage = (initial: Record<string, string> = {}): DailyStorage => {
@@ -144,5 +145,13 @@ test.describe('attemptToday', () => {
     expect(attemptToday(result(), '2026-12-07')).toBe(true)
     expect(attemptToday(result(), '2026-12-08')).toBe(false)
     expect(attemptToday(null, '2026-12-07')).toBe(false)
+  })
+})
+
+test.describe('a daily game', () => {
+  test('the same date seeds the same first link every time', () => {
+    const seed = dailySeed('2026-12-07')
+    expect(createState(seed).active).toEqual(createState(seed).active)
+    expect(createState(seed)).toEqual(createState(dailySeed('2026-12-07')))
   })
 })

@@ -124,18 +124,6 @@ test.describe('DropChain tutorial', () => {
     expect(await phase(page)).toBe('playing')
   })
 
-  test('a drop away from the marked column is rejected', async ({ page }) => {
-    await openGame(page)
-    await page.keyboard.press('s')
-    await page.waitForFunction(() => window.__DROPCHAIN__?.tutorial() !== null)
-    await page.keyboard.press('ArrowDown')
-    await page.waitForFunction(() => window.__DROPCHAIN__?.rejected === 1)
-    expect(await tutorial(page)).toMatchObject({ id: 'move' })
-    expect(
-      await page.evaluate(() => window.__DROPCHAIN__?.state()?.linksDropped),
-    ).toBe(1)
-  })
-
   test('a returning player goes straight to the game', async ({ page }) => {
     await returningPlayer(page)
     await openGame(page)

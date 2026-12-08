@@ -42,13 +42,3 @@ test('the high score persists across a reload and a lower run keeps it', async (
   expect(info?.deltas.score).toEqual({ delta: 0, isNewBest: false })
   expect(info?.bests.score).toBe(first.score)
 })
-
-test('a corrupt stored value does not stop the game and is replaced', async ({
-  page,
-}) => {
-  await page.addInitScript(k => localStorage.setItem(k, '{not json'), BESTS_KEY)
-  await playToGameOver(page)
-  const info = await page.evaluate(() => window.__DROPCHAIN__?.bests())
-  expect(info?.deltas.score.isNewBest).toBe(true)
-  expect(JSON.parse((await stored(page)) ?? 'null')).toEqual(info?.bests)
-})

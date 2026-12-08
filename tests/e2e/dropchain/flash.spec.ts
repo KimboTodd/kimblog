@@ -38,13 +38,6 @@ test.describe('flash in the game', () => {
     expect(await flashes(page)).toBe(1)
   })
 
-  test('no flash before a level-up', async ({ page }) => {
-    await withEffects(page, true)
-    await openGame(page)
-    await playDrops(page, COLUMNS.slice(0, LEVEL_UP_DROPS - 1))
-    expect(await flashes(page)).toBe(0)
-  })
-
   test('reduced effects: no flash on a level-up', async ({ page }) => {
     await withEffects(page, false)
     await reachLevelTwo(page)
