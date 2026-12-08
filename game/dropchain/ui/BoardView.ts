@@ -506,8 +506,12 @@ export class BoardView {
         duration: flip / 2,
         yoyo: true,
         ease: 'Sine.easeIn',
-        onYoyo: () => tile.setValue(value),
       })
+      // On the clock, not the tween: a slow frame must not let the replay end
+      // (also a clock event) before the number has flipped.
+      this.scene.time.delayedCall(to.x * stagger + flip / 2, () =>
+        tile.setValue(value),
+      )
     }
   }
 
