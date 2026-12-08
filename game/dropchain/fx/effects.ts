@@ -4,6 +4,13 @@
  * reduced effects is on.
  */
 import type { ShakeKind } from '../../../lib/dropchain/types'
+import {
+  css,
+  linkOrange,
+  linkPink,
+  linkPurple,
+  linkYellow,
+} from '../ui/palette'
 
 /** localStorage key for the saved choice ("true" or "false"). */
 export const EFFECTS_KEY = 'dropchain:effects'
@@ -287,3 +294,20 @@ export const particleTint = (
   if (n >= BIG_BURST_AT && i === count - 1 && count > 1) return 0xffffff
   return i % 2 === 0 ? link : lightenHex(link, HALO_TINT)
 }
+
+/** NES colours for the COMBO label, one step per combo from the second beat. */
+const COMBO_COLORS = [linkYellow, linkOrange, linkPink, linkPurple]
+
+/**
+ * The COMBO label for beat `n` (2 or more): its text, font size (30 px,
+ * rising to 42 px at beat 10) and colour (a hotter NES colour per beat).
+ */
+export const comboLabelFor = (
+  n: number,
+): { text: string; size: number; color: string } => ({
+  text: `COMBO ×${n}`,
+  size: Math.round(30 + 12 * escalation(n, 2)),
+  color: css(
+    COMBO_COLORS[Math.min(Math.max(n - 2, 0), COMBO_COLORS.length - 1)],
+  ),
+})

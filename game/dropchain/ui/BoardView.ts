@@ -11,12 +11,14 @@ import type {
 } from '../../../lib/dropchain/types'
 import {
   burstPlan,
+  comboLabelFor,
   escalation,
   HALO_TINT,
   lightenHex,
   PARTICLE_LIFE_MS,
   particleSize,
   particleTint,
+  reducedEffects,
 } from '../fx/effects'
 import { fallDuration, type Timing } from '../timing'
 import { BLOCK, cellTextureKey } from './cellTextures'
@@ -55,6 +57,10 @@ const LABEL_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontSize: '50px',
   fontStyle: 'bold',
 }
+
+/** Gap between the tally and the COMBO label, and the label's wobble in degrees. */
+const COMBO_GAP = 26
+const COMBO_WOBBLE = 4
 
 /** The beat a power's cleared cells break at (a mid-size break and burst). */
 const POWER_BREAK_BEAT = 3
@@ -158,6 +164,8 @@ export class BoardView {
   /** Where the staging link is (or is sliding to). */
   private activeX = 0
   private readonly comboText: Phaser.GameObjects.Text
+  /** The "COMBO ×n" label beside the tally, from beat 2 of a cascade. */
+  private readonly comboLabel: Phaser.GameObjects.Text
   timing: Timing
 
   constructor(scene: Phaser.Scene, timing: Timing) {
@@ -181,6 +189,14 @@ export class BoardView {
         color: COLORS.greenText,
       })
       .setOrigin(0.5)
+      .setAlpha(0)
+    this.comboLabel = scene.add
+      .text(0, 0, '', {
+        ...LABEL_STYLE,
+        stroke: COLORS.backgroundText,
+        strokeThickness: 6,
+      })
+      .setOrigin(0, 0.5)
       .setAlpha(0)
     this.tiles = this.emptyTiles()
   }
@@ -221,6 +237,7 @@ export class BoardView {
     this.layer.removeAll(true)
     this.fx.removeAll(true)
     this.comboText.setAlpha(0)
+    this.comboLabel.setAlpha(0)
     this.tiles = this.emptyTiles()
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
@@ -608,6 +625,44 @@ export class BoardView {
       duration: this.timing.break,
       ease: 'Back.easeOut',
     })
+    if (n >= 2) this.popComboLabel(n)
+  }
+
+  /**
+   * The "COMBO ×n" label beside the tally: it pops in big and settles, and
+   * wobbles a little as it does (no wobble with reduced effects).
+   */
+  private popComboLabel(n: number): void {
+    const { tweens } = this.scene
+    const { text, size, color } = comboLabelFor(n)
+    const { comboText: tally, comboLabel: label } = this
+    const left = tally.x - tally.width * tally.originX
+    tweens.killTweensOf(label)
+    label
+      .setText(text)
+      .setFontSize(size)
+      .setColor(color)
+      .setPosition(left + tally.width + COMBO_GAP, tally.y)
+      .setAngle(0)
+      .setAlpha(1)
+      .setScale(1.6)
+    tweens.add({
+      targets: label,
+      scale: 1,
+      duration: this.timing.break,
+      ease: 'Back.easeOut',
+    })
+    if (reducedEffects()) return
+    label.setAngle(-COMBO_WOBBLE)
+    tweens.add({
+      targets: label,
+      angle: COMBO_WOBBLE,
+      duration: this.timing.break / 3,
+      yoyo: true,
+      repeat: 1,
+      ease: 'Sine.easeInOut',
+      onComplete: () => label.setAngle(0),
+    })
   }
 
   /** Puts the combo readout at a HUD layout's spot (just under the score). */
@@ -623,14 +678,16 @@ export class BoardView {
   /** Hides the combo readout at once (its total is flying to the score). */
   comboClear(): void {
     this.scene.tweens.killTweensOf(this.comboText)
+    this.scene.tweens.killTweensOf(this.comboLabel)
     this.comboText.setAlpha(0)
+    this.comboLabel.setAlpha(0)
   }
 
   /** Fades the combo readout at the end of a cascade. */
   comboEnd(): void {
     if (this.comboText.alpha === 0) return
     this.scene.tweens.add({
-      targets: this.comboText,
+      targets: [this.comboText, this.comboLabel],
       alpha: 0,
       duration: this.timing.scorePop,
     })

@@ -3,6 +3,7 @@ import type { ShakeKind } from '../../../lib/dropchain/types'
 import {
   burstPerCell,
   burstPlan,
+  comboLabelFor,
   EFFECTS_KEY,
   GLOW_KEY,
   glowEnabled,
@@ -189,5 +190,19 @@ test.describe('lightenHex (pure)', () => {
     const tint = lightenHex(0x2563eb, HALO_TINT)
     expect(tint).not.toBe(0x2563eb)
     expect(tint).not.toBe(0xffffff)
+  })
+})
+
+test.describe('comboLabelFor', () => {
+  test('names the combo and grows from 30 px at beat 2 to 42 px at beat 10', () => {
+    expect(comboLabelFor(2)).toMatchObject({ text: 'COMBO ×2', size: 30 })
+    expect(comboLabelFor(10).size).toBe(42)
+    expect(comboLabelFor(30).size).toBe(42)
+  })
+
+  test('each early beat gets its own colour, then holds the hottest', () => {
+    const colors = [2, 3, 4, 5].map(n => comboLabelFor(n).color)
+    expect(new Set(colors).size).toBe(4)
+    expect(comboLabelFor(9).color).toBe(comboLabelFor(5).color)
   })
 })
