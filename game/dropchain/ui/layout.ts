@@ -24,6 +24,8 @@ const STAT_Y = 56
 type HudLayout = {
   score: { x: number; y: number; originX: number }
   stats: { x: number; y: number; originX: number }
+  /** The CHAIN readout: just under the score (move it here to move it). */
+  combo: { x: number; y: number; originX: number }
   /** Row-push fill meter: left edge, vertical center, width and bar height. */
   meter: { x: number; y: number; width: number; height: number; gap: number }
   /** The gear (top bar, far right) that opens the settings panel. */
@@ -74,6 +76,7 @@ const portraitHud = (): HudLayout => {
   return {
     score: { x: BOARD_LEFT, y: STAT_Y, originX: 0 },
     stats: { x: settings.x - size / 2 - 14, y: STAT_Y, originX: 1 },
+    combo: { x: BOARD_LEFT, y: STAT_Y + 36, originX: 0 },
     meter: METER,
     settings,
     hint: {
@@ -100,7 +103,8 @@ const landscapeHud = (): HudLayout => {
   }
   return {
     score: { x: left, y: scrollY + 60, originX: 0 },
-    stats: { x: left, y: scrollY + 110, originX: 0 },
+    combo: { x: left, y: scrollY + 96, originX: 0 },
+    stats: { x: left, y: scrollY + 136, originX: 0 },
     meter: METER,
     settings,
     hint: {

@@ -49,6 +49,7 @@ import { TUTORIAL_SEED } from '../tutorialSteps'
 import { BoardView } from '../ui/BoardView'
 import { CameraRig } from '../ui/CameraRig'
 import { Hud } from '../ui/Hud'
+import { HUD } from '../ui/layout'
 import { bindOrientation } from '../ui/orientation'
 import { PauseView } from '../ui/PauseView'
 import {
@@ -180,9 +181,10 @@ export class Play extends Phaser.Scene {
       () => new PauseView(this, () => this.resume()),
     )
     bindAutoPause(this, () => this.pause())
-    this.orientationNow = bindOrientation(this, this.rig, o =>
-      this.hud.place(o),
-    )
+    this.orientationNow = bindOrientation(this, this.rig, o => {
+      this.hud.place(o)
+      this.board.placeCombo(HUD[o].combo)
+    })
     this.autoTutorial = this.registry.get(REGISTRY.tutorial) ?? true
     // Before bindControls, so a prompt reads right when the input advances it.
     this.input.keyboard?.on('keydown', () => this.tutorial.setInputMode('keys'))

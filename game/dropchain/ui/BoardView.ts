@@ -48,9 +48,6 @@ const hexOf = (value: number): number =>
 const labelOf = (value: number): string =>
   `(${value === UNBREAKABLE ? 0 : value})`
 
-/** Combo readout: between the HUD stats and the staging row. */
-const COMBO_Y = cellTop(0) - 26
-
 const LABEL_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: 'VT323, monospace',
   fontSize: '50px',
@@ -176,9 +173,9 @@ export class BoardView {
     // Above the tiles and the glow groups, which are added later.
     this.fx = scene.add.container(0, 0).setDepth(FX_DEPTH)
     this.comboText = scene.add
-      .text(GAME_WIDTH / 2, COMBO_Y, '', {
+      .text(0, 0, '', {
         ...LABEL_STYLE,
-        fontSize: '30px',
+        fontSize: '28px',
         color: COLORS.greenText,
       })
       .setOrigin(0.5)
@@ -595,7 +592,7 @@ export class BoardView {
   }
 
   /**
-   * Combo readout above the board: "CHAIN ×n +total" (the running cascade
+   * Combo readout under the HUD score: "CHAIN ×n +total" (the running cascade
    * sum), punched on every beat.
    */
   combo(n: number, total: number): void {
@@ -607,6 +604,11 @@ export class BoardView {
       duration: this.timing.break,
       ease: 'Back.easeOut',
     })
+  }
+
+  /** Puts the combo readout at a HUD layout's spot (just under the score). */
+  placeCombo({ x, y, originX }: { x: number; y: number; originX: number }) {
+    this.comboText.setPosition(x, y).setOrigin(originX, 0.5)
   }
 
   /** Where the combo readout sits (the cascade total flies from here). */
