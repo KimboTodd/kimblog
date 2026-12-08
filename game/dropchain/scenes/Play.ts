@@ -684,6 +684,28 @@ export class Play extends Phaser.Scene {
     this.tutorial.start()
   }
 
+  /**
+   * Starts a practice game from `preset` (the test API's way to stage a power
+   * piece or a level without playing there). Uses the next seed, else 1.
+   */
+  stageForTest(preset: Preset): void {
+    this.cancelReplay()
+    this.atTitle = false
+    this.mode = 'practice'
+    this.seed = this.nextSeed ?? 1
+    this.nextSeed = null
+    this.shared = null
+    this.state = createState(this.seed, preset)
+    this.model = modelFromState(this.state)
+    this.board.render(this.model)
+    this.hud.setStats(this.state)
+    this.hud.hideOverlay()
+    this.settleMeter(this.state.linksDropped)
+    this.settleDice(this.state)
+    this.phase = 'playing'
+    this.record.reset()
+  }
+
   /** A tutorial step's fresh board. */
   private loadTutorialBoard(preset: Preset): void {
     this.state = createState(TUTORIAL_SEED, preset)

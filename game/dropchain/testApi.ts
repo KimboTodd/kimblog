@@ -7,12 +7,14 @@ import type {
   BestsInfo,
   DailyInfo,
   DailyResult,
+  DiceMeter,
   EngineState,
   LadderInfo,
   MergeResult,
   Orientation,
   Phase,
   PipMeter,
+  Preset,
   TutorialInfo,
 } from '../../lib/dropchain/types'
 import type { CueFx } from './fx/CueFx'
@@ -55,6 +57,14 @@ type ScoreInfo = {
   counting: boolean
 }
 
+/** Power cues shown so far, by type. */
+type PowerCues = {
+  powerReady: number
+  blast: number
+  strike: number
+  scramble: number
+}
+
 /**
  * `window.__DROPCHAIN__`: a read-mostly handle for E2E tests. Installed only
  * when `createGame` gets `testApi: true` (the page passes it for `?e2e=1`).
@@ -91,6 +101,15 @@ type DropchainTestApi = {
   beats(): BeatRecord[]
   /** Drops left until the next row push, and last-drop warnings shown. */
   pips(): PipsInfo
+  /** The dice meter as drawn. */
+  dice(): DiceMeter
+  /** Power cues shown so far (ready, blast, strike, scramble). */
+  powerCues(): PowerCues
+  /**
+   * Starts a practice game from a preset (a board, a level, a staged power
+   * piece). Uses the seed from `seed`, else 1.
+   */
+  stage(preset: Preset): void
   /** The latest game over's run, merged bests and deltas; null before one. */
   bests(): BestsInfo | null
   /** The daily puzzle's mode, seed, stored result and last share. */
@@ -149,8 +168,11 @@ type TestTarget = {
   readonly sound: { mute: boolean }
   /** The pip meter as drawn. */
   readonly shownMeter: PipMeter
+  /** The dice meter as drawn. */
+  readonly shownDice: DiceMeter
   readonly record: RunRecord
   setNextSeed(n: number): void
+  stageForTest(preset: Preset): void
   setTimingScale(scale: number): void
   resetForTest(): void
   act(action: Action): boolean
@@ -212,6 +234,9 @@ export const installTestApi = (target: TestTarget): (() => void) => {
       const { filled, total } = target.shownMeter
       return { filled, total, warnings: target.director.pushWarnings }
     },
+    dice: () => ({ ...target.shownDice }),
+    powerCues: () => ({ ...target.fx.powerCues }),
+    stage: preset => target.stageForTest(structuredClone(preset)),
     fullscreen: () => ({ requested: target.fullscreenRequests }),
     effects: () => ({
       reduced: reducedEffects(),
