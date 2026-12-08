@@ -4,6 +4,7 @@ import { CHAIN_SHAKE_AT, EFFECTS_KEY } from './effects'
 import {
   HAPTIC_CHAIN_MS,
   HAPTIC_LEVEL_UP_MS,
+  HAPTIC_POWER_MS,
   hapticFor,
   vibrate,
 } from './haptics'
@@ -56,8 +57,18 @@ test.describe('haptic rules (pure)', () => {
     expect(hapticFor({ type: 'levelUp' }, false).buzzed).toBe(false)
   })
 
+  test('a blast or a strike buzzes the same as a level-up', () => {
+    const blast = hapticFor({ type: 'blast', cells: [] }, false)
+    const strike = hapticFor({ type: 'strike', x: 2, cells: [] }, false)
+    expect(blast).toEqual({ ms: HAPTIC_POWER_MS, buzzed: false })
+    expect(strike).toEqual({ ms: HAPTIC_POWER_MS, buzzed: false })
+    expect(HAPTIC_POWER_MS).toBe(HAPTIC_LEVEL_UP_MS)
+  })
+
   test('every other cue is silent', () => {
     for (const cue of [
+      { type: 'powerReady', power: 'bomb' },
+      { type: 'scramble' },
       { type: 'rowPush' },
       { type: 'gameOver' },
       { type: 'pushWarn' },

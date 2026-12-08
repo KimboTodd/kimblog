@@ -30,7 +30,7 @@ import {
   GAME_WIDTH,
   ROWS,
 } from './layout'
-import { css } from './palette'
+import { css, powerBolt } from './palette'
 import { powerColor, powerTextureKey } from './powerTextures'
 
 /** Draw depth of the burst particles: over tiles and glow groups (depth 0). */
@@ -57,6 +57,9 @@ const LABEL_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontSize: '50px',
   fontStyle: 'bold',
 }
+
+/** The beat a power's cleared cells break at (a mid-size break and burst). */
+const POWER_BREAK_BEAT = 3
 
 /** The standard line weight (logical px), and the heavier emphasis weight. */
 const LINE = 2
@@ -470,6 +473,109 @@ export class BoardView {
         onComplete: () => tile.destroy(),
       })
     }
+  }
+
+  /** The landed power piece is spent: its tile goes at once. */
+  consumePower(x: number, y: number): void {
+    this.tiles[y][x]?.destroy()
+    this.tiles[y][x] = null
+  }
+
+  /**
+   * Cells a power cleared break like a scored chain (their colours are kept
+   * for the burst); shells it cracked show their new number with a small pop.
+   */
+  clearByPower(cleared: CellValue[], cracked: CellValue[]): void {
+    for (const c of cleared) this.scoredValue.set(c.y * COLS + c.x, c.value)
+    this.break(cleared, POWER_BREAK_BEAT)
+    for (const c of cracked) {
+      const tile = this.tiles[c.y][c.x]
+      if (!tile) continue
+      tile.setValue(c.value)
+      tile.root.setScale(1.25)
+      this.scene.tweens.add({
+        targets: tile.root,
+        scale: 1,
+        duration: this.timing.break,
+        ease: 'Back.easeOut',
+      })
+    }
+  }
+
+  /**
+   * The numbers shuffle: each changed cell flips (scaleX to 0, new number,
+   * back to 1), one column after another from the left.
+   */
+  scramble(cells: { to: Position; value: number }[]): void {
+    const flip = this.timing.scramble / 3
+    const stagger = (this.timing.scramble - flip) / COLS
+    for (const { to, value } of cells) {
+      const tile = this.tiles[to.y][to.x]
+      if (!tile) continue
+      this.scene.tweens.add({
+        targets: tile.root,
+        scaleX: 0,
+        delay: to.x * stagger,
+        duration: flip / 2,
+        yoyo: true,
+        ease: 'Sine.easeIn',
+        onYoyo: () => tile.setValue(value),
+      })
+    }
+  }
+
+  /**
+   * A bolt down column `x`: a yellow zigzag with a white core, and the
+   * column flashing white then yellow. Short; the caller skips it when
+   * effects are reduced.
+   */
+  strikeBolt(x: number): void {
+    const top = cellTop(1)
+    const bottom = cellTop(ROWS - 1) + CELL
+    const cx = cellCenterX(x)
+    const zig = this.scene.add.graphics()
+    const points = [new Phaser.Math.Vector2(cx, top)]
+    for (let y = 1; y < ROWS; y++) {
+      const side = y % 2 === 0 ? -1 : 1
+      points.push(
+        new Phaser.Math.Vector2(cx + side * CELL * 0.28, cellCenterY(y)),
+      )
+    }
+    points.push(new Phaser.Math.Vector2(cx, bottom))
+    for (const [width, color] of [
+      [10, powerBolt],
+      [4, 0xffffff],
+    ] as const) {
+      zig.lineStyle(width, color, 1)
+      zig.strokePoints(points, false)
+    }
+    this.fx.add(zig)
+    const third = this.timing.strike / 3
+    this.scene.tweens.add({
+      targets: zig,
+      alpha: 0,
+      duration: third,
+      onComplete: () => zig.destroy(),
+    })
+    const column = this.scene.add
+      .rectangle(cx, (top + bottom) / 2, CELL, bottom - top, 0xffffff, 0.7)
+      .setAlpha(0.7)
+    this.fx.add(column)
+    // White first, then yellow: two short fades, one after the other.
+    this.scene.tweens.add({
+      targets: column,
+      alpha: 0.2,
+      duration: third,
+      onComplete: () => {
+        column.setFillStyle(powerBolt, 0.7)
+        this.scene.tweens.add({
+          targets: column,
+          alpha: 0,
+          duration: third,
+          onComplete: () => column.destroy(),
+        })
+      },
+    })
   }
 
   /** "+points" at the chain's centroid; rises and fades. */

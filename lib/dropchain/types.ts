@@ -123,6 +123,14 @@ export type Cue =
   | { type: 'gameOver' }
   /** The level went up. */
   | { type: 'levelUp' }
+  /** The dice meter filled: the next link is a power piece. */
+  | { type: 'powerReady'; power: Power }
+  /** A bomb blew up: `cells` are the numbered cells it cleared. */
+  | { type: 'blast'; cells: CellValue[] }
+  /** A bolt struck column `x`, clearing `cells`. */
+  | { type: 'strike'; x: number; cells: CellValue[] }
+  /** A die shuffled the numbers on the board. */
+  | { type: 'scramble' }
 
 /** The daily puzzle: the current game's mode and seed, and the stored result. */
 export type DailyInfo = {
@@ -278,7 +286,7 @@ export type RunMode = 'daily' | 'practice'
 
 export type ScoredEvent = Extract<EngineEvent, { type: 'scored' }>
 
-export type ShakeKind = 'rowPush' | 'chain' | 'gameOver'
+export type ShakeKind = 'rowPush' | 'chain' | 'gameOver' | 'blast' | 'strike'
 
 export type Stats = { score: number; level: number; linksDropped: number }
 

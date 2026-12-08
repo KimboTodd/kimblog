@@ -75,6 +75,8 @@ const SHAKES: Record<ShakeKind, Shake> = {
   rowPush: { duration: 160, intensity: 0.006 },
   chain: { duration: 140, intensity: 0.005 },
   gameOver: { duration: 300, intensity: 0.01 },
+  blast: { duration: 240, intensity: 0.01 },
+  strike: { duration: 200, intensity: 0.008 },
 }
 
 /** The camera shake for `kind`, clamped to the ceilings. */

@@ -17,7 +17,7 @@ export const SOUNDS = {
 type SoundKey = keyof typeof SOUNDS
 
 /** What a play is counted as: the sound key, or a variant that reuses one. */
-export type SoundLabel = SoundKey | 'move' | 'warn'
+export type SoundLabel = SoundKey | 'move' | 'warn' | 'power'
 
 const counts: Record<SoundLabel, number> = {
   step: 0,
@@ -26,6 +26,7 @@ const counts: Record<SoundLabel, number> = {
   gameOver: 0,
   move: 0,
   warn: 0,
+  power: 0,
 }
 
 /** Plays requested so far per label (for the test API; counts even when muted). */

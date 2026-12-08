@@ -46,6 +46,10 @@ export const TIMING = {
   rowPush: 220,
   /** Full meter: wait after the warning tick so it reads before the push. */
   pushWarn: 400,
+  /** Power steps: the effect itself, before any gravity (bomb, bolt, die). */
+  blast: 320,
+  strike: 360,
+  scramble: 420,
   /** Game start: the board stays blank this long before the first link and box 1 appear. */
   firstLinkDelay: 700,
   /** Tutorial: pause after a step's drop before the next board. */
@@ -99,3 +103,14 @@ export const cascadeDuration = (
   }
   return total
 }
+
+/**
+ * Length of a power step: its effect, then, when cells fall `fallRows` rows
+ * (0 for none), the gravity fall and the settle pause. Mirrors the schedule in
+ * `ReplayDirector.powerStep`; the cascade it sets up follows after it.
+ */
+export const powerDuration = (
+  t: Timing,
+  kind: 'blast' | 'strike' | 'scramble',
+  fallRows = 0,
+): number => t[kind] + (fallRows > 0 ? fallDuration(t, fallRows) + t.settle : 0)

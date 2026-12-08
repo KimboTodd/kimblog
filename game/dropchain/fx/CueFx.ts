@@ -32,6 +32,10 @@ import { hapticFor, vibrate } from './haptics'
  */
 const CHAIN_SHAKE_TOP = MAX_SHAKE_PX / GAME_WIDTH
 
+/** A power's white flash, and the burst size it gets (a mid-chain burst). */
+const WHITE = 0xffffff
+const BLAST_BURST_BEAT = 4
+
 export class CueFx {
   /** Camera shakes started so far (for the test API). */
   shakes = 0
@@ -43,6 +47,8 @@ export class CueFx {
   particles = 0
   /** Haptic buzzes fired so far, whether or not the device vibrates (for the test API). */
   vibrations = 0
+  /** Power cues shown so far, by type (for the test API). */
+  powerCues = { powerReady: 0, blast: 0, strike: 0, scramble: 0 }
   /** Whether the current cascade has buzzed already. */
   private buzzed = false
   private lastFlashAt = Number.NEGATIVE_INFINITY
@@ -76,6 +82,7 @@ export class CueFx {
     this.glows = 0
     this.particles = 0
     this.vibrations = 0
+    this.powerCues = { powerReady: 0, blast: 0, strike: 0, scramble: 0 }
     this.buzzed = false
     this.lastFlashAt = Number.NEGATIVE_INFINITY
   }
@@ -105,6 +112,26 @@ export class CueFx {
         break
       case 'levelUp':
         this.flash()
+        break
+      case 'powerReady':
+        this.powerCues.powerReady += 1
+        this.hud.rollDice()
+        break
+      case 'blast':
+        this.powerCues.blast += 1
+        this.shake('blast')
+        this.flash(WHITE)
+        this.burst(cue.cells, BLAST_BURST_BEAT)
+        break
+      case 'strike':
+        this.powerCues.strike += 1
+        this.shake('strike')
+        if (!reducedEffects()) this.board.strikeBolt(cue.x)
+        this.flash(WHITE)
+        this.burst(cue.cells, BLAST_BURST_BEAT)
+        break
+      case 'scramble':
+        this.powerCues.scramble += 1
         break
       default:
         break
@@ -158,14 +185,14 @@ export class CueFx {
     this.particles += this.board.burst(cells, n)
   }
 
-  /** A brief faint flash over the canvas; at most 3 a second. */
-  private flash(): void {
+  /** A brief faint flash over the canvas (green, or `color`); at most 3 a second. */
+  private flash(color: number = COLORS.green): void {
     if (reducedEffects()) return
     if (this.scene.time.now - this.lastFlashAt < MIN_FLASH_GAP_MS) return
     this.lastFlashAt = this.scene.time.now
     this.flashes += 1
     this.scene.tweens.killTweensOf(this.flashCover)
-    this.flashCover.setAlpha(FLASH.alpha)
+    this.flashCover.setFillStyle(color, 1).setAlpha(FLASH.alpha)
     this.scene.tweens.add({
       targets: this.flashCover,
       alpha: 0,

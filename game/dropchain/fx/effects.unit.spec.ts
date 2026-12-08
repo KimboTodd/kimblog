@@ -96,7 +96,7 @@ test.describe('particle tint (pure)', () => {
 })
 
 test.describe('shakeFor (pure)', () => {
-  const kinds: ShakeKind[] = ['rowPush', 'chain', 'gameOver']
+  const kinds: ShakeKind[] = ['rowPush', 'chain', 'gameOver', 'blast', 'strike']
 
   test('every shake is short and capped', () => {
     for (const kind of kinds) {
@@ -116,7 +116,7 @@ test.describe('shakeFor (pure)', () => {
 })
 
 test.describe('shakeVector (pure)', () => {
-  const kinds: ShakeKind[] = ['rowPush', 'chain', 'gameOver']
+  const kinds: ShakeKind[] = ['rowPush', 'chain', 'gameOver', 'blast', 'strike']
   const sizes = [
     { width: 720, height: 1180 },
     { width: 1180, height: 882 },

@@ -6,6 +6,7 @@ import {
   cascadeDuration,
   fallDuration,
   hitStop,
+  powerDuration,
   scaleTiming,
   TIMING,
 } from './timing'
@@ -43,5 +44,33 @@ test.describe('cascade pacing', () => {
         t.settle,
     )
     expect(cascadeDuration(t, 1, false)).toBe(breakAt + t.break)
+  })
+})
+
+test.describe('power step pacing', () => {
+  const t = scaleTiming(1)
+
+  test('without a fall a power step is just its effect', () => {
+    expect(powerDuration(t, 'blast')).toBe(t.blast)
+    expect(powerDuration(t, 'strike')).toBe(t.strike)
+    expect(powerDuration(t, 'scramble')).toBe(t.scramble)
+  })
+
+  test('a fall adds the gravity time and the settle pause', () => {
+    expect(powerDuration(t, 'strike', 3)).toBe(
+      t.strike + fallDuration(t, 3) + t.settle,
+    )
+  })
+
+  test('a longer fall takes longer', () => {
+    expect(powerDuration(t, 'blast', 4)).toBeGreaterThan(
+      powerDuration(t, 'blast', 1),
+    )
+  })
+
+  test('a scaled-down run keeps the same shape, only shorter', () => {
+    expect(powerDuration(scaleTiming(0.1), 'blast', 2)).toBeCloseTo(
+      powerDuration(t, 'blast', 2) * 0.1,
+    )
   })
 })
