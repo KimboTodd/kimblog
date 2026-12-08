@@ -6,6 +6,7 @@ import {
   SETTINGS_PANEL,
 } from '../../game/dropchain/view/layout'
 import {
+  CASCADE_SEED,
   clickSettingsRow,
   columnPoint,
   counter,
@@ -120,6 +121,7 @@ test.describe('DropChain on a phone', () => {
     test('during a cascade a move applies, then a swipe down fast-forwards it', async ({
       page,
     }) => {
+      await openGame(page, CASCADE_SEED)
       await setUpCascade(page)
       const pitch = (CELL + GAP) * (await cssScale(page))
       const from = await columnPoint(page, 3)

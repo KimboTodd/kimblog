@@ -95,6 +95,12 @@ export class TutorialFlow {
     this.view.hide()
   }
 
+  /** Leaves the tutorial without remembering it as done (for the test API's reset). */
+  abandon(): void {
+    this.index = null
+    this.view.hide()
+  }
+
   setInputMode(mode: InputMode): void {
     if (mode === this.mode) return
     this.mode = mode

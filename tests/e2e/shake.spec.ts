@@ -15,7 +15,12 @@ import {
 } from '../../game/dropchain/effects'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
-import { openGame, playDrops, setUpCascade } from './dropchainHelpers'
+import {
+  CASCADE_SEED,
+  openGame,
+  playDrops,
+  setUpCascade,
+} from './dropchainHelpers'
 
 test.describe('shakeFor (pure)', () => {
   const kinds: ShakeKind[] = ['rowPush', 'chain', 'gameOver']
@@ -92,6 +97,7 @@ test.describe('shake in the game', () => {
     page,
   }) => {
     await withEffects(page, true)
+    await openGame(page, CASCADE_SEED)
     await setUpCascade(page)
     const before = await shakes(page)
     await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
@@ -109,6 +115,7 @@ test.describe('shake in the game', () => {
     // Reduced effects, on a page of its own: the same cascade and game over.
     const reduced = await page.context().newPage()
     await withEffects(reduced, false)
+    await openGame(reduced, CASCADE_SEED)
     await setUpCascade(reduced)
     await reduced.evaluate(() => window.__DROPCHAIN__?.act('drop'))
     await reduced.waitForFunction(() => window.__DROPCHAIN__?.idle)

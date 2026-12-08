@@ -106,6 +106,14 @@ export class ReplayDirector {
     this.timers = []
   }
 
+  /** Forgets the beats, steps and warnings shown so far (for the test API's reset). */
+  resetRecords(): void {
+    this.beats = []
+    this.ladderInfo = null
+    this.cascadeSteps = []
+    this.pushWarnings = 0
+  }
+
   /** Stops the scheduled steps and the score fly-out. */
   cancel(): void {
     for (const t of this.timers) t.remove(false)

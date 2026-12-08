@@ -8,7 +8,7 @@ import { expect, type Page, test } from '@playwright/test'
 import { cascadeTotal, runningTotals } from '../../game/dropchain/score'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
-import { setUpCascade } from './dropchainHelpers'
+import { CASCADE_SEED, openGame, setUpCascade } from './dropchainHelpers'
 
 test.describe('runningTotals (pure)', () => {
   test('is the sum so far after each step, in order', () => {
@@ -34,6 +34,7 @@ test.describe('score build-up (live)', () => {
   test('the displayed score lands on the engine score, the sum of the step points', async ({
     page,
   }) => {
+    await openGame(page, CASCADE_SEED)
     await setUpCascade(page)
     const before = (await engineScore(page)) ?? 0
     await page.evaluate(() => window.__DROPCHAIN__?.setTimingScale(0.2))

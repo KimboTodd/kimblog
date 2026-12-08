@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 import { nextPaused } from '../../game/dropchain/pause'
 import {
+  CASCADE_SEED,
   columnPoint,
   getState,
   openGame,
@@ -94,6 +95,7 @@ test.describe('pause on hidden or blur', () => {
     // The cascade runs at real speed and steps by frames, so a loaded machine
     // plays it slowly. Waits below are on state, so allow the time.
     test.slow()
+    await openGame(page, CASCADE_SEED)
     await setUpCascade(page)
     await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
     // Blur in the same page task that sees the first beat. A separate
@@ -189,6 +191,7 @@ test.describe('pause on hidden or blur', () => {
     page,
   }) => {
     const info = () => page.evaluate(() => window.__DROPCHAIN__?.score())
+    await openGame(page, CASCADE_SEED)
     await setUpCascade(page)
     // Slow the replay so the count-up window is wide.
     await page.evaluate(() => window.__DROPCHAIN__?.setTimingScale(2))

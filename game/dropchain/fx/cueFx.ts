@@ -69,6 +69,17 @@ export class CueFx {
     )
   }
 
+  /** Zeroes every count and the buzz and flash state (for the test API's reset). */
+  resetCounts(): void {
+    this.shakes = 0
+    this.flashes = 0
+    this.glows = 0
+    this.particles = 0
+    this.vibrations = 0
+    this.buzzed = false
+    this.lastFlashAt = Number.NEGATIVE_INFINITY
+  }
+
   /** Shows whatever `cue` calls for; most cues have no visual effect. */
   show(cue: Cue): void {
     this.buzz(cue)

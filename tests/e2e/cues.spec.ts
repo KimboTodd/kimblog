@@ -6,11 +6,12 @@
 import { expect, test } from '@playwright/test'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
-import { setUpCascade } from './dropchainHelpers'
+import { CASCADE_SEED, openGame, setUpCascade } from './dropchainHelpers'
 
 test('the scripted cascade drop plays the recorded beats and steps', async ({
   page,
 }) => {
+  await openGame(page, CASCADE_SEED)
   await setUpCascade(page)
   await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
   await page.waitForFunction(() => window.__DROPCHAIN__?.idle)

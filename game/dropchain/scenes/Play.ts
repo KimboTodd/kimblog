@@ -20,6 +20,7 @@ import {
   applyAudio,
   audioSettings,
   onAudioChange,
+  resetSoundCounts,
   resumeAudio,
   toggleMute,
 } from '../audio'
@@ -280,6 +281,43 @@ export class Play extends Phaser.Scene implements TestTarget {
   setTimingScale(scale: number): void {
     this.timing = scaleTiming(scale)
     this.board.timing = this.timing
+  }
+
+  /**
+   * Back to a fresh title, as after a page load: counts zero, timing at its
+   * default, no game, pause, panel, modal lock or tutorial. Saved settings
+   * and results stay (the test API's reset; a test that needs them clean
+   * uses its own page).
+   */
+  resetForTest(): void {
+    this.cancelReplay()
+    this.paused = false
+    this.pauseView.hide()
+    thawReplay(this)
+    this.rig.board.shakeEffect.reset()
+    this.hud.closeSettings()
+    this.locked = false
+    setKeyboardCapture(this, true)
+    this.tutorial.abandon()
+    this.state = null
+    this.model = null
+    this.mode = null
+    this.seed = null
+    this.shared = null
+    this.nextSeed = null
+    this.pendingMode = 'practice'
+    this.dailyDone = null
+    this.mismatches = 0
+    this.actions = 0
+    this.fastForwards = 0
+    this.rejected = 0
+    this.fullscreenRequests = 0
+    this.fx.resetCounts()
+    this.director.resetRecords()
+    this.record.reset()
+    resetSoundCounts()
+    this.setTimingScale(this.registry.get(REGISTRY.timingScale) ?? 1)
+    this.showTitle()
   }
 
   private toggleEffects(): void {

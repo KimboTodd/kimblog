@@ -209,6 +209,11 @@ export class Hud {
     this.settings.setReducedEffects(reduced)
   }
 
+  /** Closes the settings panel if it is open. */
+  closeSettings(): void {
+    this.settings.setOpen(false)
+  }
+
   get settingsOpen(): boolean {
     return this.settings.isOpen
   }

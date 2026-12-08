@@ -32,6 +32,11 @@ const counts: Record<SoundLabel, number> = {
 /** Plays requested so far per label (for the test API; counts even when muted). */
 export const soundCounts = (): Record<SoundLabel, number> => ({ ...counts })
 
+/** Zeroes the play counts (for the test API's reset). */
+export const resetSoundCounts = (): void => {
+  for (const label of Object.keys(counts) as SoundLabel[]) counts[label] = 0
+}
+
 /**
  * Formats to offer the loader, in preference order; Phaser picks the first one
  * the browser can play. m4a covers iOS Safari before 18.4 (no Ogg).

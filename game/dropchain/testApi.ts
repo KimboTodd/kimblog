@@ -164,6 +164,11 @@ export type DropchainTestApi = {
   act(action: Action): boolean
   /** Multiplies animation durations from now on (1 = real speed). */
   setTimingScale(scale: number): void
+  /**
+   * Back to the title with every count at zero and the e2e default timing
+   * scale, so tests can share one page. Saved settings and results stay.
+   */
+  reset(): void
 }
 
 /** What the Play scene exposes to the test API. */
@@ -191,6 +196,7 @@ export type TestTarget = {
   readonly record: RunRecord
   setNextSeed(n: number): void
   setTimingScale(scale: number): void
+  resetForTest(): void
   act(action: Action): boolean
 }
 
@@ -281,6 +287,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     seed: n => target.setNextSeed(n),
     act: action => target.act(action),
     setTimingScale: scale => target.setTimingScale(scale),
+    reset: () => target.resetForTest(),
   }
   window.__DROPCHAIN__ = api
   return () => {

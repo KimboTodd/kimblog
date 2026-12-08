@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { test as base, expect, type Page } from '@playwright/test'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
 import {
@@ -67,11 +67,12 @@ export const playDrops = (
   )
 
 /**
- * Starts seed 123 and plays every drop of CASCADE_PLAN but the last (fast),
- * then aims the last link and switches animations to real speed.
+ * Seeds seed 123 and plays every drop of CASCADE_PLAN but the last (fast),
+ * then aims the last link and switches animations to real speed. The page
+ * must be open (`openGame`, or a shared page after its reset).
  */
 export const setUpCascade = async (page: Page) => {
-  await openGame(page, CASCADE_SEED)
+  await seedGame(page, CASCADE_SEED)
   await playDrops(page, CASCADE_PLAN.slice(0, -1))
   const last = CASCADE_PLAN[CASCADE_PLAN.length - 1]
   await page.evaluate(column => {
@@ -106,6 +107,17 @@ export const openGame = async (
   await page.goto('/dropchain?e2e=1')
   await expect(page.locator('canvas')).toBeVisible()
   await page.waitForFunction(() => window.__DROPCHAIN__?.ready === true)
+  await seedGame(page, seed)
+}
+
+/**
+ * Seeds the next game on a page that is already open (a shared page, after
+ * its reset). A seeded start is practice; `null` leaves it unseeded.
+ */
+export const seedGame = async (
+  page: Page,
+  seed: number | null = QUIET_SEED,
+) => {
   if (seed !== null)
     await page.evaluate(s => window.__DROPCHAIN__?.seed(s), seed)
 }
@@ -265,4 +277,42 @@ export const swipe = async (
     touch('touchEnd', from.x + dx, from.y + dy),
   ])
   await cdp.detach()
+}
+
+let sharedPage: Page | null = null
+
+/**
+ * `test` whose `page` is the one shared by the enclosing `shareGame` group
+ * (instead of a fresh page per test), so a spec's tests read as usual.
+ */
+export const sharedTest = base.extend({
+  page: async ({}, use) => {
+    if (!sharedPage) throw new Error('call shareGame() inside the describe')
+    await use(sharedPage)
+  },
+})
+
+/**
+ * Call inside a `test.describe`: opens one game page for the whole group
+ * (`prepare` runs on it first, e.g. to save settings before load), resets it
+ * before each test and closes it after. Tests start on the title with the
+ * default timing and zero counts; they seed with `seedGame`. Use it only for
+ * groups that do not depend on saved state: localStorage carries from test to
+ * test on a shared page.
+ */
+export const shareGame = (prepare?: (page: Page) => Promise<void>) => {
+  // One worker runs the group in order, so the page is shared.
+  base.describe.configure({ mode: 'default' })
+  base.beforeAll(async ({ browser }) => {
+    sharedPage = await browser.newPage()
+    await prepare?.(sharedPage)
+    await openGame(sharedPage, null)
+  })
+  base.beforeEach(async () => {
+    await sharedPage?.evaluate(() => window.__DROPCHAIN__?.reset())
+  })
+  base.afterAll(async () => {
+    await sharedPage?.close()
+    sharedPage = null
+  })
 }

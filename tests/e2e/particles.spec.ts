@@ -20,7 +20,7 @@ import {
 } from '../../game/dropchain/effects'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
-import { setUpCascade } from './dropchainHelpers'
+import { CASCADE_SEED, openGame, setUpCascade } from './dropchainHelpers'
 
 test.describe('burst size (pure)', () => {
   test('chains of 3 or more burst bigger, rising to the cap at beat 10', () => {
@@ -88,6 +88,7 @@ const withSettings = async (
 }
 
 const dropCascade = async (page: Page) => {
+  await openGame(page, CASCADE_SEED)
   await setUpCascade(page)
   await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
   await page.waitForFunction(() => window.__DROPCHAIN__?.idle)

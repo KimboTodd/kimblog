@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { createState, drop } from '../../lib/dropchain/engine'
 import {
+  CASCADE_SEED,
   counter,
   getMismatches,
   getPhase,
@@ -63,6 +64,7 @@ test.describe('DropChain (Phaser)', () => {
   test('input during a cascade: moves apply, drop fast-forwards once', async ({
     page,
   }) => {
+    await openGame(page, CASCADE_SEED)
     await setUpCascade(page)
     const before = await getState(page)
     expect(before?.active?.x).toBe(5)
