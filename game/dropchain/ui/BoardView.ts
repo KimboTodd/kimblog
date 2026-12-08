@@ -175,7 +175,7 @@ export class BoardView {
     this.comboText = scene.add
       .text(0, 0, '', {
         ...LABEL_STYLE,
-        fontSize: '28px',
+        fontSize: '24px',
         color: COLORS.greenText,
       })
       .setOrigin(0.5)

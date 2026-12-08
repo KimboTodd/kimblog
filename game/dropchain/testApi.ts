@@ -54,6 +54,8 @@ type ScoreInfo = {
   steps: number[]
   /** A cascade total is flying to the score or the score is counting up. */
   counting: boolean
+  /** The BEST column: its label and the saved high score it shows. */
+  best: { label: string; value: number }
 }
 
 /** Power cues shown so far, by type. */
@@ -252,6 +254,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
         cascadeTotal: totals[totals.length - 1] ?? 0,
         steps: [...cascadeSteps],
         counting,
+        best: target.hud.bestShown,
       }
     },
     ladder: () =>

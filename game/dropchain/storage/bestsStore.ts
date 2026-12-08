@@ -32,3 +32,7 @@ export const saveRunBests = (run: Bests): MergeResult => {
   saveBests(storage, merged.bests)
   return merged
 }
+
+/** The saved high score (0 when there is none). */
+export const savedBestScore = (): number =>
+  loadBests(browserBestsStorage()).score

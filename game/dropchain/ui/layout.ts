@@ -17,13 +17,21 @@ export const BOARD_WIDTH = COLS * CELL + (COLS - 1) * GAP
 export const BOARD_LEFT = (GAME_WIDTH - BOARD_WIDTH) / 2
 export const BOARD_TOP = 120
 export const BOARD_BOTTOM = BOARD_TOP + ROWS * (CELL + GAP) - GAP + STAGING_GAP
-/** Portrait top bar: score, level and link count, and the small "?" button. */
-const STAT_Y = 56
+/** Portrait top bar: label centre line; the value sits `STAT_VALUE_DY` below. */
+const STAT_LABEL_Y = 26
+/** Distance from a stat's label centre to its value centre. */
+export const STAT_VALUE_DY = 40
+/** Centre line of the gear in the top bar. */
+const GEAR_Y = 52
+
+/** One top-bar stat: small dim label over a large value. */
+type StatSlot = { x: number; y: number; originX: number }
+export type StatName = 'score' | 'best' | 'level' | 'link'
 
 /** Where the HUD pieces sit; the board never moves (see `WORLD`). */
 type HudLayout = {
-  score: { x: number; y: number; originX: number }
-  stats: { x: number; y: number; originX: number }
+  /** Label centre of each stat; the value is `STAT_VALUE_DY` below it. */
+  stats: Record<StatName, StatSlot>
   /** The CHAIN readout: just under the score (move it here to move it). */
   combo: { x: number; y: number; originX: number }
   /** Row-push fill meter: left edge, vertical center, width and bar height. */
@@ -69,14 +77,20 @@ const portraitHud = (): HudLayout => {
   const size = 88
   const settings = {
     x: BOARD_LEFT + BOARD_WIDTH - 44,
-    y: STAT_Y,
+    y: GEAR_Y,
     width: size,
     height: size,
   }
+  const y = STAT_LABEL_Y
   return {
-    score: { x: BOARD_LEFT, y: STAT_Y, originX: 0 },
-    stats: { x: settings.x - size / 2 - 14, y: STAT_Y, originX: 1 },
-    combo: { x: BOARD_LEFT, y: STAT_Y + 36, originX: 0 },
+    stats: {
+      score: { x: BOARD_LEFT, y, originX: 0 },
+      best: { x: 260, y, originX: 0 },
+      level: { x: 450, y, originX: 0 },
+      link: { x: 530, y, originX: 0 },
+    },
+    // A thin line under the score value; the gap above the board is ~16 px.
+    combo: { x: BOARD_LEFT, y: STAT_LABEL_Y + STAT_VALUE_DY + 34, originX: 0 },
     meter: METER,
     settings,
     hint: {
@@ -101,10 +115,16 @@ const landscapeHud = (): HudLayout => {
     width: size,
     height: size,
   }
+  const top = scrollY + 28
+  const row2 = top + 120
   return {
-    score: { x: left, y: scrollY + 60, originX: 0 },
-    combo: { x: left, y: scrollY + 96, originX: 0 },
-    stats: { x: left, y: scrollY + 136, originX: 0 },
+    stats: {
+      score: { x: left, y: top, originX: 0 },
+      best: { x: left, y: row2, originX: 0 },
+      level: { x: left + 150, y: row2, originX: 0 },
+      link: { x: left + 250, y: row2, originX: 0 },
+    },
+    combo: { x: left, y: top + STAT_VALUE_DY + 34, originX: 0 },
     meter: METER,
     settings,
     hint: {

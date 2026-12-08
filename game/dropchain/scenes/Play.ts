@@ -41,6 +41,7 @@ import {
   toggleMute,
 } from '../sound/audio'
 import { playCue } from '../sound/cueSound'
+import { savedBestScore } from '../storage/bestsStore'
 import { saveDailyOnce, storedDaily } from '../storage/dailyStore'
 import { RunRecord } from '../storage/RunRecord'
 import { TutorialFlow, tutorialDone } from '../TutorialFlow'
@@ -329,6 +330,7 @@ export class Play extends Phaser.Scene {
 
   private showTitle(): void {
     this.board.render(emptyModel())
+    this.hud.setBest(savedBestScore())
     this.hud.setStats({ score: 0, level: 1, linksDropped: 0 })
     this.settleMeter(0)
     const played = this.todayResult()
@@ -385,6 +387,7 @@ export class Play extends Phaser.Scene {
     this.state = createState(seed)
     this.model = modelFromState(this.state)
     this.board.render(this.model)
+    this.hud.setBest(savedBestScore())
     this.hud.setStats(this.state)
     this.hud.hideOverlay()
     this.phase = 'playing'
@@ -687,6 +690,7 @@ export class Play extends Phaser.Scene {
     this.state = createState(this.seed, preset)
     this.model = modelFromState(this.state)
     this.board.render(this.model)
+    this.hud.setBest(savedBestScore())
     this.hud.setStats(this.state)
     this.hud.hideOverlay()
     this.settleMeter(this.state.linksDropped)

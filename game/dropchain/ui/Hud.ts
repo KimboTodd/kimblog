@@ -6,6 +6,7 @@ import type {
   Power,
   Stats,
 } from '../../../lib/dropchain/types'
+import { bestView } from '../score'
 import { addButton, type Button } from './Button'
 import {
   BOARD_BOTTOM,
@@ -20,8 +21,11 @@ import {
   SHARE_BUTTON,
   SHARE_NOTE_TOP,
   START_BUTTON,
+  STAT_VALUE_DY,
+  type StatName,
 } from './layout'
 import { PipMeter } from './PipMeter'
+import { css, linkYellow } from './palette'
 import { SettingsView } from './SettingsView'
 
 /** Overlay offsets from the board top (the button's top edge is at 440). */
@@ -32,21 +36,43 @@ const TITLE_Y = 260
 const TITLE_SUBTITLE_Y = 370
 const TITLE_STATUS_TOP = 440
 
-/** A gear centered on the origin: a ring with eight teeth. */
+/**
+ * The gear, hand-pixelled on a 14 x 14 grid (3 px a pixel, 42 px): six square
+ * teeth (top, bottom and the four diagonals), a round body and a centre hole.
+ */
+const GEAR = [
+  '......##......',
+  '......##......',
+  '.....####.....',
+  '.##.######.##.',
+  '.############.',
+  '..####..####..',
+  '..###....###..',
+  '..###....###..',
+  '..####..####..',
+  '.############.',
+  '.##.######.##.',
+  '.....####.....',
+  '......##......',
+  '......##......',
+]
+const GEAR_PIXEL = 3
+
+/** A gear centered on the origin. */
 const drawGear = (g: Phaser.GameObjects.Graphics): void => {
-  const ring = 16
-  g.lineStyle(2, COLORS.green, 0.9)
-  g.strokeCircle(0, 0, ring)
-  g.lineStyle(2, COLORS.green, 0.9)
-  for (let i = 0; i < 8; i++) {
-    const a = (i * Math.PI) / 4
-    g.lineBetween(
-      Math.cos(a) * (ring + 2),
-      Math.sin(a) * (ring + 2),
-      Math.cos(a) * (ring + 12),
-      Math.sin(a) * (ring + 12),
-    )
-  }
+  const half = (GEAR.length * GEAR_PIXEL) / 2
+  g.fillStyle(COLORS.green, 1)
+  GEAR.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] === '#')
+        g.fillRect(
+          x * GEAR_PIXEL - half,
+          y * GEAR_PIXEL - half,
+          GEAR_PIXEL,
+          GEAR_PIXEL,
+        )
+    }
+  })
 }
 
 /** The banner for each rolled power (a placeholder reveal). */
@@ -73,8 +99,10 @@ type HudHandlers = {
  * orientation: below the board in portrait, in a side column in landscape.
  */
 export class Hud {
-  private readonly score: Phaser.GameObjects.Text
-  private readonly stats: Phaser.GameObjects.Text
+  private readonly statLabels: Record<StatName, Phaser.GameObjects.Text>
+  private readonly statValues: Record<StatName, Phaser.GameObjects.Text>
+  /** The saved high score the BEST column shows (read at game start). */
+  private best = 0
   private readonly overlay: Phaser.GameObjects.Container
   private readonly title: Phaser.GameObjects.Text
   private readonly subtitle: Phaser.GameObjects.Text
@@ -110,8 +138,21 @@ export class Hud {
     })
     const cx = GAME_WIDTH / 2
 
-    this.score = scene.add.text(0, 0, '', text(30))
-    this.stats = scene.add.text(0, 0, '', text(30))
+    const column = (name: StatName, label: string) => {
+      this.statLabels[name] = scene.add
+        .text(0, 0, label, { ...text(22), color: COLORS.greenText })
+        .setAlpha(0.6)
+      this.statValues[name] = scene.add.text(0, 0, '0', {
+        ...text(56),
+        fontStyle: 'bold',
+      })
+    }
+    this.statLabels = {} as Record<StatName, Phaser.GameObjects.Text>
+    this.statValues = {} as Record<StatName, Phaser.GameObjects.Text>
+    column('score', 'SCORE')
+    column('best', 'BEST')
+    column('level', 'LVL')
+    column('link', 'LINK')
 
     this.pips = new PipMeter(scene)
     this.banner = scene.add
@@ -127,7 +168,9 @@ export class Hud {
       .setAlpha(0)
     // Gear in the top bar; opens the settings panel (FX and sound).
     this.gear = addButton(scene, 0, 0, 1, 1, '', () => this.settings.toggle())
-    this.gear.bg.setStrokeStyle(2, COLORS.green, 0.6)
+    // No box: the tap target is invisible.
+    this.gear.bg.setFillStyle(COLORS.background, 0)
+    this.gear.bg.setStrokeStyle()
     this.gearIcon = scene.add.graphics()
     drawGear(this.gearIcon)
     this.settings = new SettingsView(scene, {
@@ -211,8 +254,13 @@ export class Hud {
   /** Positions every HUD piece for `orientation`. */
   place(orientation: Orientation): void {
     const l = HUD[orientation]
-    this.score.setPosition(l.score.x, l.score.y).setOrigin(l.score.originX, 0.5)
-    this.stats.setPosition(l.stats.x, l.stats.y).setOrigin(l.stats.originX, 0.5)
+    for (const name of ['score', 'best', 'level', 'link'] as const) {
+      const { x, y, originX } = l.stats[name]
+      this.statLabels[name].setPosition(x, y).setOrigin(originX, 0.5)
+      this.statValues[name]
+        .setPosition(x, y + STAT_VALUE_DY)
+        .setOrigin(originX, 0.5)
+    }
     this.pips.place(orientation)
     this.gear.place(l.settings)
     this.gearIcon.setPosition(l.settings.x, l.settings.y)
@@ -246,22 +294,43 @@ export class Hud {
 
   /** Where the score text's centre is (the cascade total flies here). */
   get scorePosition(): { x: number; y: number } {
-    const b = this.score.getBounds()
+    const b = this.statValues.score.getBounds()
     return { x: b.centerX, y: b.centerY }
   }
 
   /** Draws `score` alone (the count-up calls this each frame). */
   setScore(score: number): void {
     this.shownScore = score
-    this.score.setText(`SCORE ${score}`)
+    this.statValues.score.setText(`${score}`)
+    this.showBest()
+  }
+
+  /** The saved high score to beat (read at game start). */
+  setBest(best: number): void {
+    this.best = best
+    this.showBest()
+  }
+
+  /** BEST turns gold and reads NEW BEST once the score passes it. */
+  private showBest(): void {
+    const { label, isNew } = bestView(this.shownScore, this.best)
+    const color = isNew ? css(linkYellow) : COLORS.greenText
+    this.statLabels.best.setText(label).setColor(color)
+    this.statValues.best.setText(`${this.best}`).setColor(color)
+  }
+
+  /** The BEST column as drawn (for the test API). */
+  get bestShown(): { label: string; value: number } {
+    return { label: this.statLabels.best.text, value: this.best }
   }
 
   /** A short scale punch as the count-up lands. */
   punchScore(duration: number): void {
-    this.score.scene.tweens.killTweensOf(this.score)
-    this.score.setScale(1.2)
-    this.score.scene.tweens.add({
-      targets: this.score,
+    const { score } = this.statValues
+    score.scene.tweens.killTweensOf(score)
+    score.setScale(1.2)
+    score.scene.tweens.add({
+      targets: score,
       scale: 1,
       duration,
       ease: 'Quad.easeOut',
@@ -270,7 +339,8 @@ export class Hud {
 
   setStats({ score, level, linksDropped }: Stats): void {
     this.setScore(score)
-    this.stats.setText(`LVL ${level}  LINK ${linksDropped}`)
+    this.statValues.level.setText(`${level}`)
+    this.statValues.link.setText(`${linksDropped}`)
   }
 
   /** Draws the row-push fill meter. */
