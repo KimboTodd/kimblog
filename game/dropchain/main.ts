@@ -4,10 +4,11 @@ import { Boot } from './scenes/Boot'
 import { Play } from './scenes/Play'
 import { Preload } from './scenes/Preload'
 import { GAME_HEIGHT, GAME_WIDTH } from './view/layout'
+import { background, css } from './view/palette'
 
 export type { GameOptions } from './options'
 
-export const BACKGROUND = '#0f172a' // slate-900
+export const BACKGROUND = css(background)
 
 export function createGame(
   parent: HTMLElement,

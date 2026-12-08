@@ -1,17 +1,29 @@
+import {
+  css,
+  linkBlack,
+  linkBlue,
+  linkGrey,
+  linkOrange,
+  linkPink,
+  linkPurple,
+  linkRed,
+  linkTeal,
+  linkYellow,
+} from '../../game/dropchain/view/palette'
 import { mathRandomRng, type Rng } from './rng'
 import type { Link } from './types'
 
-// Colors are the Tailwind v3 palette hexes of the classes the React game uses.
+// Colours come from the NES palette (see game/dropchain/view/palette.ts).
 export const LINK: Link[] = [
-  { content: 0, color: '#0f172a' }, // slate-900
-  { content: 1, color: '#ca8a04' }, // yellow-600
-  { content: 2, color: '#dc2626' }, // red-600
-  { content: 3, color: '#2563eb' }, // blue-600
-  { content: 4, color: '#db2777' }, // pink-600
-  { content: 5, color: '#9333ea' }, // purple-600
-  { content: 6, color: '#ea580c' }, // orange-600
-  { content: 7, color: '#0d9488' }, // teal-600
-  { content: 0, color: '#16a34a' }, // green-600; index 8 = unbreakable
+  { content: 0, color: css(linkBlack) },
+  { content: 1, color: css(linkYellow) },
+  { content: 2, color: css(linkRed) },
+  { content: 3, color: css(linkBlue) },
+  { content: 4, color: css(linkPink) },
+  { content: 5, color: css(linkPurple) },
+  { content: 6, color: css(linkOrange) },
+  { content: 7, color: css(linkTeal) },
+  { content: 0, color: css(linkGrey) }, // index 8 = unbreakable
 ]
 
 export const UNBREAKABLE = 8

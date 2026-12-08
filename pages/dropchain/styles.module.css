@@ -5,7 +5,7 @@
   width: 100%;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
-  background: #0f172a;
+  background: #000000; /* palette background, pinned by palette.spec.ts */
   overflow: hidden;
   touch-action: none;
   overscroll-behavior: none;
@@ -14,7 +14,7 @@
 }
 
 .loading {
-  color: #22c55e;
+  color: #00b800;
   font-family: monospace;
   text-align: center;
   padding-top: 40vh;

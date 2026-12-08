@@ -27,6 +27,7 @@ import { fallDuration, hitStop, stepPeriod, type Timing } from './timing'
 import type { BoardView } from './view/BoardView'
 import type { CameraRig } from './view/cameras'
 import type { Hud, Stats } from './view/Hud'
+import { COLORS } from './view/layout'
 import {
   type BoardModel,
   beatsOf,
@@ -85,7 +86,7 @@ export class ReplayDirector {
           fontSize: '40px',
           fontStyle: 'bold',
           color: '#ffffff',
-          stroke: '#0f172a',
+          stroke: COLORS.backgroundText,
           strokeThickness: 6,
         })
         .setOrigin(0.5)

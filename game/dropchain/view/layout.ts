@@ -1,4 +1,5 @@
 import { GRID_HEIGHT, GRID_WIDTH } from '../../../lib/dropchain/grid'
+import { background, cellFill, css, gridGreen } from './palette'
 
 /** Logical game size (portrait). Scale.FIT maps it onto the screen. */
 export const GAME_WIDTH = 720
@@ -207,10 +208,11 @@ export const SHARE_BUTTON = {
 export const SHARE_NOTE_TOP = BOARD_TOP + 695
 
 export const COLORS = {
-  background: 0x0f172a, // slate-900
-  green: 0x22c55e, // green-500
-  greenText: '#22c55e',
-  cellFill: 0x020617, // slate-950
+  background,
+  backgroundText: css(background),
+  green: gridGreen,
+  greenText: css(gridGreen),
+  cellFill,
 } as const
 
 export const cellLeft = (col: number): number => BOARD_LEFT + col * (CELL + GAP)

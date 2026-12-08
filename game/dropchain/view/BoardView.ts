@@ -379,7 +379,7 @@ export class BoardView {
         ...LABEL_STYLE,
         fontSize: `${size}px`,
         color: '#ffffff',
-        stroke: '#0f172a',
+        stroke: COLORS.backgroundText,
         strokeThickness: 6,
       })
       .setOrigin(0.5)
