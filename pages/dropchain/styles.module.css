@@ -1,3 +1,9 @@
+@font-face {
+  font-family: "VT323";
+  src: url("/assets/blog/dropchain/fonts/VT323-Regular.ttf") format("truetype");
+  font-display: block;
+}
+
 .container {
   position: relative;
   box-sizing: border-box;
@@ -15,7 +21,7 @@
 
 .loading {
   color: #00b800;
-  font-family: monospace;
+  font-family: VT323, monospace;
   text-align: center;
   padding-top: 40vh;
 }

@@ -25,7 +25,7 @@ export const addButton = (
     .setInteractive({ useHandCursor: true })
   const label = scene.add
     .text(x, y, text, {
-      fontFamily: 'monospace',
+      fontFamily: 'VT323, monospace',
       fontSize: `${fontSize}px`,
       fontStyle: 'bold',
       color: COLORS.greenText,

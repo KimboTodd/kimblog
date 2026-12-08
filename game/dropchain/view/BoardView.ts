@@ -46,7 +46,7 @@ const labelOf = (value: number): string =>
 const COMBO_Y = cellTop(0) - 26
 
 const LABEL_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
-  fontFamily: 'monospace',
+  fontFamily: 'VT323, monospace',
   fontSize: '36px',
   fontStyle: 'bold',
 }

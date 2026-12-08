@@ -18,7 +18,7 @@ export class PauseView {
     const cx = GAME_WIDTH / 2
     const cy = (BOARD_TOP + BOARD_BOTTOM) / 2
     const text = (size: number): Phaser.Types.GameObjects.Text.TextStyle => ({
-      fontFamily: 'monospace',
+      fontFamily: 'VT323, monospace',
       fontSize: `${size}px`,
       color: COLORS.greenText,
       align: 'center',

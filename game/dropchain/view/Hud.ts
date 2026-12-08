@@ -91,7 +91,7 @@ export class Hud {
     }: HudHandlers,
   ) {
     const text = (size: number): Phaser.Types.GameObjects.Text.TextStyle => ({
-      fontFamily: 'monospace',
+      fontFamily: 'VT323, monospace',
       fontSize: `${size}px`,
       color: COLORS.greenText,
       align: 'center',

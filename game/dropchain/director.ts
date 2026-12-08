@@ -82,7 +82,7 @@ export class ReplayDirector {
     this.flyText = rig.build('hud', () =>
       scene.add
         .text(0, 0, '', {
-          fontFamily: 'monospace',
+          fontFamily: 'VT323, monospace',
           fontSize: '40px',
           fontStyle: 'bold',
           color: '#ffffff',

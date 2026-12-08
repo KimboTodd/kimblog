@@ -50,7 +50,7 @@ export class SettingsView {
       .setInteractive()
     const heading = scene.add
       .text(title.x, title.y, 'SETTINGS', {
-        fontFamily: 'monospace',
+        fontFamily: 'VT323, monospace',
         fontSize: '40px',
         fontStyle: 'bold',
         color: COLORS.greenText,

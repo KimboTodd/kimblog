@@ -31,7 +31,7 @@ export class TutorialView {
     this.scene = scene
     const { top, height, skip } = TUTORIAL_PANEL
     const style = (size: number): Phaser.Types.GameObjects.Text.TextStyle => ({
-      fontFamily: 'monospace',
+      fontFamily: 'VT323, monospace',
       fontSize: `${size}px`,
       color: COLORS.greenText,
     })
