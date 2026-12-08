@@ -2,6 +2,7 @@ import * as Phaser from 'phaser'
 import type { ActiveLink, CellValue } from '../../../lib/dropchain/engine'
 import { EMPTY, LINK, UNBREAKABLE } from '../../../lib/dropchain/links'
 import type { Position } from '../../../lib/dropchain/types'
+import { escalation } from '../effects'
 import { fallDuration, type Timing } from '../timing'
 import {
   CELL,
@@ -363,7 +364,7 @@ export class BoardView {
   pop(chain: Position[], points: number, beat: number): void {
     const cx = chain.reduce((n, c) => n + cellCenterX(c.x), 0) / chain.length
     const cy = chain.reduce((n, c) => n + cellCenterY(c.y), 0) / chain.length
-    const size = Math.min(56, 34 + 4 * (beat - 1))
+    const size = Math.round(30 + 27 * escalation(beat))
     const text = this.scene.add
       .text(cx, cy, `+${points}`, {
         ...LABEL_STYLE,

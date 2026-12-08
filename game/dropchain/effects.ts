@@ -97,8 +97,8 @@ export const shakeVector = (
   kind: ShakeKind,
   width: number,
   height: number,
+  intensity = shakeFor(kind).intensity,
 ): { x: number; y: number } => {
-  const { intensity } = shakeFor(kind)
   return {
     x: Math.min(intensity, MAX_SHAKE_PX / width),
     y: Math.min(intensity, MAX_SHAKE_PX / height),
@@ -170,17 +170,30 @@ export const glowActive = (): boolean =>
 
 export type Glow = { strength: number; alpha: number }
 
-/** Ceiling for the glow so even a long chain stays soft. */
-export const MAX_GLOW_STRENGTH = 3
+/** Beat at which every cascade ramp reaches its top; later beats hold there. */
+export const ESCALATION_BEATS = 10
+
+/**
+ * Progress through the cascade ramps for beat `n` (1-based): 0 at `from`,
+ * 1 at `ESCALATION_BEATS`, clamped at both ends. Every ramp reads this, so
+ * beat 10 is the top of each one.
+ */
+export const escalation = (n: number, from = 1): number => {
+  const t = (n - from) / (ESCALATION_BEATS - from)
+  return Math.min(1, Math.max(0, t))
+}
+
+/** Ceiling for the glow so a long chain stays soft (reached at beat 10). */
+export const MAX_GLOW_STRENGTH = 4
 
 /**
  * The scored-link glow for beat `n` (1-based): a 1-chain is faint and tight,
- * each later beat a little stronger, capped.
+ * rising to the ceiling at beat 10.
  */
 export const glowFor = (n: number): Glow => {
-  const step = Math.max(0, n - 1)
+  const t = escalation(n)
   return {
-    strength: Math.min(MAX_GLOW_STRENGTH, 1 + 0.6 * step),
-    alpha: Math.min(0.9, 0.45 + 0.15 * step),
+    strength: 1 + (MAX_GLOW_STRENGTH - 1) * t,
+    alpha: 0.3 + 0.7 * t,
   }
 }

@@ -26,8 +26,8 @@ export const TIMING = {
   glow: 100,
   /** Hit-stop before each break: base + perStep × step, capped. */
   hitStopBase: 60,
-  hitStopPerStep: 15,
-  hitStopMax: 120,
+  hitStopPerStep: 12,
+  hitStopMax: 170,
   /** Break: scored cells grow and fade. */
   break: 260,
   /** "+points" pop rises and fades. */

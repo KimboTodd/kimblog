@@ -8,9 +8,11 @@
 import * as Phaser from 'phaser'
 import type { Cue, CueCell } from '../cues'
 import {
+  escalation,
   FLASH,
   glowActive,
   glowFor,
+  MAX_SHAKE_PX,
   MIN_FLASH_GAP_MS,
   reducedEffects,
   type ShakeKind,
@@ -22,8 +24,14 @@ import type { CameraRig } from '../view/cameras'
 import type { Hud } from '../view/Hud'
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../view/layout'
 
-/** The cascade beat ("CHAIN ×n") that shakes the screen. */
+/** The first cascade beat ("CHAIN ×n") that shakes the screen. */
 export const CHAIN_SHAKE_AT = 3
+
+/**
+ * The chain shake's ceiling at beat 10: the 6 px offset cap on the width, so
+ * the shake grows until the cap rather than past it.
+ */
+const CHAIN_SHAKE_TOP = MAX_SHAKE_PX / GAME_WIDTH
 
 export class CueFx {
   /** Camera shakes started so far (for the test API). */
@@ -60,8 +68,9 @@ export class CueFx {
   show(cue: Cue): void {
     switch (cue.type) {
       case 'beat':
-        // One shake per cascade, when the chain reaches 3 links.
-        if (cue.n === CHAIN_SHAKE_AT) this.shake('chain')
+        // A shake from the third link on, a little harder each beat to beat 10.
+        if (cue.n >= CHAIN_SHAKE_AT)
+          this.shake('chain', this.chainIntensity(cue.n))
         break
       case 'popBeat':
         this.board.pop(cue.cells, cue.points, cue.n)
@@ -84,15 +93,21 @@ export class CueFx {
     }
   }
 
+  /** The chain shake for beat `n`: the preset at CHAIN_SHAKE_AT, rising to the top by beat 10. */
+  private chainIntensity(n: number): number {
+    const low = shakeFor('chain').intensity
+    return low + (CHAIN_SHAKE_TOP - low) * escalation(n, CHAIN_SHAKE_AT)
+  }
+
   /**
    * A short camera shake. Skipped with reduced effects. `force` stays off, so
    * a shake already running is not restarted or stacked.
    */
-  private shake(kind: ShakeKind): void {
+  private shake(kind: ShakeKind, intensity?: number): void {
     const camera = this.rig.board
     if (reducedEffects() || camera.shakeEffect.isRunning) return
     const { duration } = shakeFor(kind)
-    const { x, y } = shakeVector(kind, camera.width, camera.height)
+    const { x, y } = shakeVector(kind, camera.width, camera.height, intensity)
     camera.shake(duration, new Phaser.Math.Vector2(x, y), false)
     this.shakes += 1
   }

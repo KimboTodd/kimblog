@@ -40,7 +40,8 @@ test('the scripted cascade drop plays the recorded cues', async ({ page }) => {
   expect(delta).toEqual({
     // Fall + land; one ladder note per scored beat (no commit chime); one push warning.
     sounds: { step: 2, land: 1, score: 6, gameOver: 0, move: 0, warn: 1 },
-    shakes: 2,
+    // Row push + a chain shake on each beat from the third link on.
+    shakes: 4,
     flashes: 1,
   })
   expect(after.sounds).toEqual({
