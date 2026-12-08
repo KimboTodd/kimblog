@@ -1,6 +1,10 @@
 import type * as Phaser from 'phaser'
-import type { PipMeter as Meter } from '../../../lib/dropchain/pips'
-import type { Action } from '../input/controls'
+import type {
+  Action,
+  PipMeter as Meter,
+  Orientation,
+  Stats,
+} from '../../../lib/dropchain/types'
 import { addButton, type Button } from './Button'
 import {
   BOARD_BOTTOM,
@@ -10,7 +14,6 @@ import {
   COLORS,
   GAME_WIDTH,
   HUD,
-  type Orientation,
   SHARE_BUTTON,
   SHARE_NOTE_TOP,
   START_BUTTON,
@@ -43,9 +46,7 @@ const drawGear = (g: Phaser.GameObjects.Graphics): void => {
   }
 }
 
-export type Stats = { score: number; level: number; linksDropped: number }
-
-export type HudHandlers = {
+type HudHandlers = {
   act: (action: Action) => boolean
   showInstructions: () => void
   toggleMute: () => void

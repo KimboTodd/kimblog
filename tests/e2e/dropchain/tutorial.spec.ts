@@ -14,12 +14,8 @@ import {
   GAP,
   TUTORIAL_PANEL,
 } from '../../../game/dropchain/view/layout'
-import {
-  createState,
-  drop,
-  type EngineEvent,
-  move,
-} from '../../../lib/dropchain/engine'
+import { createState, drop, move } from '../../../lib/dropchain/engine'
+import type { EngineEvent } from '../../../lib/dropchain/types'
 import {
   clickSettingsRow,
   cssScale,

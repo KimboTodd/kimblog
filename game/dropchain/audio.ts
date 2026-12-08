@@ -1,12 +1,11 @@
 import type * as Phaser from 'phaser'
+import type { AudioSettings } from '../../lib/dropchain/types'
 import {
-  type AudioSettings,
   loadAudioSettings,
   sanitizeAudio,
   saveAudioSettings,
   sfxDetune,
 } from './audioSettings'
-
 /** Sound keys → file names (without extension) under the asset base. */
 export const SOUNDS = {
   step: 'glass_002',
@@ -15,7 +14,7 @@ export const SOUNDS = {
   gameOver: 'error_003',
 } as const
 
-export type SoundKey = keyof typeof SOUNDS
+type SoundKey = keyof typeof SOUNDS
 
 /** What a play is counted as: the sound key, or a variant that reuses one. */
 export type SoundLabel = SoundKey | 'move' | 'warn'

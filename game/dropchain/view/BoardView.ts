@@ -1,7 +1,12 @@
 import * as Phaser from 'phaser'
-import type { ActiveLink, CellValue } from '../../../lib/dropchain/engine'
 import { EMPTY, LINK, UNBREAKABLE } from '../../../lib/dropchain/links'
-import type { Position } from '../../../lib/dropchain/types'
+import type {
+  ActiveLink,
+  BoardModel,
+  CellValue,
+  Fall,
+  Position,
+} from '../../../lib/dropchain/types'
 import {
   burstPlan,
   escalation,
@@ -25,7 +30,6 @@ import {
   ROWS,
 } from './layout'
 import { css } from './palette'
-import type { BoardModel, Fall } from './replay'
 
 /** Draw depth of the burst particles: over tiles and glow groups (depth 0). */
 const FX_DEPTH = 10

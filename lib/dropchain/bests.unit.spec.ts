@@ -1,13 +1,12 @@
 import { expect, test } from '@playwright/test'
 import {
   BESTS_KEY,
-  type Bests,
-  type BestsStorage,
   emptyBests,
   loadBests,
   mergeBests,
   saveBests,
 } from './bests'
+import type { Bests, BestsStorage } from './types'
 
 const memoryStorage = (initial: Record<string, string> = {}): BestsStorage => {
   const data = { ...initial }

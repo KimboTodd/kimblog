@@ -3,12 +3,16 @@
  * drop's events into the run (see lib runStats) and, at game over, merges and
  * saves the bests once per game.
  */
-import { type Bests, emptyBests } from '../../lib/dropchain/bests'
-import type { EngineEvent, EngineState } from '../../lib/dropchain/engine'
-import { addDrop, bestLines } from '../../lib/dropchain/runStats'
-import { saveRunBests } from './bestsStore'
-import type { BestsInfo } from './testApi'
 
+import { emptyBests } from '../../lib/dropchain/bests'
+import { addDrop, bestLines } from '../../lib/dropchain/runStats'
+import type {
+  Bests,
+  BestsInfo,
+  EngineEvent,
+  EngineState,
+} from '../../lib/dropchain/types'
+import { saveRunBests } from './bestsStore'
 export class RunRecord {
   private run: Bests = emptyBests()
   /** The game over's merged bests; set once (the save guard) per game. */

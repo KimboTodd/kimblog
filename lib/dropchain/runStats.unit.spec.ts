@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { type Bests, emptyBests, mergeBests } from './bests'
-import type { EngineEvent } from './engine'
+import { emptyBests, mergeBests } from './bests'
 import { addDrop, bestLines, dropStats } from './runStats'
+import type { Bests, EngineEvent } from './types'
 
 const bests = (over: Partial<Bests> = {}): Bests => ({
   ...emptyBests(),

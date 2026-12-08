@@ -2,16 +2,7 @@
  * Audio settings and SFX variation: the pure part of the audio module
  * (no Phaser, no Next), so specs can import it.
  */
-
-export type AudioSettings = {
-  /** Overall volume, 0–1. */
-  master: number
-  /** Sound-effect volume, 0–1. */
-  sfx: number
-  /** Music volume, 0–1 (no music yet; stored for when it lands). */
-  music: number
-  muted: boolean
-}
+import type { AudioSettings } from '../../lib/dropchain/types'
 
 export const DEFAULT_AUDIO: Readonly<AudioSettings> = {
   master: 1,

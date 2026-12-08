@@ -6,26 +6,21 @@
  * drawn. After a full replay the model must equal the engine's final state;
  * `sameBoard` checks that. No Phaser imports: this file is unit-testable.
  */
-import {
-  type ActiveLink,
-  type CellValue,
-  type Chain,
-  type EngineEvent,
-  type EngineState,
-  pointsFor,
-} from '../../../lib/dropchain/engine'
+
+import { pointsFor } from '../../../lib/dropchain/engine'
 import { GRID_HEIGHT, GRID_WIDTH } from '../../../lib/dropchain/grid'
 import { EMPTY, UNBREAKABLE } from '../../../lib/dropchain/links'
-import type { Position } from '../../../lib/dropchain/types'
-
-export type ScoredEvent = Extract<EngineEvent, { type: 'scored' }>
-
-export type BoardModel = {
-  /** Settled cell values, `grid[y][x]`; EMPTY (0) is an empty cell. */
-  grid: number[][]
-  /** The falling or waiting link, drawn on top of the grid. */
-  active: ActiveLink | null
-}
+import type {
+  ActiveLink,
+  BoardModel,
+  CellValue,
+  Chain,
+  EngineEvent,
+  EngineState,
+  Fall,
+  Position,
+  ScoredEvent,
+} from '../../../lib/dropchain/types'
 
 export const modelFromState = (state: EngineState): BoardModel => ({
   grid: state.grid.map(row => row.map(([value]) => value)),
@@ -120,8 +115,6 @@ export const applyViewEvent = (
   return applyEvent(model, e)
 }
 
-export type Fall = { from: Position; to: Position; rows: number }
-
 /**
  * Collapses consecutive gravity passes (each moves cells one row) into one
  * fall per cell, so a cell dropping three rows animates as one motion.
@@ -142,7 +135,7 @@ export const mergeFalls = (
 }
 
 /** One beat of a cascade: a single scoring chain breaking. */
-export type Beat = {
+type Beat = {
   axis: Chain['axis']
   /** Every cell of the chain (for placing the "+points" pop). */
   chain: CellValue[]

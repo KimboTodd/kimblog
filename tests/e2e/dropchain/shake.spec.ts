@@ -3,18 +3,19 @@
  * game shakes on a row push, a 3-chain and game over, but not with reduced
  * effects. Tests count `effects().shakes` instead of looking at pixels.
  */
+
 import { expect, type Page } from '@playwright/test'
 import {
   EFFECTS_KEY,
   MAX_SHAKE_INTENSITY,
   MAX_SHAKE_MS,
   MAX_SHAKE_PX,
-  type ShakeKind,
   shakeFor,
   shakeVector,
 } from '../../../game/dropchain/effects'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../../game/dropchain/testApi'
+import type { ShakeKind } from '../../../lib/dropchain/types'
 import {
   openGame,
   playDrops,

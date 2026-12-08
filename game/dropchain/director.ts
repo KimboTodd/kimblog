@@ -2,51 +2,47 @@
  * Replay choreography: turns one drop's engine events into timed view steps
  * (drop, landing, each cascade beat, score count-up, row push, game over).
  * Owner: gameplay sequencing. It decides WHEN things happen and emits cues
- * (see `cues.ts`) for sound and effects; it never picks a sound or an effect.
+ * (see `Cue`) for sound and effects; it never picks a sound or an effect.
  * Phaser objects it drives: BoardView, Hud and the score fly-out text. The
  * Play scene owns input, pause, the tutorial and engine state, and supplies
  * them through `DirectorHost`.
  */
+
 import * as Phaser from 'phaser'
+import { isPushWarning, pipMeter } from '../../lib/dropchain/pips'
 import type {
+  BeatRecord,
+  BoardModel,
+  Cue,
   EngineEvent,
   EngineResult,
   EngineState,
-} from '../../lib/dropchain/engine'
-import {
-  isPushWarning,
-  type PipMeter,
-  pipMeter,
-} from '../../lib/dropchain/pips'
-import type { Cue } from './cues'
+  LadderInfo,
+  PipMeter,
+  ScoredEvent,
+  Stats,
+} from '../../lib/dropchain/types'
 import { reducedEffects } from './effects'
 import { cascadeTotal } from './score'
 import { ladderFor } from './sound/cueSound'
-import type { BeatRecord, LadderInfo } from './testApi'
 import { fallDuration, hitStop, stepPeriod, type Timing } from './timing'
 import type { BoardView } from './view/BoardView'
 import type { CameraRig } from './view/cameras'
-import type { Hud, Stats } from './view/Hud'
+import type { Hud } from './view/Hud'
 import { COLORS } from './view/layout'
-import {
-  type BoardModel,
-  beatsOf,
-  mergeFalls,
-  type ScoredEvent,
-  viewOrder,
-} from './view/replay'
+import { beatsOf, mergeFalls, viewOrder } from './view/replay'
 
 type GravityEvent = Extract<EngineEvent, { type: 'gravity' }>
 
 /** What the director needs from the scene. */
-export type DirectorHost = {
+type DirectorHost = {
   board: BoardView
   hud: Hud
   timing(): Timing
   inTutorial(): boolean
   /** The replayed model, for the staging link. */
   model(): BoardModel | null
-  /** Sound and effects for a moment (see `cues.ts`). */
+  /** Sound and effects for a moment (see `Cue`). */
   cue(cue: Cue): void
   /** Applies a view event to the replayed model. */
   track(e: EngineEvent): void

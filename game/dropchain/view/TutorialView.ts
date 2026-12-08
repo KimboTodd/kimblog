@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser'
-import type { InputMode, TutorialStep } from '../tutorial'
+import type { InputMode, TutorialStep } from '../../../lib/dropchain/types'
 import { addButton } from './Button'
 import {
   BOARD_LEFT,

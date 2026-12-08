@@ -1,21 +1,28 @@
 import * as Phaser from 'phaser'
 import {
   attemptToday,
-  type DailyResult,
   dailyDate,
   dailySeed,
   shareText,
 } from '../../../lib/dropchain/daily'
-import {
-  createState,
-  drop,
-  type EngineEvent,
-  type EngineResult,
-  type EngineState,
-  move,
-  type Preset,
-} from '../../../lib/dropchain/engine'
-import { type PipMeter, pipMeter } from '../../../lib/dropchain/pips'
+import { createState, drop, move } from '../../../lib/dropchain/engine'
+import { pipMeter } from '../../../lib/dropchain/pips'
+import type {
+  Action,
+  BoardModel,
+  Cue,
+  DailyInfo,
+  DailyResult,
+  EngineEvent,
+  EngineResult,
+  EngineState,
+  Orientation,
+  Phase,
+  PipMeter,
+  Preset,
+  RunMode,
+  Stats,
+} from '../../../lib/dropchain/types'
 import {
   applyAudio,
   audioSettings,
@@ -24,7 +31,6 @@ import {
   resumeAudio,
   toggleMute,
 } from '../audio'
-import { type Cue } from '../cues'
 import { saveDailyOnce, storedDaily } from '../dailyStore'
 import { ReplayDirector } from '../director'
 import { bindBus, EVENTS, EventBus, markSceneReady } from '../EventBus'
@@ -32,27 +38,20 @@ import { reducedEffects, setReducedEffects } from '../effects'
 import { requestFullscreen, shouldRequestFullscreen } from '../fullscreen'
 import { CueFx } from '../fx/cueFx'
 import { walkTo } from '../input/aim'
-import {
-  type Action,
-  bindControls,
-  setKeyboardCapture,
-} from '../input/controls'
+import { bindControls, setKeyboardCapture } from '../input/controls'
 import { REGISTRY } from '../options'
 import { bindAutoPause, freezeReplay, nextPaused, thawReplay } from '../pause'
 import { RunRecord } from '../runRecord'
 import { playCue } from '../sound/cueSound'
-import type { DailyInfo, Phase, RunMode, TestTarget } from '../testApi'
 import { FAST_FORWARD, scaleTiming, type Timing } from '../timing'
 import { TUTORIAL_SEED, tutorialDone } from '../tutorial'
 import { TutorialFlow } from '../tutorialFlow'
 import { BoardView } from '../view/BoardView'
 import { CameraRig } from '../view/cameras'
-import { Hud, type Stats } from '../view/Hud'
-import type { Orientation } from '../view/layout'
+import { Hud } from '../view/Hud'
 import { PauseView } from '../view/PauseView'
 import {
   applyViewEvent,
-  type BoardModel,
   emptyModel,
   modelFromState,
   sameBoard,
@@ -62,7 +61,7 @@ import { TutorialView } from '../view/TutorialView'
 
 export const randomSeed = (): number => (Math.random() * 2 ** 32) >>> 0
 
-export class Play extends Phaser.Scene implements TestTarget {
+export class Play extends Phaser.Scene {
   private board!: BoardView
   rig!: CameraRig
   hud!: Hud
@@ -226,13 +225,13 @@ export class Play extends Phaser.Scene implements TestTarget {
     }
   }
 
-  /** Something happened: play its sound and show its effect (see cues.ts). */
+  /** Something happened: play its sound and show its effect (see `Cue`). */
   private cue(cue: Cue): void {
     playCue(this, cue)
     this.fx.show(cue)
   }
 
-  // Read by the test API (TestTarget).
+  // Read by the test API (its TestTarget type).
   get orientation(): Orientation {
     return this.orientationNow()
   }

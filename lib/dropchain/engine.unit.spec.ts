@@ -21,17 +21,12 @@
  * scoring step, where linksBroken accumulates over the whole cascade and a
  * cell that scores in both its row and its column counts twice.
  */
+
 import { expect, test } from '@playwright/test'
-import {
-  createState,
-  drop,
-  type EngineEvent,
-  type EngineState,
-  move,
-  pointsFor,
-} from './engine'
+import { createState, drop, move, pointsFor } from './engine'
 import { GRID_HEIGHT, GRID_WIDTH } from './grid'
 import { EMPTY, UNBREAKABLE } from './links'
+import type { EngineEvent, EngineState } from './types'
 import { type Cell, CellState, type Grid } from './types'
 
 /** Build a grid from 8 strings of 7 chars: '.' is empty, digits are links. */

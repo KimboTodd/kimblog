@@ -3,6 +3,7 @@
  * Next, so specs can import it. Screen shake and flashes do nothing while
  * reduced effects is on.
  */
+import type { ShakeKind } from '../../lib/dropchain/types'
 
 /** localStorage key for the saved choice ("true" or "false"). */
 export const EFFECTS_KEY = 'dropchain:effects'
@@ -58,8 +59,7 @@ export const setReducedEffects = (value: boolean): void => {
 /** The first cascade beat ("CHAIN ×n") that shakes the screen and buzzes. */
 export const CHAIN_SHAKE_AT = 3
 
-export type ShakeKind = 'rowPush' | 'chain' | 'gameOver'
-export type Shake = { duration: number; intensity: number }
+type Shake = { duration: number; intensity: number }
 
 /** Hard ceilings: a shake is at most this strong (fraction of the canvas) and long. */
 export const MAX_SHAKE_INTENSITY = 0.012
@@ -171,7 +171,7 @@ export const setGlowSetting = (value: boolean): void => {
 export const glowActive = (): boolean =>
   glowEnabled(reducedEffects(), glowSettingOn())
 
-export type Glow = { strength: number; alpha: number }
+type Glow = { strength: number; alpha: number }
 
 /** Beat at which every cascade ramp reaches its top; later beats hold there. */
 export const ESCALATION_BEATS = 10

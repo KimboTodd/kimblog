@@ -24,7 +24,7 @@ import * as Phaser from 'phaser'
  * on a shaking board lands on the cell's resting position, at most a few px
  * off).
  */
-export type Layer = 'board' | 'hud'
+type Layer = 'board' | 'hud'
 
 export class CameraRig {
   readonly board: Phaser.Cameras.Scene2D.Camera

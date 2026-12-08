@@ -2,15 +2,16 @@
  * The daily puzzle in the live game: a date-seeded run, one attempt per day,
  * the saved result and the share text. Practice is never saved as a daily.
  */
+
 import { expect, type Page, test } from '@playwright/test'
 import { SHARE_BUTTON } from '../../../game/dropchain/view/layout'
 import {
   DAILY_KEY,
-  type DailyResult,
   dailyDate,
   dailySeed,
   shareText,
 } from '../../../lib/dropchain/daily'
+import type { DailyResult } from '../../../lib/dropchain/types'
 import {
   openGame,
   QUIET_SEED,

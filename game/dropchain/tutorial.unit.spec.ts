@@ -1,10 +1,6 @@
 import { expect, test } from '@playwright/test'
-import {
-  createState,
-  drop,
-  type EngineEvent,
-  move,
-} from '../../lib/dropchain/engine'
+import { createState, drop, move } from '../../lib/dropchain/engine'
+import type { EngineEvent } from '../../lib/dropchain/types'
 import { gridOf, TUTORIAL, TUTORIAL_DONE_KEY, TUTORIAL_SEED } from './tutorial'
 import {
   CELL,

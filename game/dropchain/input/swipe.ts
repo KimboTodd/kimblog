@@ -3,7 +3,7 @@ export const SWIPE_MIN_DISTANCE = 40
 /** A swipe is quick; slower drags are neither swipes nor taps. */
 export const SWIPE_MAX_MS = 300
 
-export type Gesture =
+type Gesture =
   | { kind: 'tap' }
   | { kind: 'swipe'; direction: 'left' | 'right' | 'down'; steps: number }
   | { kind: 'none' }

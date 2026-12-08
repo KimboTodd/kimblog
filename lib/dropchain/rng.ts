@@ -1,8 +1,4 @@
-/** A random source returning floats in [0, 1). `state` resumes the sequence. */
-export type Rng = {
-  next: () => number
-  readonly state: number
-}
+import type { Rng } from './types'
 
 /**
  * Seedable mulberry32 PRNG. `createRng(rng.state)` continues the same

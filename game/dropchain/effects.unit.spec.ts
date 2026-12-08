@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type { ShakeKind } from '../../lib/dropchain/types'
 import {
   burstPerCell,
   burstPlan,
@@ -21,7 +22,6 @@ import {
   particleTint,
   resolveGlowSetting,
   resolveReducedEffects,
-  type ShakeKind,
   shakeFor,
   shakeVector,
 } from './effects'

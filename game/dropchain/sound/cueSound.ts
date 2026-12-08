@@ -2,14 +2,13 @@
  * Cue -> sound. Owner: sound. The one place that maps game cues to samples,
  * rates and gains, and the one place that turns a beat number into a ladder
  * pitch. Low-level playback, loading and settings stay in `../audio.ts`.
- * No scene logic: the scene only emits cues (see `../cues.ts`).
+ * No scene logic: the scene only emits cues (see `Cue`).
  */
-import type * as Phaser from 'phaser'
-import { playBeat, playSound } from '../audio'
-import type { Cue } from '../cues'
-import { ladderRate, ladderStep } from '../ladder'
-import type { LadderInfo } from '../testApi'
 
+import type * as Phaser from 'phaser'
+import type { Cue, LadderInfo } from '../../../lib/dropchain/types'
+import { playBeat, playSound } from '../audio'
+import { ladderRate, ladderStep } from '../ladder'
 /**
  * The move tick: placeholder, the 'step' sound higher and quieter. The user
  * will author a real 8-bit move sound in ChipTone to replace it.

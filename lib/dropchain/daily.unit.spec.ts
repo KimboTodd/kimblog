@@ -1,18 +1,18 @@
 /**
  * Daily puzzle core (pure module, no browser page; runs in the Playwright runner).
  */
+
 import { expect, test } from '@playwright/test'
 import {
   attemptToday,
   DAILY_KEY,
-  type DailyResult,
-  type DailyStorage,
   dailyDate,
   dailySeed,
   loadDaily,
   saveDaily,
   shareText,
 } from './daily'
+import type { DailyResult, DailyStorage } from './types'
 
 const memoryStorage = (initial: Record<string, string> = {}): DailyStorage => {
   const data = { ...initial }

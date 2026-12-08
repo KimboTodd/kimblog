@@ -1,74 +1,39 @@
 import type * as Phaser from 'phaser'
-import type { Bests, MergeResult } from '../../lib/dropchain/bests'
-import type { DailyResult } from '../../lib/dropchain/daily'
-import type { EngineState } from '../../lib/dropchain/engine'
-import type { PipMeter } from '../../lib/dropchain/pips'
+import type {
+  Action,
+  AudioSettings,
+  BeatRecord,
+  Bests,
+  BestsInfo,
+  DailyInfo,
+  DailyResult,
+  EngineState,
+  LadderInfo,
+  MergeResult,
+  Orientation,
+  Phase,
+  PipMeter,
+  TutorialInfo,
+} from '../../lib/dropchain/types'
 import { audioSettings, type SoundLabel, soundCounts } from './audio'
-import type { AudioSettings } from './audioSettings'
 import type { ReplayDirector } from './director'
 import { reducedEffects } from './effects'
 import type { CueFx } from './fx/cueFx'
-import type { Action } from './input/controls'
 import type { RunRecord } from './runRecord'
 import { runningTotals } from './score'
 import type { TutorialFlow } from './tutorialFlow'
 import type { CameraRig } from './view/cameras'
 import type { Hud } from './view/Hud'
-import { type Orientation, WORLD } from './view/layout'
-
-/** A game's mode: today's seeded daily, or a random practice game. */
-export type RunMode = 'daily' | 'practice'
-
-/** The daily puzzle: the current game's mode and seed, and the stored result. */
-export type DailyInfo = {
-  /** The current (or last) game's mode; null before the first game. */
-  mode: RunMode | null
-  seed: number | null
-  /** Today's daily has been played (the title offers practice). */
-  played: boolean
-  /** The stored daily result (any day), or null. */
-  stored: DailyResult | null
-  /** The last SHARE press: the share text, and whether the clipboard took it. */
-  share: { text: string; copied: boolean } | null
-  /** The title's text lines as drawn (empty off the title). */
-  title: string[]
-}
-
-export type Phase = 'title' | 'playing' | 'over'
-
-/** The tutorial step on screen. */
-export type TutorialInfo = {
-  id: string
-  /** 0-based. */
-  index: number
-  total: number
-  /** The prompt as worded for the current input (keys or touch). */
-  prompt: string
-}
+import { WORLD } from './view/layout'
 
 /** The saved audio settings, and whether the sound manager is muted now. */
-export type AudioInfo = AudioSettings & { applied: boolean }
-
-/** One cascade beat as shown: a single chain breaking. */
-export type BeatRecord = {
-  /** Beat number in its cascade (the "CHAIN ×n" count). */
-  combo: number
-  axis: 'row' | 'column'
-  /** Points shown for this beat ("+points"). */
-  points: number
-  cells: { x: number; y: number }[]
-  /** Scene time (ms) when the beat broke. */
-  at: number
-}
-
-/** The finished run's records and the bests after merging it. */
-export type BestsInfo = MergeResult & { run: Bests }
+type AudioInfo = AudioSettings & { applied: boolean }
 
 /** The row-push fill meter as drawn, and warnings shown so far. */
-export type PipsInfo = { filled: number; total: number; warnings: number }
+type PipsInfo = { filled: number; total: number; warnings: number }
 
 /** Reduced-effects state, and the shakes, flashes and glows started. */
-export type EffectsInfo = {
+type EffectsInfo = {
   reduced: boolean
   shakes: number
   flashes: number
@@ -78,14 +43,8 @@ export type EffectsInfo = {
   vibrations: number
 }
 
-/** Each camera's current shake offset in logical px (the HUD's is always 0). */
-export type CameraOffsets = {
-  board: { x: number; y: number }
-  hud: { x: number; y: number }
-}
-
 /** The score build-up: what the HUD shows and the running cascade sum. */
-export type ScoreInfo = {
+type ScoreInfo = {
   /** The score as the HUD shows it (lags the engine's while counting up). */
   displayed: number
   /** Running total of the current (or last) cascade's step points. */
@@ -96,14 +55,11 @@ export type ScoreInfo = {
   counting: boolean
 }
 
-/** The latest cascade beat's place on the pentatonic ladder. */
-export type LadderInfo = { beat: number; step: number; rate: number }
-
 /**
  * `window.__DROPCHAIN__`: a read-mostly handle for E2E tests. Installed only
  * when `createGame` gets `testApi: true` (the page passes it for `?e2e=1`).
  */
-export type DropchainTestApi = {
+type DropchainTestApi = {
   /** The Play scene has been created and accepts input. */
   readonly ready: boolean
   /** No engine events are still being shown (safe to read and act). */
@@ -172,7 +128,7 @@ export type DropchainTestApi = {
 }
 
 /** What the Play scene exposes to the test API. */
-export type TestTarget = {
+type TestTarget = {
   readonly phase: Phase
   readonly paused: boolean
   readonly settingsOpen: boolean

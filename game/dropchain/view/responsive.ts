@@ -1,7 +1,7 @@
 import type * as Phaser from 'phaser'
+import type { Orientation } from '../../../lib/dropchain/types'
 import type { CameraRig } from './cameras'
-import { type Orientation, orientationOf, WORLD } from './layout'
-
+import { orientationOf, WORLD } from './layout'
 /**
  * Canvas pixels per logical px: what makes the canvas backing store match the
  * device pixels it is shown on (CSS size x devicePixelRatio), so strokes land

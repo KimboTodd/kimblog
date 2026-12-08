@@ -7,33 +7,15 @@
  * cascade) and `bestDrop` (most points from one drop) are tracked per run by
  * the caller from engine events; the engine state does not hold them.
  */
+import type {
+  BestDelta,
+  BestField,
+  Bests,
+  BestsStorage,
+  MergeResult,
+} from './types'
 
 export const BESTS_KEY = 'dropchain:best'
-
-export type Bests = {
-  score: number
-  longestChain: number
-  bestDrop: number
-  level: number
-}
-
-export type BestField = keyof Bests
-
-export type BestsStorage = {
-  getItem(key: string): string | null
-  setItem(key: string, value: string): void
-}
-
-export type BestDelta = {
-  /** This run's value minus the previous best (negative if it fell short). */
-  delta: number
-  isNewBest: boolean
-}
-
-export type MergeResult = {
-  bests: Bests
-  deltas: Record<BestField, BestDelta>
-}
 
 const FIELDS: BestField[] = ['score', 'longestChain', 'bestDrop', 'level']
 

@@ -1,10 +1,10 @@
 import type * as Phaser from 'phaser'
-import type { Phase } from './testApi'
+import type { Phase } from '../../lib/dropchain/types'
 
-export type PauseEvent = 'interrupt' | 'resume'
+type PauseEvent = 'interrupt' | 'resume'
 
 /** What decides whether the game may pause. */
-export type PauseContext = {
+type PauseContext = {
   phase: Phase
   /** The instructions modal covers the game and owns the input. */
   locked: boolean

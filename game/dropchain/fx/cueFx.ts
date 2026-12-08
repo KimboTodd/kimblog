@@ -3,10 +3,11 @@
  * the level-up flash, the "+points" pops and the meter pulse, and applies the
  * reduced-effects rules to the shake and flash. Presets and pure maths stay in
  * `../effects.ts`; BoardView and Hud do the drawing. No scene logic: the scene
- * only emits cues (see `../cues.ts`).
+ * only emits cues (see `Cue`).
  */
+
 import * as Phaser from 'phaser'
-import type { Cue, CueCell } from '../cues'
+import type { Cue, Position, ShakeKind } from '../../../lib/dropchain/types'
 import {
   CHAIN_SHAKE_AT,
   escalation,
@@ -16,7 +17,6 @@ import {
   MAX_SHAKE_PX,
   MIN_FLASH_GAP_MS,
   reducedEffects,
-  type ShakeKind,
   shakeFor,
   shakeVector,
 } from '../effects'
@@ -143,7 +143,7 @@ export class CueFx {
    * A soft glow on the scored cells: one filter group per beat, quieter on
    * early beats. Skipped when the glow setting is off or effects are reduced.
    */
-  private glow(cells: CueCell[], n: number): void {
+  private glow(cells: Position[], n: number): void {
     if (!glowActive()) return
     const { strength, alpha } = glowFor(n)
     if (this.board.halo(cells, strength, alpha)) this.glows += 1
@@ -153,7 +153,7 @@ export class CueFx {
    * A particle burst per scored cell. Follows the glow gate: off with reduced
    * effects, and off on a low-end device unless the glow setting is on.
    */
-  private burst(cells: CueCell[], n: number): void {
+  private burst(cells: Position[], n: number): void {
     if (!glowActive()) return
     this.particles += this.board.burst(cells, n)
   }

@@ -1,11 +1,9 @@
-import { type BestField, type Bests, type MergeResult } from './bests'
-import type { EngineEvent } from './engine'
-
 /**
  * What one drop's events add to the run's records. `points` sums every
  * `scored` event of the drop (including a row push's cascade); `chain` is the
  * largest cumulative `linksBroken` of any cascade in it (0 if nothing broke).
  */
+import type { BestField, Bests, EngineEvent, MergeResult } from './types'
 export const dropStats = (
   events: EngineEvent[],
 ): { points: number; chain: number } => {

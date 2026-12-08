@@ -2,27 +2,10 @@
  * The first-run tutorial: a short script of preset boards and the flag that
  * remembers it was done. Pure TS (no Phaser, no Next) so specs can import it.
  */
-import type { Preset } from '../../lib/dropchain/engine'
+
 import { EMPTY } from '../../lib/dropchain/links'
+import type { InputMode, Preset, TutorialStep } from '../../lib/dropchain/types'
 import { type Cell, CellState, type Grid } from '../../lib/dropchain/types'
-
-export type InputMode = 'keys' | 'touch'
-
-export type TutorialStep = {
-  id: 'move' | 'drop' | 'chain' | 'unlock' | 'combo' | 'push'
-  title: string
-  /** The prompt, worded for keys or touch. */
-  prompt: Record<InputMode, string>
-  /** The column to aim at; drops anywhere else are rejected. */
-  target: number
-  /**
-   * `move` steps finish when the link is over `target`; `drop` steps when
-   * the drop's replay ends.
-   */
-  goal: 'move' | 'drop'
-  /** A fresh board for this step; without one the step continues the last. */
-  preset?: Preset
-}
 
 /** Seed for every tutorial board: fixes the values of unlocked (0)s. */
 export const TUTORIAL_SEED = 1

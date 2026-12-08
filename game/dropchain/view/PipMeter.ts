@@ -1,6 +1,10 @@
 import type * as Phaser from 'phaser'
-import { type PipMeter as Meter, pipMeter } from '../../../lib/dropchain/pips'
-import { COLORS, HUD, type Orientation } from './layout'
+import { pipMeter } from '../../../lib/dropchain/pips'
+import type {
+  PipMeter as Meter,
+  Orientation,
+} from '../../../lib/dropchain/types'
+import { COLORS, HUD } from './layout'
 
 /** Pulse: the bar swells vertically and back, twice (well under 3 flashes/s). */
 const PULSE_SCALE_Y = 1.7

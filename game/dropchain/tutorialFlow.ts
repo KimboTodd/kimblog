@@ -4,17 +4,16 @@
  * state; it supplies them through `TutorialHost` and asks this class only
  * "is a tutorial running" and "what does the current step allow".
  */
-import type { Preset } from '../../lib/dropchain/engine'
-import type { TutorialInfo } from './testApi'
-import {
-  type InputMode,
-  markTutorialDone,
-  TUTORIAL,
-  type TutorialStep,
-} from './tutorial'
+import type {
+  InputMode,
+  Preset,
+  TutorialInfo,
+  TutorialStep,
+} from '../../lib/dropchain/types'
+import { markTutorialDone, TUTORIAL } from './tutorial'
 import type { TutorialView } from './view/TutorialView'
 
-export type TutorialHost = {
+type TutorialHost = {
   /** A step brings a fresh board: load it from `preset`. */
   loadPreset(preset: Preset): void
   /** The last step ended. */

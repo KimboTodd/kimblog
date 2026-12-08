@@ -1,4 +1,10 @@
-import { CellState, Grid, Player, Position } from './types'
+import { CellState, Grid, Position } from './types'
+
+type Player = {
+  pos: Position
+  content: number
+  collided: boolean
+}
 
 // Check that the next row/col to move isn't undefined, if so this is out of bounds
 const isMoveOutOfBounds = (grid: Grid, nextY: number, nextX: number) =>

@@ -1,10 +1,7 @@
 /** Pure input rule: the moves that bring the staged link to a tapped column. */
-import {
-  type EngineResult,
-  type EngineState,
-  move,
-} from '../../../lib/dropchain/engine'
 
+import { move } from '../../../lib/dropchain/engine'
+import type { EngineResult, EngineState } from '../../../lib/dropchain/types'
 /**
  * Steps the link one column at a time toward `column` until it arrives or a
  * move does nothing. Events are empty when it cannot move at all.

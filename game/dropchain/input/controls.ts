@@ -1,10 +1,9 @@
 import type * as Phaser from 'phaser'
+import type { Action } from '../../../lib/dropchain/types'
 import { CELL, columnAt, GAP } from '../view/layout'
 import { classifyGesture } from './swipe'
 
-export type Action = 'left' | 'right' | 'drop' | 'start'
-
-export type ControlHandlers = {
+type ControlHandlers = {
   /** Returns false when the action was ignored (busy, wrong phase, locked). */
   act: (action: Action) => boolean
   /** Tap on a board column: aim there, or drop if already aimed there. */

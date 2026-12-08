@@ -1,9 +1,8 @@
 import { LINKS_PER_ROW_PUSH } from './engine'
+import type { PipMeter } from './types'
 
 /** Boxes in the meter: one per link in play between row pushes. */
 export const PIP_COUNT = LINKS_PER_ROW_PUSH
-
-export type PipMeter = { filled: number; total: number; full: boolean }
 
 /**
  * The fill meter for the engine's `linksDropped`, which counts the staged

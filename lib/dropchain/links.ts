@@ -10,8 +10,8 @@ import {
   linkYellow,
   unbreakable,
 } from '../../game/dropchain/view/palette'
-import { mathRandomRng, type Rng } from './rng'
-import type { Link } from './types'
+import { mathRandomRng } from './rng'
+import type { Link, Rng } from './types'
 
 // Colours come from the NES palette (see game/dropchain/view/palette.ts).
 export const LINK: Link[] = [

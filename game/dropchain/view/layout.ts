@@ -1,4 +1,5 @@
 import { GRID_HEIGHT, GRID_WIDTH } from '../../../lib/dropchain/grid'
+import type { Box, Orientation } from '../../../lib/dropchain/types'
 import { background, cellFill, css, gridGreen } from './palette'
 
 /** Logical game size (portrait). Scale.FIT maps it onto the screen. */
@@ -19,13 +20,8 @@ export const BOARD_BOTTOM = BOARD_TOP + ROWS * (CELL + GAP) - GAP + STAGING_GAP
 /** Portrait top bar: score, level and link count, and the small "?" button. */
 const STAT_Y = 56
 
-export type Orientation = 'portrait' | 'landscape'
-
-/** A button's center and size (logical px). */
-export type Box = { x: number; y: number; width: number; height: number }
-
 /** Where the HUD pieces sit; the board never moves (see `WORLD`). */
-export type HudLayout = {
+type HudLayout = {
   score: { x: number; y: number; originX: number }
   stats: { x: number; y: number; originX: number }
   /** Row-push fill meter: left edge, vertical center, width and bar height. */

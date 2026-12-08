@@ -1,11 +1,9 @@
-import {
-  type Bests,
-  type BestsStorage,
-  loadBests,
-  type MergeResult,
-  mergeBests,
-  saveBests,
-} from '../../lib/dropchain/bests'
+import { loadBests, mergeBests, saveBests } from '../../lib/dropchain/bests'
+import type {
+  Bests,
+  BestsStorage,
+  MergeResult,
+} from '../../lib/dropchain/types'
 
 const noStore: BestsStorage = { getItem: () => null, setItem: () => {} }
 

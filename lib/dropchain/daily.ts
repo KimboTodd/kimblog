@@ -3,21 +3,9 @@
  * Pure: no DOM, no Phaser; storage is injected like lib/dropchain/bests.ts.
  * Practice mode is never stored; callers just skip saveDaily.
  */
+import type { DailyResult, DailyStorage } from './types'
 
 export const DAILY_KEY = 'dropchain:daily'
-
-export type DailyResult = {
-  /** 'YYYY-MM-DD', the player's local day. */
-  date: string
-  score: number
-  level: number
-  longestChain: number
-}
-
-export type DailyStorage = {
-  getItem(key: string): string | null
-  setItem(key: string, value: string): void
-}
 
 const pad = (n: number, width: number): string => String(n).padStart(width, '0')
 

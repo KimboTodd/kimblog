@@ -7,13 +7,10 @@
  * row push), and every detectable injected bug in replay.ts (mutation check,
  * Dec 2026) failed by seed 7. So the tests run seeds 5 and 7, not a sweep.
  */
+
 import { expect, test } from '@playwright/test'
-import {
-  createState,
-  drop,
-  type EngineEvent,
-  move,
-} from '../../../lib/dropchain/engine'
+import { createState, drop, move } from '../../../lib/dropchain/engine'
+import type { EngineEvent } from '../../../lib/dropchain/types'
 import {
   applyViewEvent,
   beatsOf,

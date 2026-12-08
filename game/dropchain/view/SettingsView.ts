@@ -2,7 +2,7 @@ import type * as Phaser from 'phaser'
 import { addButton, type Button } from './Button'
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SETTINGS_PANEL } from './layout'
 
-export type SettingsHandlers = {
+type SettingsHandlers = {
   toggleEffects: () => void
   toggleSound: () => void
   /** HOW TO PLAY row: opens the instructions (and the tutorial replay). */

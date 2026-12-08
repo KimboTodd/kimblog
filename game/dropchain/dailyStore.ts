@@ -1,10 +1,5 @@
-import {
-  attemptToday,
-  type DailyResult,
-  type DailyStorage,
-  loadDaily,
-  saveDaily,
-} from '../../lib/dropchain/daily'
+import { attemptToday, loadDaily, saveDaily } from '../../lib/dropchain/daily'
+import type { DailyResult, DailyStorage } from '../../lib/dropchain/types'
 
 const noStore: DailyStorage = { getItem: () => null, setItem: () => {} }
 

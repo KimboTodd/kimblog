@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser'
-import { type Box, COLORS } from './layout'
-
+import type { Box } from '../../../lib/dropchain/types'
+import { COLORS } from './layout'
 export type Button = {
   bg: Phaser.GameObjects.Rectangle
   label: Phaser.GameObjects.Text
