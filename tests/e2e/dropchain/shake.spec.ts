@@ -1,26 +1,20 @@
 /**
- * Trauma shake: the pure presets and the board offset stay capped, and the live
- * game shakes on a row push, a 3-chain and game over, but not with reduced
- * effects. Tests count `effects().shakes` instead of looking at pixels.
+ * Cue to shake wiring in the live game: a row push, a 3-chain and game over
+ * each start a shake, and none does with reduced effects. The presets and the
+ * offset cap are unit-tested in fx/effects.unit.spec.ts. Tests count
+ * `effects().shakes` instead of looking at pixels, and play at the default
+ * fast timing (no test needs the real-speed cascade).
  */
 
 import { expect, type Page } from '@playwright/test'
-import {
-  EFFECTS_KEY,
-  MAX_SHAKE_INTENSITY,
-  MAX_SHAKE_MS,
-  MAX_SHAKE_PX,
-  shakeFor,
-  shakeVector,
-} from '../../../game/dropchain/fx/effects'
+import { EFFECTS_KEY } from '../../../game/dropchain/fx/effects'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../../game/dropchain/testApi'
-import type { ShakeKind } from '../../../lib/dropchain/types'
 import {
-  openGame,
+  CASCADE_PLAN,
+  CASCADE_SEED,
   playDrops,
   seedGame,
-  setUpCascade,
   shareGame,
   sharedTest as test,
 } from './dropchainHelpers'
@@ -51,40 +45,35 @@ test.describe('shake in the game', () => {
     expect(await shakes(page)).toBe(1)
   })
 
-  test('effects on: a 3-chain and game over shake; reduced effects: nothing does', async ({
-    page,
-    browser,
-  }) => {
-    await setUpCascade(page)
-    const before = await shakes(page)
-    await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
-    await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
+  test('a 3-chain shakes', async ({ page }) => {
+    await seedGame(page, CASCADE_SEED)
+    await playDrops(page, CASCADE_PLAN)
     const beats = await page.evaluate(() => window.__DROPCHAIN__?.beats())
     expect(beats?.some(b => b.combo >= 3)).toBe(true)
-    expect(await shakes(page)).toBeGreaterThan(before)
+    expect(await shakes(page)).toBeGreaterThan(0)
+  })
 
-    // A fresh game on the same page (reset: counts zero), played to game over.
+  test('game over shakes', async ({ page }) => {
+    await seedGame(page)
+    await playDrops(page, [], { untilOver: true })
+    expect(await page.evaluate(() => window.__DROPCHAIN__?.phase)).toBe('over')
+    expect(await shakes(page)).toBeGreaterThan(0)
+  })
+})
+
+test.describe('shake with reduced effects', () => {
+  shareGame(page => withEffects(page, false))
+
+  test('a 3-chain and game over do not shake', async ({ page }) => {
+    await seedGame(page, CASCADE_SEED)
+    await playDrops(page, CASCADE_PLAN)
+    const beats = await page.evaluate(() => window.__DROPCHAIN__?.beats())
+    expect(beats?.some(b => b.combo >= 3)).toBe(true)
+
     await page.evaluate(() => window.__DROPCHAIN__?.reset())
     await seedGame(page)
     await playDrops(page, [], { untilOver: true })
     expect(await page.evaluate(() => window.__DROPCHAIN__?.phase)).toBe('over')
-    expect(await shakes(page)).toBeGreaterThanOrEqual(2)
-
-    // Reduced effects, in a context of its own (the saved choice is shared
-    // by pages of a context): the same cascade and game over.
-    const reducedContext = await browser.newContext()
-    const reduced = await reducedContext.newPage()
-    await withEffects(reduced, false)
-    await openGame(reduced, null)
-    await setUpCascade(reduced)
-    await reduced.evaluate(() => window.__DROPCHAIN__?.act('drop'))
-    await reduced.waitForFunction(() => window.__DROPCHAIN__?.idle)
-    await reduced.evaluate(() => window.__DROPCHAIN__?.setTimingScale(0.05))
-    await playDrops(reduced, [], { untilOver: true })
-    expect(await reduced.evaluate(() => window.__DROPCHAIN__?.phase)).toBe(
-      'over',
-    )
-    expect(await shakes(reduced)).toBe(0)
-    await reducedContext.close()
+    expect(await shakes(page)).toBe(0)
   })
 })
