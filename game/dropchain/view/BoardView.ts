@@ -26,6 +26,9 @@ import {
 import { css } from './palette'
 import type { BoardModel, Fall } from './replay'
 
+/** Draw depth of the burst particles: over tiles and glow groups (depth 0). */
+const FX_DEPTH = 10
+
 const colorOf = (value: number): string => LINK[value]?.color ?? LINK[0].color
 /** Mix a hex color toward white so labels stay readable on the dark board. */
 const lighten = (hex: number, amount: number): string => {
@@ -137,7 +140,8 @@ export class BoardView {
       .setFillStyle(COLORS.green, 0.08)
       .setVisible(false)
     this.layer = scene.add.container(0, 0)
-    this.fx = scene.add.container(0, 0)
+    // Above the tiles and the glow groups, which are added later.
+    this.fx = scene.add.container(0, 0).setDepth(FX_DEPTH)
     this.comboText = scene.add
       .text(GAME_WIDTH / 2, COMBO_Y, '', {
         ...LABEL_STYLE,
@@ -374,7 +378,7 @@ export class BoardView {
   burst(cells: Position[], beat: number): number {
     const each = burstPlan(beat, cells.length, this.sparks.size)
     const size = particleSize(beat)
-    const reach = 26 + 22 * escalation(beat)
+    const reach = 34 + 26 * escalation(beat)
     let launched = 0
     for (const { x, y } of cells) {
       const link = hexOf(this.scoredValue.get(y * COLS + x) ?? EMPTY)
@@ -389,12 +393,18 @@ export class BoardView {
         this.fx.add(spark)
         this.sparks.add(spark)
         launched += 1
+        // Full alpha for the first part of the life, then a fade out.
+        this.scene.tweens.add({
+          targets: spark,
+          alpha: 0,
+          delay: PARTICLE_LIFE_MS * 0.4,
+          duration: PARTICLE_LIFE_MS * 0.6,
+        })
         this.scene.tweens.add({
           targets: spark,
           x: cx + Math.cos(angle) * dist,
           y: cy + Math.sin(angle) * dist,
-          alpha: 0,
-          scale: 0.4,
+          scale: 0.6,
           duration: PARTICLE_LIFE_MS,
           ease: 'Quad.easeOut',
           onComplete: () => {

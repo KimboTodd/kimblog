@@ -221,11 +221,11 @@ export const MAX_BURST_PER_BEAT = 48
 export const MAX_LIVE_PARTICLES = 60
 
 /** How long a particle lives (ms). */
-export const PARTICLE_LIFE_MS = 450
+export const PARTICLE_LIFE_MS = 600
 
-/** The side of a particle for beat `n`: small early, a little larger from beat 3. */
+/** The side of a particle for beat `n`: 6 px early, 7 px from beat 3 rising to 10 px at beat 10. */
 export const particleSize = (n: number): number =>
-  n < BIG_BURST_AT ? 3 : Math.round(4 + 2 * escalation(n))
+  n < BIG_BURST_AT ? 6 : Math.round(7 + 3 * escalation(n))
 
 /** Particles each of `cells` scored cells emits on beat `n`, before the caps. */
 export const burstPerCell = (n: number): number =>
