@@ -244,7 +244,7 @@ const { defaultBrowserType: _browser, ...pixel7 } = devices['Pixel 7']
 test.describe('DropChain tutorial on a phone', () => {
   test.use({ ...pixel7, hasTouch: true })
 
-  test('prompts say tap, and taps on the marked column play the steps', async ({
+  test('prompts say tap or swipe; a tap and a swipe play the steps', async ({
     page,
   }) => {
     await openGame(page)
@@ -253,11 +253,13 @@ test.describe('DropChain tutorial on a phone', () => {
     await page.waitForFunction(() => window.__DROPCHAIN__?.tutorial() !== null)
     const first = await tutorial(page)
     expect(first?.prompt).toMatch(/^Tap/)
+    expect(first?.prompt).toMatch(/swipe/i)
 
     // SKIP stays a comfortable touch target (≥ 44 CSS px).
     const scale = await cssScale(page)
     expect(TUTORIAL_PANEL.skip.height * scale).toBeGreaterThanOrEqual(44)
 
+    // A tap on the marked column moves the (3) over it.
     const target = await columnPoint(page, TUTORIAL[0].target)
     await page.touchscreen.tap(target.x, target.y)
     await waitPastStep(page, 0)
@@ -265,26 +267,9 @@ test.describe('DropChain tutorial on a phone', () => {
       id: 'drop',
       prompt: expect.stringMatching(/^Tap/),
     })
-    await page.touchscreen.tap(target.x, target.y)
-    await waitPastStep(page, 1)
-    expect(await tutorial(page)).toMatchObject({ id: 'chain' })
-  })
-
-  test('swipes play the steps too', async ({ page }) => {
-    await openGame(page)
-    const start = await startButtonPoint(page)
-    await page.touchscreen.tap(start.x, start.y)
-    await page.waitForFunction(() => window.__DROPCHAIN__?.tutorial() !== null)
-    const first = await tutorial(page)
-    expect(first?.prompt).toMatch(/swipe/i)
-
-    const pitch = (CELL + GAP) * (await cssScale(page))
-    const from = await columnPoint(page, 3)
-    // The (3) starts over column 3; the marked column is 1.
-    await swipe(page, from, -2 * pitch, 0)
-    await waitPastStep(page, 0)
-    expect(await tutorial(page)).toMatchObject({ id: 'drop' })
-    await swipe(page, from, 0, 2 * pitch)
+    // A swipe down drops it.
+    const pitch = (CELL + GAP) * scale
+    await swipe(page, target, 0, 2 * pitch)
     await waitPastStep(page, 1)
     expect(await tutorial(page)).toMatchObject({ id: 'chain' })
   })

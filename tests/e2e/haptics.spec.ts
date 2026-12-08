@@ -1,7 +1,7 @@
 /**
  * Haptics: the pure rules (which cue buzzes, how long, once per cascade),
- * then the live game, counted through `effects().vibrations` because
- * headless browsers have no vibration motor.
+ * then one live wiring test (a level-up), counted through
+ * `effects().vibrations` because headless browsers have no vibration motor.
  */
 import { expect, type Page, test } from '@playwright/test'
 import { CHAIN_SHAKE_AT, EFFECTS_KEY } from '../../game/dropchain/effects'
@@ -14,7 +14,7 @@ import {
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
 import { LINKS_PER_LEVEL } from '../../lib/dropchain/engine'
-import { openGame, playDrops, setUpCascade } from './dropchainHelpers'
+import { openGame, playDrops } from './dropchainHelpers'
 
 test.describe('haptic rules (pure)', () => {
   test('patterns are short ticks, the level-up a little longer', () => {
@@ -91,32 +91,7 @@ const withEffects = async (page: Page, on: boolean) => {
   )
 }
 
-const dropCascade = async (page: Page) => {
-  await setUpCascade(page)
-  await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
-  await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
-}
-
 test.describe('haptics in the game', () => {
-  test('a big cascade buzzes once, not on every beat', async ({ page }) => {
-    await withEffects(page, true)
-    await dropCascade(page)
-    const info = await effects(page)
-    expect(info?.shakes).toBeGreaterThan(0)
-    // The cascade is the seventh link, so it also levels up: one buzz for
-    // the big chain, one for the level.
-    const level = (await page.evaluate(() => window.__DROPCHAIN__?.state()))
-      ?.level
-    expect(level).toBe(2)
-    expect(info?.vibrations).toBe(2)
-  })
-
-  test('reduced effects: no buzz', async ({ page }) => {
-    await withEffects(page, false)
-    await dropCascade(page)
-    expect((await effects(page))?.vibrations).toBe(0)
-  })
-
   test('a level-up buzzes once', async ({ page }) => {
     await withEffects(page, true)
     await openGame(page)

@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib'
 import { expect, test } from '@playwright/test'
 
 /**
@@ -10,28 +11,26 @@ for (const path of ['/', '/posts/dropchain']) {
   test(`${path} stays under the JS budget and never loads Phaser`, async ({
     page,
   }) => {
-    const scripts: Promise<{ url: string; size: number; phaser: boolean }>[] =
-      []
-    page.on('response', response => {
-      if (response.request().resourceType() !== 'script') return
-      scripts.push(
-        (async () => {
-          const [sizes, body] = await Promise.all([
-            response.request().sizes(),
-            response.text(),
-          ])
-          return {
-            url: response.url(),
-            size: sizes.responseBodySize,
-            phaser: body.includes('phaser.io'),
-          }
-        })(),
-      )
-    })
     await page.goto(path)
-    await page.waitForLoadState('networkidle')
-
-    const loaded = await Promise.all(scripts)
+    // The scripts the page references, fetched again for size and content
+    // (no wait for the network to go quiet).
+    const urls = await page.evaluate(() =>
+      Array.from(document.scripts, s => s.src).filter(Boolean),
+    )
+    const loaded = await Promise.all(
+      urls.map(async url => {
+        const response = await page.request.get(url)
+        const body = await response.body()
+        // Wire size: the server's compressed length when it states one,
+        // else the body gzipped here.
+        const stated = Number(response.headers()['content-length'])
+        return {
+          url,
+          size: stated > 0 ? stated : gzipSync(body).length,
+          phaser: body.includes('phaser.io'),
+        }
+      }),
+    )
     const total = loaded.reduce((sum, s) => sum + s.size, 0)
     test.info().annotations.push({
       type: 'js-bytes',

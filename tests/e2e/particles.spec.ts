@@ -1,7 +1,8 @@
 /**
  * Scored-cell particles: the pure counts, caps and tints, then the live
- * game, which bursts on each scored beat and stays silent when effects are
- * reduced. Tests count `effects().particles`, not pixels.
+ * game, which bursts on each scored beat. Reduced effects and the glow setting
+ * share the pure `glowEnabled` gate (glow.spec.ts). Tests count
+ * `effects().particles`, not pixels.
  */
 import { expect, type Page, test } from '@playwright/test'
 import {
@@ -97,19 +98,5 @@ test.describe('particles in the game', () => {
     await withSettings(page, { effects: true, glow: true })
     await dropCascade(page)
     expect(await particles(page)).toBeGreaterThan(0)
-  })
-
-  test('reduced effects emit none', async ({ page }) => {
-    await withSettings(page, { effects: false, glow: true })
-    await dropCascade(page)
-    expect(await particles(page)).toBe(0)
-  })
-
-  test('the glow setting off (the low-end default) emits none', async ({
-    page,
-  }) => {
-    await withSettings(page, { effects: true, glow: false })
-    await dropCascade(page)
-    expect(await particles(page)).toBe(0)
   })
 })

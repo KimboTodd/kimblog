@@ -117,23 +117,9 @@ test.describe('DropChain on a phone', () => {
       expect(await getMismatches(page)).toBe(0)
     })
 
-    test('swiping down during a cascade fast-forwards it', async ({ page }) => {
-      await setUpCascade(page)
-      const pitch = (CELL + GAP) * (await cssScale(page))
-      const from = await columnPoint(page, 3)
-      const before = await counter(page, 'actions')
-      await swipe(page, from, 0, 2 * pitch)
-      await page.waitForFunction(
-        n => window.__DROPCHAIN__?.actions === n,
-        before + 1,
-      )
-      await swipe(page, from, 0, 2 * pitch)
-      await page.waitForFunction(() => window.__DROPCHAIN__?.fastForwards === 1)
-      await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
-      expect(await getMismatches(page)).toBe(0)
-    })
-
-    test('moves apply while a drop is animating', async ({ page }) => {
+    test('during a cascade a move applies, then a swipe down fast-forwards it', async ({
+      page,
+    }) => {
       await setUpCascade(page)
       const pitch = (CELL + GAP) * (await cssScale(page))
       const from = await columnPoint(page, 3)
@@ -150,6 +136,10 @@ test.describe('DropChain on a phone', () => {
         before + 2,
       )
       expect(await activeColumn(page)).toBe((column ?? 0) - 1)
+      await swipe(page, from, 0, 2 * pitch)
+      await page.waitForFunction(() => window.__DROPCHAIN__?.fastForwards === 1)
+      await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
+      expect(await getMismatches(page)).toBe(0)
     })
   })
 

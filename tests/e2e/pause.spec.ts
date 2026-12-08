@@ -184,4 +184,37 @@ test.describe('pause on hidden or blur', () => {
     await idleFor(page, 3, 300)
     expect(await getState(page)).toEqual(before)
   })
+
+  test('pause during the score count-up holds the display; resume completes it', async ({
+    page,
+  }) => {
+    const info = () => page.evaluate(() => window.__DROPCHAIN__?.score())
+    await setUpCascade(page)
+    // Slow the replay so the count-up window is wide.
+    await page.evaluate(() => window.__DROPCHAIN__?.setTimingScale(2))
+    await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
+    await page.waitForFunction(() => window.__DROPCHAIN__?.score().counting)
+    await hidePage(page)
+    await page.waitForFunction(() => window.__DROPCHAIN__?.paused)
+    const held = (await info())?.displayed
+    await idleFor(page, 20, 0)
+    const after = await info()
+    expect(after?.displayed).toBe(held)
+    expect(after?.counting).toBe(true)
+
+    // Resume with a tap on the cover (the page is "visible" again).
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', {
+        configurable: true,
+        get: () => false,
+      })
+      window.__DROPCHAIN__?.act('left')
+    })
+    await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
+    const done = await info()
+    expect(done?.counting).toBe(false)
+    expect(done?.displayed).toBe(
+      await page.evaluate(() => window.__DROPCHAIN__?.state()?.score),
+    )
+  })
 })

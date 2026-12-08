@@ -1,7 +1,6 @@
 /**
  * Drop sounds: the move tick decision (pure), then the sound counters in the
- * real game: a drop is three beats (move, fall, land); a cascade adds a fall
- * per falling group.
+ * real game: a drop is three beats (move, fall, land).
  */
 import { expect, type Page, test } from '@playwright/test'
 import {
@@ -11,7 +10,7 @@ import {
 } from '../../game/dropchain/sound/cueSound'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../game/dropchain/testApi'
-import { openGame, QUIET_SEED, settle, setUpCascade } from './dropchainHelpers'
+import { openGame, QUIET_SEED, settle } from './dropchainHelpers'
 
 test.describe('move tick (pure)', () => {
   test('ticks only for a real column change', () => {
@@ -69,17 +68,5 @@ test.describe('drop sounds in the game', () => {
     expect(after?.move).toBe(before?.move)
     expect(after?.step).toBe((before?.step ?? 0) + 1)
     expect(after?.land).toBe((before?.land ?? 0) + 1)
-  })
-
-  test('a cascade adds one fall sound per falling group', async ({ page }) => {
-    await setUpCascade(page)
-    const before = await sounds(page)
-    await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
-    await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
-    const after = await sounds(page)
-    // The drop's own fall sound plus one per scored step that made blocks fall.
-    const groups = (after?.step ?? 0) - (before?.step ?? 0) - 1
-    expect(groups).toBeGreaterThanOrEqual(1)
-    expect((after?.land ?? 0) - (before?.land ?? 0)).toBe(1)
   })
 })

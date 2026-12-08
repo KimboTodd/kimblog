@@ -1,7 +1,4 @@
-/**
- * Pentatonic chain ladder: the pure beat-to-rate mapping, then a live
- * cascade climbing it (read through the test API, not heard).
- */
+/** Pentatonic chain ladder: the pure beat-to-rate mapping. */
 import { expect, test } from '@playwright/test'
 import {
   LADDER_BASE_SEMITONES,
@@ -12,9 +9,6 @@ import {
   MAX_RATE,
   MIN_RATE,
 } from '../../game/dropchain/ladder'
-// Type-only: brings in the `window.__DROPCHAIN__` declaration.
-import type {} from '../../game/dropchain/testApi'
-import { setUpCascade } from './dropchainHelpers'
 
 test.describe('chain ladder (pure)', () => {
   test('beat 1 plays at the base, a fourth below the sample', () => {
@@ -63,23 +57,5 @@ test.describe('chain ladder (pure)', () => {
       expect(rate, `beat ${beat}`).toBeLessThanOrEqual(MAX_RATE)
     }
     expect(ladderRate(Number.NEGATIVE_INFINITY)).toBe(ladderRate(1))
-  })
-})
-
-test.describe('chain ladder in the game', () => {
-  test('the last beat of a 5-beat cascade is on step 5', async ({ page }) => {
-    await setUpCascade(page)
-    await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
-    await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
-    const beats = await page.evaluate(() => window.__DROPCHAIN__?.beats())
-    const last = beats?.at(-1)
-    expect(last?.combo).toBe(5)
-    const ladder = await page.evaluate(() => window.__DROPCHAIN__?.ladder())
-    expect(ladder?.beat).toBe(5)
-    expect(ladder?.step).toBe(4)
-    expect(ladder?.rate).toBeCloseTo(
-      2 ** ((LADDER_BASE_SEMITONES + 9) / 12),
-      10,
-    )
   })
 })

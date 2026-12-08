@@ -26,15 +26,15 @@ title: `bun run test -- tests/e2e/engine.spec.ts` or `-g "nextPaused"`.
 | --- | --- | --- |
 | Engine and replay | `engine.spec.ts`, `replay.spec.ts` | Rules, scoring, row pushes (pure); the scene's replay reproduces engine state on seeds 5 and 7 |
 | Game flow | `dropchain.spec.ts`, `ready-marker.spec.ts` | Keys, cascade input, game over and restart; the `data-scene` marker and `?e2e=1` gate |
-| Sound and cues | `audio.spec.ts`, `dropSounds.spec.ts`, `cues.spec.ts`, `ladder.spec.ts` | Audio settings parsing, M key; sound counts per drop; recorded cue counters; pentatonic ladder rates |
-| Effects | `shake.spec.ts`, `flash.spec.ts`, `glow.spec.ts`, `effects.spec.ts` | Shake and flash presets and triggers; glow decision; reduced-effects default |
+| Sound and cues | `audio.spec.ts`, `dropSounds.spec.ts`, `cues.spec.ts`, `ladder.spec.ts` | Audio settings parsing, M key; move tick and per-drop sound counts; recorded cascade beats and steps; pentatonic ladder rates (pure) |
+| Effects | `shake.spec.ts`, `flash.spec.ts`, `glow.spec.ts`, `effects.spec.ts` | Shake and flash presets and triggers, one effects-wired shake test; glow decision (pure); reduced-effects default |
 | Pips and fill meter | `pips.spec.ts` | `pipMeter` cycle (pure); live meter and warning |
-| Score build-up | `scoreBuild.spec.ts`, `cascadeTiming.spec.ts` | Running totals and HUD count-up; cascade pacing (pure) |
-| Pause | `pause.spec.ts` | `nextPaused` (pure); blur and hidden-page freezing, overlay resume |
+| Score build-up | `scoreBuild.spec.ts`, `cascadeTiming.spec.ts` | Running totals (pure) and HUD count-up; cascade pacing (pure) |
+| Pause | `pause.spec.ts` | `nextPaused` (pure); blur and hidden-page freezing, overlay resume, score count-up pause |
 | Settings | `settings.spec.ts` | The panel: FX and SOUND rows and their persistence, panel versus board input |
 | Title and daily | `daily.spec.ts`, `dailyGame.spec.ts` | Date seed, share text (pure); title start, one attempt a day, saved result, SHARE |
 | Bests | `bests.spec.ts`, `bestsGame.spec.ts` | Load, merge, save (pure); game-over save and reload |
-| Tutorial | `tutorial.spec.ts` | Script (pure); keyboard and phone runs, SKIP, replay from HOW TO PLAY |
+| Tutorial | `tutorial.spec.ts` | Script (pure); keyboard run, one phone run (tap and swipe), SKIP, replay from HOW TO PLAY |
 | Mobile and touch | `dropchain.mobile.spec.ts` | Tap to aim, pad, swipe wiring, no horizontal scroll, touch targets 44 CSS px, rotation |
 | Swipe rules | `swipe.spec.ts` | `classifyGesture` (pure); the touch wiring is in the mobile spec |
 | Storage | `storage.spec.ts` | One run with `localStorage` blocked: tutorial, daily and bests still work |
