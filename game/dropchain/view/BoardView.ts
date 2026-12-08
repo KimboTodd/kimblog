@@ -145,7 +145,7 @@ export class BoardView {
     for (let y = 0; y < ROWS; y++) {
       const staging = y === 0
       for (let x = 0; x < COLS; x++) {
-        g.fillStyle(staging ? COLORS.stagingFill : COLORS.cellFill, 1)
+        g.fillStyle(COLORS.cellFill, 1)
         g.fillRect(cellLeft(x), cellTop(y), CELL, CELL)
         g.lineStyle(LINE, COLORS.green, staging ? 0.35 : 0.8)
         g.strokeRect(cellLeft(x), cellTop(y), CELL, CELL)

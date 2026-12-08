@@ -241,7 +241,6 @@ export const COLORS = {
   background: 0x0f172a, // slate-900
   green: 0x22c55e, // green-500
   greenText: '#22c55e',
-  stagingFill: 0x1e293b, // slate-800
   cellFill: 0x020617, // slate-950
 } as const
 
