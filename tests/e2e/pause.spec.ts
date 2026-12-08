@@ -43,18 +43,6 @@ test.describe('nextPaused (pure)', () => {
 const isPaused = (page: Page) =>
   page.evaluate(() => window.__DROPCHAIN__?.paused)
 
-/** Waits for `n` animation frames (the page keeps rendering while paused). */
-const frames = (page: Page, n: number) =>
-  page.evaluate(
-    count =>
-      new Promise<void>(resolve => {
-        const tick = (left: number) =>
-          left === 0 ? resolve() : requestAnimationFrame(() => tick(left - 1))
-        tick(count)
-      }),
-    n,
-  )
-
 /**
  * Lets the page run at least `n` frames and `ms` of wall time. A frozen game
  * can only be shown by waiting, so this bounds the wait by both: on a slow
@@ -96,7 +84,7 @@ test.describe('pause on hidden or blur', () => {
   test('does not pause on the title screen', async ({ page }) => {
     await openGame(page)
     await blurWindow(page)
-    await frames(page, 3)
+    await idleFor(page, 3, 300)
     expect(await isPaused(page)).toBe(false)
   })
 
@@ -150,7 +138,7 @@ test.describe('pause on hidden or blur', () => {
     await page.evaluate(() => window.__DROPCHAIN__?.act('start'))
     await blurWindow(page)
     expect(await isPaused(page)).toBe(true)
-    await frames(page, 60)
+    await idleFor(page, 3, 600)
     expect(await page.evaluate(() => window.__DROPCHAIN__?.idle)).toBe(false)
     expect(await page.evaluate(() => window.__DROPCHAIN__?.pips().filled)).toBe(
       0,
@@ -173,6 +161,9 @@ test.describe('pause on hidden or blur', () => {
 
     await page.keyboard.press('ArrowLeft')
     await page.waitForFunction(() => window.__DROPCHAIN__?.paused === false)
+    // Phaser reads keys on the next frame: let the resume key be seen (and
+    // wrongly acted on) before checking that it was not.
+    await idleFor(page, 3, 300)
     expect((await getState(page))?.active?.x).toBe(before?.active?.x)
 
     await page.keyboard.press('ArrowLeft')
@@ -189,6 +180,8 @@ test.describe('pause on hidden or blur', () => {
     await blurWindow(page)
     await tapOverlay(page)
     await page.waitForFunction(() => window.__DROPCHAIN__?.paused === false)
+    // Give a wrongly handled tap its frames to act before checking it did not.
+    await idleFor(page, 3, 300)
     expect(await getState(page)).toEqual(before)
   })
 })
