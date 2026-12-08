@@ -3,6 +3,8 @@ import {
   attemptToday,
   dailyDate,
   dailySeed,
+  loadDaily,
+  saveDaily,
   shareText,
 } from '../../../lib/dropchain/daily'
 import { createState, drop, move } from '../../../lib/dropchain/engine'
@@ -13,6 +15,7 @@ import type {
   Cue,
   DailyInfo,
   DailyResult,
+  DailyStorage,
   EngineEvent,
   EngineResult,
   EngineState,
@@ -28,8 +31,7 @@ import { bindBus, EVENTS, EventBus, markSceneReady } from '../EventBus'
 import { requestFullscreen, shouldRequestFullscreen } from '../fullscreen'
 import { CueFx } from '../fx/cueFx'
 import { reducedEffects, setReducedEffects } from '../fx/effects'
-import { walkTo } from '../input/aim'
-import { bindControls, setKeyboardCapture } from '../input/controls'
+import { classifyGesture } from '../input/swipe'
 import { REGISTRY } from '../options'
 import { bindAutoPause, freezeReplay, nextPaused, thawReplay } from '../pause'
 import { RunRecord } from '../runRecord'
@@ -42,22 +44,274 @@ import {
   toggleMute,
 } from '../sound/audio'
 import { playCue } from '../sound/cueSound'
-import { saveDailyOnce, storedDaily } from '../storage/dailyStore'
 import { FAST_FORWARD, scaleTiming, type Timing } from '../timing'
 import { TUTORIAL_SEED, tutorialDone } from '../tutorial'
 import { TutorialFlow } from '../tutorialFlow'
 import { BoardView } from '../ui/BoardView'
 import { CameraRig } from '../ui/cameras'
 import { Hud } from '../ui/Hud'
-import { PauseView } from '../ui/PauseView'
+import {
+  BOARD_BOTTOM,
+  BOARD_TOP,
+  CELL,
+  COLORS,
+  columnAt,
+  GAME_HEIGHT,
+  GAME_WIDTH,
+  GAP,
+  orientationOf,
+  WORLD,
+} from '../ui/layout'
 import {
   applyViewEvent,
   emptyModel,
   modelFromState,
   sameBoard,
 } from '../ui/replay'
-import { bindOrientation } from '../ui/responsive'
 import { TutorialView } from '../ui/TutorialView'
+
+/**
+ * Steps the link one column at a time toward `column` until it arrives or a
+ * move does nothing. Events are empty when it cannot move at all.
+ */
+const walkTo = (state: EngineState, column: number): EngineResult => {
+  let result: EngineResult = { state, events: [] }
+  if (!state.active) return result
+  const dx = Math.sign(column - state.active.x)
+  while (result.state.active && result.state.active.x !== column) {
+    const step = move(result.state, dx)
+    if (step.events.length === 0) break
+    result = { state: step.state, events: [...result.events, ...step.events] }
+  }
+  return result
+}
+
+type ControlHandlers = {
+  /** Returns false when the action was ignored (busy, wrong phase, locked). */
+  act: (action: Action) => boolean
+  /** Tap on a board column: aim there, or drop if already aimed there. */
+  aim: (column: number) => boolean
+  /** The `M` key. */
+  onMute?: () => void
+  /** Runs first on every key or pointer press (used to resume audio). */
+  onInput?: () => void
+}
+
+/**
+ * Keyboard: ←/→ move, ↓ drop, S start, M mute (arrow keys are captured so the page
+ * doesn't scroll). Pointer: a tap on the board aims or drops (on release, so
+ * a swipe never also taps); a quick swipe anywhere off the buttons moves
+ * (one column per column-width travelled) or drops (downward). Presses on
+ * buttons are handled by the buttons themselves.
+ */
+const bindControls = (scene: Phaser.Scene, handlers: ControlHandlers): void => {
+  const { act, aim, onInput, onMute } = handlers
+  const kb = scene.input.keyboard
+  if (kb) {
+    kb.addCapture('LEFT,RIGHT,DOWN')
+    const onKey =
+      (action: Action, allowRepeat: boolean) => (e: KeyboardEvent) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return
+        if (e.repeat && !allowRepeat) return
+        onInput?.()
+        act(action)
+      }
+    kb.on('keydown-LEFT', onKey('left', true))
+    kb.on('keydown-RIGHT', onKey('right', true))
+    // No auto-repeat for drop/start: holding ↓ must not chain drops.
+    kb.on('keydown-DOWN', onKey('drop', false))
+    kb.on('keydown-S', onKey('start', false))
+    kb.on('keydown-M', (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
+      onInput?.()
+      onMute?.()
+    })
+  }
+
+  // Where the current press started: a board column, or neither.
+  let pressed: { column: number | null } | null = null
+  scene.input.on(
+    'pointerdown',
+    (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      onInput?.()
+      pressed =
+        over.length > 0
+          ? null
+          : { column: columnAt(pointer.worldX, pointer.worldY) }
+    },
+  )
+  scene.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+    const start = pressed
+    pressed = null
+    if (!start) return
+    // Logical px per CSS px, to judge distance on the screen (the canvas has
+    // `zoom` canvas px per logical px).
+    const { zoom } = scene.cameras.main
+    const { x: toCanvas, y: toCanvasY } = scene.scale.displayScale
+    const toLogical = toCanvas / zoom
+    const gesture = classifyGesture(
+      (pointer.upX - pointer.downX) / toCanvas,
+      (pointer.upY - pointer.downY) / toCanvasY,
+      pointer.getDuration(),
+      (CELL + GAP) / toLogical,
+    )
+    if (gesture.kind === 'tap') {
+      if (start.column !== null) aim(start.column)
+    } else if (gesture.kind === 'swipe') {
+      if (gesture.direction === 'down') act('drop')
+      else {
+        for (let i = 0; i < gesture.steps; i++) {
+          if (!act(gesture.direction)) break
+        }
+      }
+    }
+  })
+}
+
+/** Turn keyboard capture off while a DOM overlay (instructions) is open. */
+const setKeyboardCapture = (scene: Phaser.Scene, on: boolean): void => {
+  const kb = scene.input.keyboard
+  if (!kb) return
+  if (on) kb.enableGlobalCapture()
+  else kb.disableGlobalCapture()
+}
+
+/**
+ * "Tap to resume" cover drawn over the whole canvas (above the HUD, so a
+ * tap anywhere resumes and never reaches a button underneath).
+ */
+class PauseView {
+  private readonly root: Phaser.GameObjects.Container
+
+  constructor(scene: Phaser.Scene, onResume: () => void) {
+    const cx = GAME_WIDTH / 2
+    const cy = (BOARD_TOP + BOARD_BOTTOM) / 2
+    const text = (size: number): Phaser.Types.GameObjects.Text.TextStyle => ({
+      fontFamily: 'VT323, monospace',
+      fontSize: `${size}px`,
+      color: COLORS.greenText,
+      align: 'center',
+    })
+    // Larger than any layout's world, so it covers the canvas in both orientations.
+    const cover = scene.add
+      .rectangle(cx, GAME_HEIGHT / 2, 4 * GAME_WIDTH, 4 * GAME_HEIGHT)
+      .setFillStyle(COLORS.background, 0.88)
+      .setInteractive()
+    cover.on('pointerdown', onResume)
+    const title = scene.add
+      .text(cx, cy - 50, 'PAUSED', { ...text(72), fontStyle: 'bold' })
+      .setOrigin(0.5)
+    const hint = scene.add
+      .text(cx, cy + 50, 'TAP TO RESUME', text(40))
+      .setOrigin(0.5)
+    this.root = scene.add
+      .container(0, 0, [cover, title, hint])
+      .setDepth(20)
+      .setVisible(false)
+  }
+
+  show(): void {
+    this.root.setVisible(true)
+  }
+
+  hide(): void {
+    this.root.setVisible(false)
+  }
+}
+
+/**
+ * Canvas pixels per logical px: what makes the canvas backing store match the
+ * device pixels it is shown on (CSS size x devicePixelRatio), so strokes land
+ * on pixels instead of being smeared by the browser's scaling. Scale.FIT shows
+ * the world at the largest size that fits the parent. Clamped to 1-3 (never
+ * fewer pixels than the logical size, and no more than 3x), and rounded to
+ * two decimals so a resize does not re-create the canvas for tiny changes.
+ */
+const renderScaleFor = (
+  parent: { width: number; height: number },
+  world: { width: number; height: number },
+  devicePixelRatio: number,
+): number => {
+  const fit = Math.min(parent.width / world.width, parent.height / world.height)
+  const ratio = fit * (devicePixelRatio || 1)
+  return Math.round(Math.min(3, Math.max(1, ratio)) * 100) / 100
+}
+
+/**
+ * Keeps the canvas in the world size that fits the screen: portrait or
+ * landscape (see `WORLD`), from the parent's shape, on boot and on every
+ * resize or rotation. Calls `onChange` with the orientation each time it
+ * changes (and once now). Returns a getter for the current orientation.
+ */
+const bindOrientation = (
+  scene: Phaser.Scene,
+  rig: CameraRig,
+  onChange: (orientation: Orientation) => void,
+): (() => Orientation) => {
+  const { scale } = scene
+  let current: Orientation | null = null
+  let currentRatio = 0
+  const apply = () => {
+    const { width, height } = scale.parentSize
+    // A hidden parent has no size yet: keep what we have.
+    if (width <= 0 || height <= 0) return
+    const next = orientationOf(width, height)
+    const world = WORLD[next]
+    const ratio = renderScaleFor(
+      scale.parentSize,
+      world,
+      window.devicePixelRatio,
+    )
+    if (next === current && ratio === currentRatio) return
+    const changed = next !== current
+    current = next
+    currentRatio = ratio
+    // Fires 'resize' again; nothing has changed by then.
+    scale.setGameSize(
+      Math.round(world.width * ratio),
+      Math.round(world.height * ratio),
+    )
+    rig.resize(world.width, world.height, world.scrollY, ratio)
+    if (changed) onChange(next)
+  }
+  scale.on('resize', apply)
+  scene.events.once('destroy', () => scale.off('resize', apply))
+  apply()
+  return () => current ?? 'portrait'
+}
+
+const noStore: DailyStorage = { getItem: () => null, setItem: () => {} }
+
+/**
+ * `window.localStorage` for the daily result, or a no-op store where it is
+ * missing or throws on access (private mode, blocked cookies).
+ */
+const browserDailyStorage = (): DailyStorage => {
+  try {
+    const { localStorage } = window
+    return localStorage
+      ? {
+          getItem: key => localStorage.getItem(key),
+          setItem: (key, value) => localStorage.setItem(key, value),
+        }
+      : noStore
+  } catch {
+    return noStore
+  }
+}
+
+/** The stored daily result, whatever day it is for; null if none. */
+const storedDaily = (): DailyResult | null => loadDaily(browserDailyStorage())
+
+/**
+ * Saves `result` unless today's attempt is already stored (one attempt per
+ * day). Returns whether it wrote.
+ */
+const saveDailyOnce = (result: DailyResult): boolean => {
+  const storage = browserDailyStorage()
+  if (attemptToday(loadDaily(storage), result.date)) return false
+  return saveDaily(storage, result)
+}
 
 export const randomSeed = (): number => (Math.random() * 2 ** 32) >>> 0
 

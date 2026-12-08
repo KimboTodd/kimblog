@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser'
+import { pipMeter } from '../../../lib/dropchain/pips'
 import type {
   Action,
   PipMeter as Meter,
@@ -12,14 +13,200 @@ import {
   BOARD_TOP,
   BOARD_WIDTH,
   COLORS,
+  GAME_HEIGHT,
   GAME_WIDTH,
   HUD,
+  SETTINGS_PANEL,
   SHARE_BUTTON,
   SHARE_NOTE_TOP,
   START_BUTTON,
 } from './layout'
-import { PipMeter } from './PipMeter'
-import { SettingsView } from './SettingsView'
+
+/** Pulse: the bar swells vertically and back, twice (well under 3 flashes/s). */
+const PULSE_SCALE_Y = 1.7
+const PULSE_MS = 160
+
+/**
+ * The row-push fill meter under the board: a segmented bar of seven
+ * boxes, one per column, that fills as links enter play. Drawn in a
+ * container centered on the bar so the warning pulse scales it in place.
+ */
+class PipMeter {
+  private readonly bar: Phaser.GameObjects.Container
+  private readonly gfx: Phaser.GameObjects.Graphics
+  private meter: Meter = pipMeter(0)
+  private orientation: Orientation = 'portrait'
+
+  constructor(private readonly scene: Phaser.Scene) {
+    this.gfx = scene.add.graphics()
+    this.bar = scene.add.container(0, 0, [this.gfx])
+  }
+
+  place(orientation: Orientation): void {
+    this.orientation = orientation
+    const { x, y, width } = HUD[orientation].meter
+    this.bar.setPosition(x + width / 2, y)
+    this.draw()
+  }
+
+  /** Draws `filled` of `total` segments, from the left. */
+  set(meter: Meter): void {
+    this.meter = meter
+    this.draw()
+  }
+
+  /** A brief pulse. Tween-driven, so pausing the scene freezes it. */
+  pulse(): void {
+    this.scene.tweens.killTweensOf(this.bar)
+    this.bar.setScale(1)
+    this.scene.tweens.add({
+      targets: this.bar,
+      scaleY: PULSE_SCALE_Y,
+      duration: PULSE_MS,
+      yoyo: true,
+      repeat: 1,
+      ease: 'Sine.easeInOut',
+    })
+  }
+
+  private draw(): void {
+    const { width, height, gap } = HUD[this.orientation].meter
+    const { filled, total } = this.meter
+    const slot = (width - (total - 1) * gap) / total
+    this.gfx.clear()
+    for (let i = 0; i < total; i++) {
+      const x = -width / 2 + i * (slot + gap)
+      if (i < filled) {
+        this.gfx
+          .fillStyle(COLORS.green, 1)
+          .fillRect(x, -height / 2, slot, height)
+      } else {
+        this.gfx
+          .lineStyle(2, COLORS.green, 0.4)
+          .strokeRect(x + 1, -height / 2 + 1, slot - 2, height - 2)
+      }
+    }
+  }
+}
+
+type SettingsHandlers = {
+  toggleEffects: () => void
+  toggleSound: () => void
+  /** HOW TO PLAY row: opens the instructions (and the tutorial replay). */
+  showInstructions: () => void
+  /** Called after the panel opened or closed. */
+  onToggle: (open: boolean) => void
+}
+
+/**
+ * The settings panel drawn over the board: FX, SOUND and HOW TO PLAY rows. Its backdrop
+ * covers the whole canvas and is interactive, so while it is open no tap
+ * reaches the board or the HUD underneath; tapping it closes the panel.
+ */
+class SettingsView {
+  private readonly root: Phaser.GameObjects.Container
+  private readonly fx: Button
+  private readonly sound: Button
+  private open = false
+
+  constructor(
+    scene: Phaser.Scene,
+    {
+      toggleEffects,
+      toggleSound,
+      showInstructions,
+      onToggle,
+    }: SettingsHandlers,
+  ) {
+    const { x, y, width, height, title, rows } = SETTINGS_PANEL
+    // Larger than any layout's world, like the pause cover.
+    const backdrop = scene.add
+      .rectangle(
+        GAME_WIDTH / 2,
+        GAME_HEIGHT / 2,
+        4 * GAME_WIDTH,
+        4 * GAME_HEIGHT,
+      )
+      .setFillStyle(COLORS.background, 0.7)
+      .setInteractive()
+    backdrop.on('pointerdown', () => this.setOpen(false))
+    // Interactive so a tap on the panel's own margins doesn't close it.
+    const panel = scene.add
+      .rectangle(x, y, width, height, COLORS.background, 1)
+      .setStrokeStyle(2, COLORS.green, 1)
+      .setInteractive()
+    const heading = scene.add
+      .text(title.x, title.y, 'SETTINGS', {
+        fontFamily: 'VT323, monospace',
+        fontSize: '40px',
+        fontStyle: 'bold',
+        color: COLORS.greenText,
+      })
+      .setOrigin(0.5)
+    this.fx = addButton(scene, 0, 0, 1, 1, '', toggleEffects, 40)
+    this.sound = addButton(scene, 0, 0, 1, 1, '', toggleSound, 40)
+    const help = addButton(
+      scene,
+      0,
+      0,
+      1,
+      1,
+      'HOW TO PLAY',
+      () => {
+        this.setOpen(false)
+        showInstructions()
+      },
+      40,
+    )
+    help.place(rows.help)
+    this.fx.place(rows.fx)
+    this.sound.place(rows.sound)
+    this.root = scene.add
+      .container(0, 0, [
+        backdrop,
+        panel,
+        heading,
+        this.fx.bg,
+        this.fx.label,
+        this.sound.bg,
+        this.sound.label,
+        help.bg,
+        help.label,
+      ])
+      .setDepth(12)
+      .setVisible(false)
+    this.onToggle = onToggle
+  }
+
+  private readonly onToggle: (open: boolean) => void
+
+  get isOpen(): boolean {
+    return this.open
+  }
+
+  setOpen(open: boolean): void {
+    if (open === this.open) return
+    this.open = open
+    this.root.setVisible(open)
+    this.onToggle(open)
+  }
+
+  toggle(): void {
+    this.setOpen(!this.open)
+  }
+
+  setReducedEffects(reduced: boolean): void {
+    this.fx.label
+      .setText(reduced ? 'FX  OFF' : 'FX  ON')
+      .setAlpha(reduced ? 0.5 : 1)
+  }
+
+  setMuted(muted: boolean): void {
+    this.sound.label
+      .setText(muted ? 'SOUND  OFF' : 'SOUND  ON')
+      .setAlpha(muted ? 0.5 : 1)
+  }
+}
 
 /** Overlay offsets from the board top (the button's top edge is at 440). */
 const DETAIL_TOP = 270
