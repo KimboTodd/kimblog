@@ -2,13 +2,13 @@ import {
   css,
   linkBlack,
   linkBlue,
-  linkGrey,
   linkOrange,
   linkPink,
   linkPurple,
   linkRed,
   linkTeal,
   linkYellow,
+  unbreakable,
 } from '../../game/dropchain/view/palette'
 import { mathRandomRng, type Rng } from './rng'
 import type { Link } from './types'
@@ -23,7 +23,7 @@ export const LINK: Link[] = [
   { content: 5, color: css(linkPurple) },
   { content: 6, color: css(linkOrange) },
   { content: 7, color: css(linkTeal) },
-  { content: 0, color: css(linkGrey) }, // index 8 = unbreakable
+  { content: 0, color: css(unbreakable) }, // index 8 = unbreakable
 ]
 
 export const UNBREAKABLE = 8

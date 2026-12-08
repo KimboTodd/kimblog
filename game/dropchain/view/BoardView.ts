@@ -15,6 +15,7 @@ import {
   GAME_WIDTH,
   ROWS,
 } from './layout'
+import { css } from './palette'
 import type { BoardModel, Fall } from './replay'
 
 const colorOf = (value: number): string => LINK[value]?.color ?? LINK[0].color
@@ -77,7 +78,9 @@ class Tile {
     this.bg.fillRect(-CELL / 2, -CELL / 2, CELL, CELL)
     this.bg.lineStyle(this.outline, color, 1)
     this.bg.strokeRect(-CELL / 2, -CELL / 2, CELL, CELL)
-    this.label.setText(labelOf(value)).setColor(lighten(color, 0.35))
+    // The unbreakable (0) keeps the pure grid green; the others are lightened.
+    const text = value === UNBREAKABLE ? css(color) : lighten(color, 0.35)
+    this.label.setText(labelOf(value)).setColor(text)
   }
 
   /** Heavier outline for the staging link; the standard one once landed. */

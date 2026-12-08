@@ -95,4 +95,5 @@ export const linkPink = NES_15
 export const linkPurple = NES_13
 export const linkOrange = NES_17
 export const linkTeal = NES_1C
-export const linkGrey = NES_00 // the unbreakable (0) block
+/** The unbreakable (0) block: the same green as the grid. */
+export const unbreakable = gridGreen
