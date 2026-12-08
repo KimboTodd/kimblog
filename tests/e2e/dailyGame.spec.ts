@@ -147,7 +147,7 @@ test('one attempt a day: the title offers practice once the daily is played', as
   await page.reload()
   await openGame(page, QUIET_SEED)
   expect((await daily(page))?.played).toBe(true)
-  expect((await daily(page))?.title).toContain("TODAY'S DAILY IS DONE")
+  expect((await daily(page))?.title).toContain('DAILY CLEARED')
   await tapTitle(page)
   expect(await daily(page)).toMatchObject({
     mode: 'practice',
@@ -163,7 +163,7 @@ test("the title box starts today's daily on a fresh title", async ({
   page,
 }) => {
   await openGame(page, null)
-  expect((await daily(page))?.title[0]).toBe("TAP TO PLAY TODAY'S DAILY")
+  expect((await daily(page))?.title[0]).toBe('PRESS START')
   await tapTitle(page)
   expect(await daily(page)).toMatchObject({
     mode: 'daily',
@@ -195,8 +195,8 @@ test('S after the daily is played starts practice, never a saved daily', async (
   )
   await openGame(page, null)
   expect((await daily(page))?.title).toEqual([
-    'TAP FOR PRACTICE',
-    "TODAY'S DAILY IS DONE",
+    'PLAY ON',
+    'DAILY CLEARED',
     'SCORE 120  LVL 2  CHAIN 3',
   ])
   await settle(page, () => page.keyboard.press('s'))

@@ -294,13 +294,13 @@ export class Play extends Phaser.Scene implements TestTarget {
     this.settleMeter(0)
     const played = this.todayResult()
     this.hud.showTitle(
-      played ? 'TAP FOR PRACTICE' : "TAP TO PLAY TODAY'S DAILY",
+      played ? 'PLAY ON' : 'PRESS START',
       played
         ? [
-            "TODAY'S DAILY IS DONE",
+            'DAILY CLEARED',
             `SCORE ${played.score}  LVL ${played.level}  CHAIN ${played.longestChain}`,
           ]
-        : ['ONE ATTEMPT A DAY'],
+        : ['DAILY CHALLENGE'],
     )
     this.atTitle = true
     this.phase = 'title'
