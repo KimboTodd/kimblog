@@ -57,7 +57,7 @@ export type HudHandlers = {
 }
 
 /**
- * In-canvas HUD: stats, the ◀ DROP ▶ pad, the settings gear (FX, sound, how to play) and a title or
+ * In-canvas HUD: stats, the settings gear (FX, sound, how to play) and a title or
  * game-over overlay with a start button. `place` lays it out for an
  * orientation: below the board in portrait, in a side column in landscape.
  */
@@ -78,7 +78,6 @@ export class Hud {
   private readonly settings: SettingsView
   private readonly pips: PipMeter
   private readonly hint: Phaser.GameObjects.Text
-  private readonly pad: { left: Button; drop: Button; right: Button }
 
   constructor(
     scene: Phaser.Scene,
@@ -119,12 +118,6 @@ export class Hud {
       .text(0, 0, '', { ...text(22), lineSpacing: 10 })
       .setOrigin(0.5)
       .setAlpha(0.75)
-
-    this.pad = {
-      left: addButton(scene, 0, 0, 1, 1, '◀', () => act('left')),
-      drop: addButton(scene, 0, 0, 1, 1, 'DROP', () => act('drop')),
-      right: addButton(scene, 0, 0, 1, 1, '▶', () => act('right')),
-    }
 
     const height = BOARD_BOTTOM - BOARD_TOP
     // Interactive so taps on the overlay never reach the board underneath.
@@ -204,9 +197,6 @@ export class Hud {
       .setText(l.hint.text)
       .setPosition(l.hint.x, l.hint.y)
       .setWordWrapWidth(l.hint.wrap)
-    this.pad.left.place(l.left)
-    this.pad.drop.place(l.drop)
-    this.pad.right.place(l.right)
   }
 
   /** Shows the sound row: "SOUND ON", or "SOUND OFF" while muted. */

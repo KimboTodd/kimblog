@@ -15,13 +15,6 @@ export const BOARD_WIDTH = COLS * CELL + (COLS - 1) * GAP
 export const BOARD_LEFT = (GAME_WIDTH - BOARD_WIDTH) / 2
 export const BOARD_TOP = 120
 export const BOARD_BOTTOM = BOARD_TOP + ROWS * (CELL + GAP) - GAP + STAGING_GAP
-/** ◀ DROP ▶ pad metrics. Side buttons stay ≥ 44 CSS px on phones. */
-export const PAD = {
-  y: BOARD_BOTTOM + 150,
-  height: 110,
-  side: 120,
-  gap: 16,
-} as const
 /** Portrait top bar: score, level and link count, and the small "?" button. */
 const STAT_Y = 56
 
@@ -39,9 +32,6 @@ export type HudLayout = {
   /** The gear (top bar, far right) that opens the settings panel. */
   settings: Box
   hint: { x: number; y: number; wrap: number; text: string }
-  left: Box
-  drop: Box
-  right: Box
 }
 
 /**
@@ -73,7 +63,7 @@ const METER = {
 } as const
 
 // Mobile-first: the on-screen hint is touch only. Keyboard still works.
-const TOUCH_HINT = 'TAP OR SWIPE ◀ ▶ TO AIM, ▼ TO DROP'
+const TOUCH_HINT = 'SELECT THE COLUMN TO DROP A LINK IN'
 
 const portraitHud = (): HudLayout => {
   // 88 logical px stays ≥ 44 CSS px down to a 360 px wide screen.
@@ -84,8 +74,6 @@ const portraitHud = (): HudLayout => {
     width: size,
     height: size,
   }
-  const { side, gap, height } = PAD
-  const dropWidth = BOARD_WIDTH - 2 * (side + gap)
   return {
     score: { x: BOARD_LEFT, y: STAT_Y, originX: 0 },
     stats: { x: settings.x - size / 2 - 14, y: STAT_Y, originX: 1 },
@@ -96,14 +84,6 @@ const portraitHud = (): HudLayout => {
       y: BOARD_BOTTOM + 56,
       wrap: BOARD_WIDTH,
       text: TOUCH_HINT,
-    },
-    left: { x: BOARD_LEFT + side / 2, y: PAD.y, width: side, height },
-    drop: { x: GAME_WIDTH / 2, y: PAD.y, width: dropWidth, height },
-    right: {
-      x: BOARD_LEFT + BOARD_WIDTH - side / 2,
-      y: PAD.y,
-      width: side,
-      height,
     },
   }
 }
@@ -121,9 +101,6 @@ const landscapeHud = (): HudLayout => {
     width: size,
     height: size,
   }
-  const { side, height } = PAD
-  const gap = 12
-  const padY = BOARD_BOTTOM - height / 2
   return {
     score: { x: left, y: scrollY + 60, originX: 0 },
     stats: { x: left, y: scrollY + 110, originX: 0 },
@@ -135,14 +112,6 @@ const landscapeHud = (): HudLayout => {
       wrap: colWidth,
       text: TOUCH_HINT,
     },
-    left: { x: left + side / 2, y: padY, width: side, height },
-    drop: {
-      x: left + colWidth / 2,
-      y: padY,
-      width: colWidth - 2 * (side + gap),
-      height,
-    },
-    right: { x: right - side / 2, y: padY, width: side, height },
   }
 }
 

@@ -8,7 +8,7 @@ import * as Phaser from 'phaser'
  *   guide, "+points" pops and the CHAIN readout. It is the only camera that
  *   shakes.
  * - `hud` is added after it, so it draws on top and is never shaken. It draws
- *   everything else: score, stats, gear, pip meter, hint, ◀ DROP ▶ pad, the
+ *   everything else: score, stats, gear, pip meter, hint, the
  *   title / game-over overlay, the settings panel, the tutorial panel, the
  *   level-up flash and the pause cover (full-canvas, so they must not shake).
  *

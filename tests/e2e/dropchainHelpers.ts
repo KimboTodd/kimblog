@@ -170,11 +170,8 @@ export const startButtonPoint = (page: Page) =>
 export const titleBoxPoint = (page: Page) =>
   toPage(page, GAME_WIDTH / 2, BOARD_TOP + 150)
 
-/** One of the HUD's buttons, wherever the current layout puts it. */
-export const hudPoint = async (
-  page: Page,
-  name: 'settings' | 'left' | 'drop' | 'right',
-) => {
+/** The HUD's gear button, wherever the current layout puts it. */
+export const hudPoint = async (page: Page, name: 'settings') => {
   const { orientation } = await getLayout(page)
   const { x, y } = HUD[orientation][name]
   return toPage(page, x, y)

@@ -14,7 +14,6 @@ import {
   getMismatches,
   getPhase,
   getState,
-  hudPoint,
   openGame,
   openSettings,
   settle,
@@ -28,9 +27,6 @@ import {
 const touchTargets = (hud: (typeof HUD)['portrait']) =>
   Object.entries({
     settings: hud.settings,
-    left: hud.left,
-    drop: hud.drop,
-    right: hud.right,
     ...Object.fromEntries(
       Object.entries(SETTINGS_PANEL.rows).map(([k, v]) => [`row ${k}`, v]),
     ),
@@ -57,24 +53,6 @@ test.describe('DropChain on a phone', () => {
     expect(state?.linksDropped).toBe(2)
     expect(state?.grid[7][0][0]).toBe(first?.active?.value)
     expect(await getMismatches(page)).toBe(0)
-  })
-
-  test('the ◀ DROP ▶ pad moves and drops', async ({ page }) => {
-    await openGame(page)
-    const start = await startButtonPoint(page)
-    await settle(page, () => page.touchscreen.tap(start.x, start.y))
-    const left = await hudPoint(page, 'left')
-    const right = await hudPoint(page, 'right')
-    const drop = await hudPoint(page, 'drop')
-    await settle(page, () => page.touchscreen.tap(left.x, left.y))
-    expect((await getState(page))?.active?.x).toBe(2)
-    await settle(page, () => page.touchscreen.tap(right.x, right.y))
-    await settle(page, () => page.touchscreen.tap(right.x, right.y))
-    expect((await getState(page))?.active?.x).toBe(4)
-    await settle(page, () => page.touchscreen.tap(drop.x, drop.y))
-    const state = await getState(page)
-    expect(state?.linksDropped).toBe(2)
-    expect(state?.grid[7][4][0]).toBeGreaterThan(0)
   })
 
   test('settings > HOW TO PLAY opens the instructions', async ({ page }) => {
@@ -194,11 +172,11 @@ test.describe('DropChain on a phone', () => {
       expect(width * scale, name).toBeGreaterThanOrEqual(44)
       expect(height * scale, name).toBeGreaterThanOrEqual(44)
     }
-    // Buttons work where the landscape layout puts them.
+    // Column taps work where the landscape layout puts the board.
     const start = await startButtonPoint(page)
     await settle(page, () => page.touchscreen.tap(start.x, start.y))
-    const right = await hudPoint(page, 'right')
-    await settle(page, () => page.touchscreen.tap(right.x, right.y))
+    const column4 = await columnPoint(page, 4)
+    await settle(page, () => page.touchscreen.tap(column4.x, column4.y))
     expect((await getState(page))?.active?.x).toBe(4)
     await page.setViewportSize({ width: 412, height: 915 })
     await waitForOrientation(page, 'portrait')

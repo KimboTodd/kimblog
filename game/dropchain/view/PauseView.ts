@@ -8,7 +8,7 @@ import {
 } from './layout'
 
 /**
- * "Tap to resume" cover drawn over the whole canvas (above the HUD pad, so a
+ * "Tap to resume" cover drawn over the whole canvas (above the HUD, so a
  * tap anywhere resumes and never reaches a button underneath).
  */
 export class PauseView {
