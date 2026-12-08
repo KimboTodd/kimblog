@@ -20,6 +20,15 @@ test.describe('cascade pacing', () => {
     }
   })
 
+  test('a round reads resolve, fall, breathe: the breath is the longest gap and the fall follows the break at once', () => {
+    const t = scaleTiming(1)
+    const resolve = t.glow + hitStop(t, 1)
+    expect(t.settle).toBeGreaterThan(resolve)
+    expect(t.settle).toBeGreaterThan(t.break)
+    expect(t.settle).toBeGreaterThanOrEqual(300)
+    expect(t.settle).toBeLessThanOrEqual(350)
+  })
+
   test('every extra beat adds at least one beat period', () => {
     const t = scaleTiming(1)
     const extra = cascadeDuration(t, 8) - cascadeDuration(t, 7)
@@ -38,10 +47,7 @@ test.describe('cascade pacing', () => {
     const t = scaleTiming(1)
     const breakAt = t.glow + hitStop(t, 1)
     expect(cascadeDuration(t, 1)).toBe(
-      breakAt +
-        Math.max(0, t.stepPeriod - t.gravity) +
-        fallDuration(t, 1) +
-        t.settle,
+      breakAt + t.break + fallDuration(t, 1) + t.settle,
     )
     expect(cascadeDuration(t, 1, false)).toBe(breakAt + t.break)
   })

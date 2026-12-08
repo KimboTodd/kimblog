@@ -341,9 +341,8 @@ export class ReplayDirector {
     })
     combo += beats.length
     if (gravity.length === 0) return { end: breakAt + t.break, combo }
-    // Cells start falling while the last break fades, so the break-to-fall
-    // gap is the beat period too.
-    const fallAt = breakAt + Math.max(0, stepPeriod(t, combo) - t.gravity)
+    // The fall follows the break straight away; the breath comes after it.
+    const fallAt = breakAt + t.break
     const falls = mergeFalls(gravity)
     const longest = Math.max(...falls.map(f => f.rows))
     this.at(fallAt, () => {

@@ -4,9 +4,10 @@
  * playtest. Every animation duration reads from here, so the E2E mode can
  * scale all of them at once (`scaleTiming`).
  *
- * Cascade pacing (glow, hit-stop, break, scorePop, gravity, stepPeriod) is
- * deliberately slow so each scored step reads on a phone, and constant: the
- * beat does not speed up (the audio volume carries the build). Tune here.
+ * Cascade rhythm: each round is a quick glow and break, the blocks fall
+ * straight away, then a short breath (`settle`, the longest gap) before the
+ * next round. The beat does not speed up (the audio volume carries the
+ * build). Tune here.
  *
  * The engine never waits on these: it advances at once and the scene replays
  * its events on this schedule.
@@ -23,13 +24,13 @@ export const TIMING = {
   /** Land: a vertical squash 1 → 0.85 → 1. */
   land: 90,
   /** Anticipation: scored cells glow before they break. */
-  glow: 100,
+  glow: 70,
   /** Hit-stop before each break: base + perStep × step, capped. */
-  hitStopBase: 60,
-  hitStopPerStep: 12,
-  hitStopMax: 170,
+  hitStopBase: 42,
+  hitStopPerStep: 8,
+  hitStopMax: 120,
   /** Break: scored cells grow and fade. */
-  break: 260,
+  break: 180,
   /** "+points" pop rises and fades. */
   scorePop: 1000,
   /** Score build-up: the cascade total flies to the HUD score, then the score counts up. */
@@ -38,10 +39,10 @@ export const TIMING = {
   /** Gravity: first row of a fall; each extra row adds `gravityRow`. */
   gravity: 240,
   gravityRow: 60,
-  /** Pause after a fall lands before the next cascade step's glow. */
-  settle: 300,
-  /** Cascade beat: break-to-next-glow period, the same for every step. */
-  stepPeriod: 560,
+  /** The breath after a fall lands, before the next round's glow: the longest gap. */
+  settle: 320,
+  /** Chains of one step (a row and a column) break this far apart. */
+  stepPeriod: 340,
   /** Power roll: the pause while the rolled power is revealed. */
   roll: 900,
   /** Row push: the board slides up one row. */
@@ -76,7 +77,7 @@ export const scaleTiming = (scale: number): Timing => {
 export const hitStop = (t: Timing, step: number): number =>
   Math.min(t.hitStopMax, t.hitStopBase + t.hitStopPerStep * step)
 
-/** Beat period of every cascade step; constant, no speed-up. */
+/** Gap between chains of one step; constant, no speed-up. */
 export const stepPeriod = (t: Timing, _step: number): number => t.stepPeriod
 
 /** Duration of a gravity fall of `rows` rows. */
@@ -100,8 +101,8 @@ export const cascadeDuration = (
       total += breakAt + t.break
       continue
     }
-    total += breakAt + Math.max(0, stepPeriod(t, n) - t.gravity)
-    total += fallDuration(t, 1) + t.settle
+    // The fall starts as the break ends; the breath comes after it.
+    total += breakAt + t.break + fallDuration(t, 1) + t.settle
   }
   return total
 }
