@@ -7,12 +7,14 @@ import {
 } from '../../../lib/dropchain/daily'
 import { createState, drop, move } from '../../../lib/dropchain/engine'
 import { pipMeter } from '../../../lib/dropchain/pips'
+import { diceMeter } from '../../../lib/dropchain/powers'
 import type {
   Action,
   BoardModel,
   Cue,
   DailyInfo,
   DailyResult,
+  DiceMeter,
   EngineEvent,
   EngineResult,
   EngineState,
@@ -93,6 +95,8 @@ export class Play extends Phaser.Scene {
   fullscreenRequests = 0
   /** The fill meter as drawn (for the test API). */
   shownMeter: PipMeter = pipMeter(0)
+  /** The dice meter as drawn (for the test API). */
+  shownDice: DiceMeter = diceMeter(1)
   readonly record = new RunRecord()
   /** True while the React instructions modal covers the game. */
   private locked = false
@@ -154,6 +158,7 @@ export class Play extends Phaser.Scene {
       cue: c => this.cue(c),
       track: e => this.track(e),
       showMeter: m => this.showMeter(m),
+      showDice: m => this.showDice(m),
       settleMeter: n => this.settleMeter(n),
       gameOver: (e, stats) => this.gameOver(e, stats),
       finish: fallback => this.finishReplay(this.state ?? fallback),
@@ -268,6 +273,17 @@ export class Play extends Phaser.Scene {
     this.hud.setPips(meter)
   }
 
+  private showDice(meter: DiceMeter): void {
+    this.shownDice = meter
+    this.hud.setDice(meter)
+  }
+
+  /** The dice meter at rest: full while a power piece is due or staged. */
+  private settleDice(state: EngineState | null): void {
+    const armed = Boolean(state?.pendingPower || state?.active?.power)
+    this.showDice(diceMeter(state?.level ?? 1, armed))
+  }
+
   /** The meter at rest: a push, if one was due, has already happened. */
   private settleMeter(linksDropped: number): void {
     this.showMeter(pipMeter(linksDropped, true))
@@ -329,6 +345,7 @@ export class Play extends Phaser.Scene {
     this.board.render(emptyModel())
     this.hud.setStats({ score: 0, level: 1, linksDropped: 0 })
     this.settleMeter(0)
+    this.settleDice(null)
     const played = this.todayResult()
     this.hud.showTitle(
       played ? 'PLAY ON' : 'PRESS START',
@@ -397,6 +414,7 @@ export class Play extends Phaser.Scene {
   private beginIntro(state: EngineState): void {
     this.board.setActive(null, false)
     this.settleMeter(0)
+    this.settleDice(null)
     this.intro = true
     this.introTimer = this.time.delayedCall(this.timing.firstLinkDelay, () => {
       this.intro = false
@@ -603,6 +621,7 @@ export class Play extends Phaser.Scene {
     this.model = target
     this.hud.setStats(state)
     this.settleMeter(state.linksDropped)
+    this.settleDice(state)
     this.director.clearTimers()
     this.busy = false
     this.setSpeed(1)
@@ -672,6 +691,7 @@ export class Play extends Phaser.Scene {
     this.board.render(this.model)
     this.hud.setStats(this.state)
     this.settleMeter(this.state.linksDropped)
+    this.settleDice(this.state)
   }
 
   /** SKIP: remember it and go straight to a real game. */

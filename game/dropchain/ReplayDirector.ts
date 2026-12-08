@@ -10,10 +10,13 @@
 
 import * as Phaser from 'phaser'
 import { isPushWarning, pipMeter } from '../../lib/dropchain/pips'
+import { diceMeter, isPowerLevel } from '../../lib/dropchain/powers'
 import type {
+  ActiveLink,
   BeatRecord,
   BoardModel,
   Cue,
+  DiceMeter,
   EngineEvent,
   EngineResult,
   EngineState,
@@ -47,6 +50,7 @@ type DirectorHost = {
   /** Applies a view event to the replayed model. */
   track(e: EngineEvent): void
   showMeter(meter: PipMeter): void
+  showDice(meter: DiceMeter): void
   settleMeter(linksDropped: number): void
   /** Game over: track it, show the overlay, save the run. */
   gameOver(e: EngineEvent, stats: Stats): void
@@ -140,6 +144,8 @@ export class ReplayDirector {
     }
     const ordered = viewOrder(events)
     const pushes = ordered.some(e => e.type === 'rowPushed')
+    // A power piece readied by this drop appears when its meter fills.
+    const readied = ordered.some(e => e.type === 'powerReady')
     let cursor = 0
     // Beats so far in the current cascade (the row push starts a new one).
     let combo = 0
@@ -163,6 +169,7 @@ export class ReplayDirector {
           host.track(e)
           stats.linksDropped += 1
           hud.setStats(stats)
+          if (e.power && !readied) hud.announcePower(e.power, t.scorePop)
           // A push-triggering spawn fills box 7 with its warning (rowPushed).
           if (!pushes) host.showMeter(pipMeter(stats.linksDropped))
           break
@@ -172,7 +179,7 @@ export class ReplayDirector {
           const rows = e.y - active.y
           host.cue({ type: 'drop' })
           board.drop(e.x, e.y, rows)
-          board.setActive(host.model()?.active ?? null)
+          board.setActive(this.waiting(host.model()?.active ?? null, readied))
           cursor += rows * t.dropRow
           this.at(cursor, () => {
             host.cue({ type: 'land' })
@@ -220,7 +227,15 @@ export class ReplayDirector {
           this.at(cursor, () => {
             stats.level = e.level
             hud.setStats(stats)
+            this.showLevelDice(e.level)
             host.cue({ type: 'levelUp' })
+          })
+          break
+        case 'powerReady':
+          this.at(cursor, () => {
+            host.showDice(diceMeter(stats.level, true))
+            board.setActive(host.model()?.active ?? null)
+            hud.announcePower(e.power, t.scorePop)
           })
           break
         case 'rowPushed':
@@ -303,6 +318,7 @@ export class ReplayDirector {
           host.track(e)
           if (levelUp !== null) {
             stats.level = levelUp
+            this.showLevelDice(levelUp)
             host.cue({ type: 'levelUp' })
           }
         }
@@ -397,6 +413,22 @@ export class ReplayDirector {
       applyScore()
     })
     return start + t.scoreFly + t.scoreCount
+  }
+
+  /**
+   * The staging link to draw while a drop falls: not a power piece that this
+   * drop readies (it appears when the dice meter fills).
+   */
+  private waiting(
+    link: ActiveLink | null,
+    readied: boolean,
+  ): ActiveLink | null {
+    return link?.power && readied ? null : link
+  }
+
+  /** The dice meter after a level-up; a power level waits for its power. */
+  private showLevelDice(level: number): void {
+    if (!isPowerLevel(level)) this.host.showDice(diceMeter(level))
   }
 
   /** Meter full: a short quiet tick and a pulse; the push follows. */

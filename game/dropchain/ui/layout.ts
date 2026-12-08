@@ -26,6 +26,8 @@ type HudLayout = {
   stats: { x: number; y: number; originX: number }
   /** Row-push fill meter: left edge, vertical center, width and bar height. */
   meter: { x: number; y: number; width: number; height: number; gap: number }
+  /** The dice meter: the die's centre and edge length. */
+  dice: { x: number; y: number; size: number }
   /** The gear (top bar, far right) that opens the settings panel. */
   settings: Box
   hint: { x: number; y: number; wrap: number; text: string }
@@ -59,6 +61,9 @@ const METER = {
   gap: GAP,
 } as const
 
+/** The dice meter's edge length: clear of the score and stats in the top bar. */
+const DICE_SIZE = 60
+
 // Mobile-first: the on-screen hint is touch only. Keyboard still works.
 const TOUCH_HINT = 'SELECT THE COLUMN TO DROP A LINK IN'
 
@@ -75,6 +80,7 @@ const portraitHud = (): HudLayout => {
     score: { x: BOARD_LEFT, y: STAT_Y, originX: 0 },
     stats: { x: settings.x - size / 2 - 14, y: STAT_Y, originX: 1 },
     meter: METER,
+    dice: { x: GAME_WIDTH / 2, y: STAT_Y, size: DICE_SIZE },
     settings,
     hint: {
       x: GAME_WIDTH / 2,
@@ -102,6 +108,7 @@ const landscapeHud = (): HudLayout => {
     score: { x: left, y: scrollY + 60, originX: 0 },
     stats: { x: left, y: scrollY + 110, originX: 0 },
     meter: METER,
+    dice: { x: left + DICE_SIZE / 2, y: scrollY + 200, size: DICE_SIZE },
     settings,
     hint: {
       x: left + colWidth / 2,

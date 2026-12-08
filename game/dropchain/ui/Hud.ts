@@ -1,12 +1,14 @@
 import type * as Phaser from 'phaser'
-import { pipMeter } from '../../../lib/dropchain/pips'
 import type {
   Action,
+  DiceMeter as Dice,
   PipMeter as Meter,
   Orientation,
+  Power,
   Stats,
 } from '../../../lib/dropchain/types'
 import { addButton, type Button } from './Button'
+import { DiceMeter } from './DiceMeter'
 import {
   BOARD_BOTTOM,
   BOARD_LEFT,
@@ -49,6 +51,13 @@ const drawGear = (g: Phaser.GameObjects.Graphics): void => {
   }
 }
 
+/** The banner for each power when its piece is staged. */
+const POWER_WORDS: Record<Power, string> = {
+  bomb: 'BOMB!',
+  bolt: 'BOLT!',
+  die: 'ROLL!',
+}
+
 type HudHandlers = {
   act: (action: Action) => boolean
   showInstructions: () => void
@@ -81,6 +90,8 @@ export class Hud {
   private readonly gearIcon: Phaser.GameObjects.Graphics
   private readonly settings: SettingsView
   private readonly pips: PipMeter
+  private readonly dice: DiceMeter
+  private readonly banner: Phaser.GameObjects.Text
   private readonly hint: Phaser.GameObjects.Text
 
   constructor(
@@ -106,6 +117,18 @@ export class Hud {
     this.stats = scene.add.text(0, 0, '', text(30))
 
     this.pips = new PipMeter(scene)
+    this.dice = new DiceMeter(scene)
+    this.banner = scene.add
+      .text(cx, BOARD_TOP + 250, '', {
+        ...text(84),
+        fontStyle: 'bold',
+        color: '#ffffff',
+        stroke: COLORS.backgroundText,
+        strokeThickness: 8,
+      })
+      .setOrigin(0.5)
+      .setDepth(5)
+      .setAlpha(0)
     // Gear in the top bar; opens the settings panel (FX and sound).
     this.gear = addButton(scene, 0, 0, 1, 1, '', () => this.settings.toggle())
     this.gear.bg.setStrokeStyle(2, COLORS.green, 0.6)
@@ -195,6 +218,7 @@ export class Hud {
     this.score.setPosition(l.score.x, l.score.y).setOrigin(l.score.originX, 0.5)
     this.stats.setPosition(l.stats.x, l.stats.y).setOrigin(l.stats.originX, 0.5)
     this.pips.place(orientation)
+    this.dice.place(orientation)
     this.gear.place(l.settings)
     this.gearIcon.setPosition(l.settings.x, l.settings.y)
     this.hint
@@ -257,6 +281,36 @@ export class Hud {
   /** Draws the row-push fill meter. */
   setPips(meter: Meter): void {
     this.pips.set(meter)
+  }
+
+  /** Draws the dice meter (a filling pip pops). */
+  setDice(meter: Dice): void {
+    this.dice.set(meter)
+  }
+
+  /** The full die rolls. */
+  rollDice(): void {
+    this.dice.roll()
+  }
+
+  /** Names a staged power over the board: pops in, then fades over `ms`. */
+  announcePower(power: Power, ms: number): void {
+    const word = POWER_WORDS[power]
+    const { tweens } = this.banner.scene
+    tweens.killTweensOf(this.banner)
+    this.banner.setText(word).setAlpha(1).setScale(1.5)
+    tweens.add({
+      targets: this.banner,
+      scale: 1,
+      duration: ms * 0.25,
+      ease: 'Back.easeOut',
+    })
+    tweens.add({
+      targets: this.banner,
+      alpha: 0,
+      delay: ms * 0.5,
+      duration: ms * 0.5,
+    })
   }
 
   /** Pulses the full meter (the push is due). */

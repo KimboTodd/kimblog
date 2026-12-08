@@ -6,6 +6,7 @@ import type {
   CellValue,
   Fall,
   Position,
+  Power,
 } from '../../../lib/dropchain/types'
 import {
   burstPlan,
@@ -30,6 +31,7 @@ import {
   ROWS,
 } from './layout'
 import { css } from './palette'
+import { powerColor, powerTextureKey } from './powerTextures'
 
 /** Draw depth of the burst particles: over tiles and glow groups (depth 0). */
 const FX_DEPTH = 10
@@ -77,6 +79,8 @@ class Tile {
     value: number,
     x: number,
     y: number,
+    /** A power piece shows its icon instead of a number. */
+    readonly power?: Power,
   ) {
     this.bg = scene.add.graphics()
     this.block = scene.add.image(0, 0, '__DEFAULT').setVisible(false)
@@ -96,9 +100,9 @@ class Tile {
 
   setValue(value: number): void {
     this.value = value
-    const color = hexOf(value)
+    const color = this.power ? powerColor(this.power) : hexOf(value)
     this.bg.clear()
-    const key = cellTextureKey(value)
+    const key = this.power ? powerTextureKey(this.power) : cellTextureKey(value)
     const bevelled = this.block.scene.textures.exists(key)
     this.block.setVisible(bevelled)
     if (bevelled) {
@@ -120,7 +124,7 @@ class Tile {
       : value === UNBREAKABLE
         ? css(color)
         : lighten(color, 0.35)
-    this.label.setText(labelOf(value)).setColor(text)
+    this.label.setText(this.power ? '' : labelOf(value)).setColor(text)
   }
 
   /** Heavier outline for the staging link; the standard one once landed. */
@@ -201,13 +205,14 @@ export class BoardView {
     }
   }
 
-  private tile(value: number, x: number, y: number): Tile {
+  private tile(value: number, x: number, y: number, power?: Power): Tile {
     return new Tile(
       this.scene,
       this.layer,
       value,
       cellCenterX(x),
       cellCenterY(y),
+      power,
     )
   }
 
@@ -239,7 +244,10 @@ export class BoardView {
       }
     }
     if (!model.active) return this.active === null
-    return this.active?.value === model.active.value
+    return (
+      this.active?.value === model.active.value &&
+      this.active.power === model.active.power
+    )
   }
 
   /** Puts `link` in the staging row (fading in), or clears the row. */
@@ -248,7 +256,7 @@ export class BoardView {
     this.active = null
     this.guide.setVisible(link !== null)
     if (!link) return
-    const tile = this.tile(link.value, link.x, link.y)
+    const tile = this.tile(link.value, link.x, link.y, link.power)
     tile.setEmphasis(true)
     this.active = tile
     this.activeX = cellCenterX(link.x)
