@@ -197,3 +197,14 @@ export const glowFor = (n: number): Glow => {
     alpha: 0.3 + 0.7 * t,
   }
 }
+
+/** How far the scored-cell halo sits toward white from the link colour. */
+export const HALO_TINT = 0.55
+
+/** Mixes a 0xRRGGBB colour toward white by `amount` (0 keeps it, 1 is white). */
+export const lightenHex = (hex: number, amount: number): number => {
+  const mix = (c: number) => Math.round(c + (255 - c) * amount)
+  return (
+    (mix(hex >> 16) << 16) | (mix((hex >> 8) & 0xff) << 8) | mix(hex & 0xff)
+  )
+}

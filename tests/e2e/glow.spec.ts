@@ -10,7 +10,9 @@ import {
   GLOW_KEY,
   glowEnabled,
   glowFor,
+  HALO_TINT,
   isLowEndDevice,
+  lightenHex,
   MAX_GLOW_STRENGTH,
   resolveGlowSetting,
 } from '../../game/dropchain/effects'
@@ -54,6 +56,24 @@ test.describe('glowFor (pure)', () => {
     expect(one.alpha).toBeLessThan(four.alpha)
     expect(glowFor(40).strength).toBeLessThanOrEqual(MAX_GLOW_STRENGTH)
     expect(glowFor(40).alpha).toBeLessThanOrEqual(1)
+  })
+})
+
+test.describe('lightenHex (pure)', () => {
+  test('0 keeps the colour and 1 is white', () => {
+    expect(lightenHex(0x2563eb, 0)).toBe(0x2563eb)
+    expect(lightenHex(0x2563eb, 1)).toBe(0xffffff)
+  })
+
+  test('mixes each channel toward white', () => {
+    expect(lightenHex(0x000000, 0.5)).toBe(0x808080)
+    expect(lightenHex(0xff0000, 0.5)).toBe(0xff8080)
+  })
+
+  test('the halo tint is lighter than the link but not white', () => {
+    const tint = lightenHex(0x2563eb, HALO_TINT)
+    expect(tint).not.toBe(0x2563eb)
+    expect(tint).not.toBe(0xffffff)
   })
 })
 

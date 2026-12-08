@@ -2,7 +2,7 @@ import * as Phaser from 'phaser'
 import type { ActiveLink, CellValue } from '../../../lib/dropchain/engine'
 import { EMPTY, LINK, UNBREAKABLE } from '../../../lib/dropchain/links'
 import type { Position } from '../../../lib/dropchain/types'
-import { escalation } from '../effects'
+import { escalation, HALO_TINT, lightenHex } from '../effects'
 import { fallDuration, type Timing } from '../timing'
 import {
   CELL,
@@ -104,6 +104,8 @@ export class BoardView {
   private tiles: (Tile | null)[][] = []
   /** Live glow groups (one container and one filter each). */
   private readonly halos = new Set<Phaser.GameObjects.Container>()
+  /** Link value of each cell lit by `glow`, by cell index (gone once broken). */
+  private readonly scoredValue = new Map<number, number>()
   private active: Tile | null = null
   /** Where the staging link is (or is sliding to). */
   private activeX = 0
@@ -295,6 +297,7 @@ export class BoardView {
     for (const { x, y } of cells) {
       const tile = this.tiles[y][x]
       if (!tile) continue
+      this.scoredValue.set(y * COLS + x, tile.value)
       this.scene.tweens.add({
         targets: tile.glow,
         alpha: 1,
@@ -309,20 +312,26 @@ export class BoardView {
   }
 
   /**
-   * A soft green glow around `cells` (one group, one filter pass), fading over
-   * the glow time. Does nothing without WebGL. Returns whether it was shown.
+   * A soft glow around `cells` (one group, one filter pass), fading over
+   * the glow time, tinted from the cells' link colour. Does nothing without WebGL. Returns whether it was shown.
    */
   halo(cells: Position[], strength: number, alpha: number): boolean {
     if (this.scene.sys.game.renderer.type !== Phaser.WEBGL) return false
+    const first = cells[0]
+    if (!first) return false
+    const tint = lightenHex(
+      hexOf(this.scoredValue.get(first.y * COLS + first.x) ?? EMPTY),
+      HALO_TINT,
+    )
     const outline = this.scene.add.graphics()
-    outline.lineStyle(2, COLORS.green, 1)
+    outline.lineStyle(2, tint, 1)
     for (const { x, y } of cells) {
       outline.strokeRect(cellLeft(x), cellTop(y), CELL, CELL)
     }
     const group = this.scene.add.container(0, 0, [outline]).setAlpha(alpha)
     group.enableFilters()
     // Cheap: low sample count, short reach, inside the group's own bounds.
-    group.filters?.internal.addGlow(COLORS.green, strength, 0, 1, false, 4, 12)
+    group.filters?.internal.addGlow(tint, strength, 0, 1, false, 4, 12)
     this.halos.add(group)
     this.scene.tweens.add({
       targets: group,
