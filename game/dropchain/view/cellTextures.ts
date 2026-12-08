@@ -6,6 +6,10 @@ import { CELL } from './layout'
 /** Edge widths (logical px): the black outline, and each bevel band inside it. */
 const OUTLINE = 2
 const BEVEL = 6
+/** Black gap between a block and its grid slot, each side. */
+export const INSET = 4
+/** Edge length of a block texture. */
+export const BLOCK = CELL - INSET * 2
 
 /** Texture key of the bevelled block for a link value. */
 export const cellTextureKey = (value: number): string => `cell-${value}`
@@ -24,20 +28,20 @@ export function generateCellTextures(scene: Phaser.Scene): void {
     const key = cellTextureKey(value)
     if (scene.textures.exists(key)) continue
     try {
-      const { light, dark } = bevelTints(hexOf(value))
+      const { body, light, dark } = bevelTints(hexOf(value))
       const g = scene.make.graphics({}, false)
-      const inner = CELL - OUTLINE * 2
+      const inner = BLOCK - OUTLINE * 2
       g.fillStyle(0x000000, 1)
-      g.fillRect(0, 0, CELL, CELL)
-      g.fillStyle(hexOf(value), 1)
+      g.fillRect(0, 0, BLOCK, BLOCK)
+      g.fillStyle(body, 1)
       g.fillRect(OUTLINE, OUTLINE, inner, inner)
       g.fillStyle(dark, 1)
-      g.fillRect(OUTLINE, CELL - OUTLINE - BEVEL, inner, BEVEL)
-      g.fillRect(CELL - OUTLINE - BEVEL, OUTLINE, BEVEL, inner)
+      g.fillRect(OUTLINE, BLOCK - OUTLINE - BEVEL, inner, BEVEL)
+      g.fillRect(BLOCK - OUTLINE - BEVEL, OUTLINE, BEVEL, inner)
       g.fillStyle(light, 1)
       g.fillRect(OUTLINE, OUTLINE, inner, BEVEL)
       g.fillRect(OUTLINE, OUTLINE, BEVEL, inner)
-      g.generateTexture(key, CELL, CELL)
+      g.generateTexture(key, BLOCK, BLOCK)
       g.destroy()
     } catch {
       return

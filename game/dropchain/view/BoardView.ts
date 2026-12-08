@@ -12,7 +12,7 @@ import {
   particleTint,
 } from '../effects'
 import { fallDuration, type Timing } from '../timing'
-import { cellTextureKey } from './cellTextures'
+import { BLOCK, cellTextureKey } from './cellTextures'
 import {
   CELL,
   COLORS,
@@ -48,7 +48,7 @@ const COMBO_Y = cellTop(0) - 26
 
 const LABEL_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: 'VT323, monospace',
-  fontSize: '36px',
+  fontSize: '50px',
   fontStyle: 'bold',
 }
 
@@ -102,7 +102,7 @@ class Tile {
       // Heavier emphasis rings the block in its own colour (staging link).
       if (this.outline > LINE) {
         this.bg.lineStyle(this.outline, color, 1)
-        this.bg.strokeRect(-CELL / 2, -CELL / 2, CELL, CELL)
+        this.bg.strokeRect(-BLOCK / 2, -BLOCK / 2, BLOCK, BLOCK)
       }
     } else {
       this.bg.fillStyle(color, 0.22)

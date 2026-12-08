@@ -221,11 +221,16 @@ export const darkenHex = (hex: number, amount: number): number => {
 }
 
 /** Cell bevel tints: how far the lit edge sits toward white, the shade toward black. */
-export const BEVEL_LIGHT = 0.55
-export const BEVEL_DARK = 0.45
+export const BEVEL_LIGHT = 0.3
+export const BEVEL_DARK = 0.4
+/** The block body is the link colour at 70% over black. */
+export const BEVEL_BODY = 0.3
 
-/** The lit (top-left) and shaded (bottom-right) edge colours of a bevelled cell. */
-export const bevelTints = (hex: number): { light: number; dark: number } => ({
+/** The body, lit (top-left) and shaded (bottom-right) colours of a bevelled cell. */
+export const bevelTints = (
+  hex: number,
+): { body: number; light: number; dark: number } => ({
+  body: darkenHex(hex, BEVEL_BODY),
   light: lightenHex(hex, BEVEL_LIGHT),
   dark: darkenHex(hex, BEVEL_DARK),
 })
