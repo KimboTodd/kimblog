@@ -4,7 +4,7 @@
  */
 
 import { expect, type Page, test } from '@playwright/test'
-import { SHARE_BUTTON } from '../../../game/dropchain/view/layout'
+import { SHARE_BUTTON } from '../../../game/dropchain/ui/layout'
 import {
   DAILY_KEY,
   dailyDate,

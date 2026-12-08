@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser'
 import type { Action } from '../../../lib/dropchain/types'
-import { CELL, columnAt, GAP } from '../view/layout'
+import { CELL, columnAt, GAP } from '../ui/layout'
 import { classifyGesture } from './swipe'
 
 type ControlHandlers = {

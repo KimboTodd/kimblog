@@ -23,6 +23,16 @@ import type {
   RunMode,
   Stats,
 } from '../../../lib/dropchain/types'
+import { ReplayDirector } from '../director'
+import { bindBus, EVENTS, EventBus, markSceneReady } from '../EventBus'
+import { requestFullscreen, shouldRequestFullscreen } from '../fullscreen'
+import { CueFx } from '../fx/cueFx'
+import { reducedEffects, setReducedEffects } from '../fx/effects'
+import { walkTo } from '../input/aim'
+import { bindControls, setKeyboardCapture } from '../input/controls'
+import { REGISTRY } from '../options'
+import { bindAutoPause, freezeReplay, nextPaused, thawReplay } from '../pause'
+import { RunRecord } from '../runRecord'
 import {
   applyAudio,
   audioSettings,
@@ -30,34 +40,24 @@ import {
   resetSoundCounts,
   resumeAudio,
   toggleMute,
-} from '../audio'
-import { saveDailyOnce, storedDaily } from '../dailyStore'
-import { ReplayDirector } from '../director'
-import { bindBus, EVENTS, EventBus, markSceneReady } from '../EventBus'
-import { reducedEffects, setReducedEffects } from '../effects'
-import { requestFullscreen, shouldRequestFullscreen } from '../fullscreen'
-import { CueFx } from '../fx/cueFx'
-import { walkTo } from '../input/aim'
-import { bindControls, setKeyboardCapture } from '../input/controls'
-import { REGISTRY } from '../options'
-import { bindAutoPause, freezeReplay, nextPaused, thawReplay } from '../pause'
-import { RunRecord } from '../runRecord'
+} from '../sound/audio'
 import { playCue } from '../sound/cueSound'
+import { saveDailyOnce, storedDaily } from '../storage/dailyStore'
 import { FAST_FORWARD, scaleTiming, type Timing } from '../timing'
 import { TUTORIAL_SEED, tutorialDone } from '../tutorial'
 import { TutorialFlow } from '../tutorialFlow'
-import { BoardView } from '../view/BoardView'
-import { CameraRig } from '../view/cameras'
-import { Hud } from '../view/Hud'
-import { PauseView } from '../view/PauseView'
+import { BoardView } from '../ui/BoardView'
+import { CameraRig } from '../ui/cameras'
+import { Hud } from '../ui/Hud'
+import { PauseView } from '../ui/PauseView'
 import {
   applyViewEvent,
   emptyModel,
   modelFromState,
   sameBoard,
-} from '../view/replay'
-import { bindOrientation } from '../view/responsive'
-import { TutorialView } from '../view/TutorialView'
+} from '../ui/replay'
+import { bindOrientation } from '../ui/responsive'
+import { TutorialView } from '../ui/TutorialView'
 
 export const randomSeed = (): number => (Math.random() * 2 ** 32) >>> 0
 

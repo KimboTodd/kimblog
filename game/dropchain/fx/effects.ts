@@ -3,7 +3,7 @@
  * Next, so specs can import it. Screen shake and flashes do nothing while
  * reduced effects is on.
  */
-import type { ShakeKind } from '../../lib/dropchain/types'
+import type { ShakeKind } from '../../../lib/dropchain/types'
 
 /** localStorage key for the saved choice ("true" or "false"). */
 export const EFFECTS_KEY = 'dropchain:effects'

@@ -11,7 +11,7 @@ import type {
   TutorialStep,
 } from '../../lib/dropchain/types'
 import { markTutorialDone, TUTORIAL } from './tutorial'
-import type { TutorialView } from './view/TutorialView'
+import type { TutorialView } from './ui/TutorialView'
 
 type TutorialHost = {
   /** A step brings a fresh board: load it from `preset`. */

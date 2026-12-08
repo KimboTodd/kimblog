@@ -6,7 +6,7 @@ is already tested, extend that test instead of adding a second one.
 ## Layout
 
 - **Unit specs** sit next to the module they test as `name.unit.spec.ts`
-  (`game/dropchain/effects.unit.spec.ts`, `lib/dropchain/engine.unit.spec.ts`).
+  (`game/dropchain/fx/effects.unit.spec.ts`, `lib/dropchain/engine.unit.spec.ts`).
   They call a function and assert its return value: no page, no server, about a
   second for all of them. Prefer these: they are the lowest level that proves a
   rule. `bun run test:unit`.
@@ -31,10 +31,10 @@ unless marked otherwise.
 
 | Area | Specs | Covers |
 | --- | --- | --- |
-| Engine and replay | `lib/dropchain/engine.unit`, `game/dropchain/view/replay.unit` | Rules, scoring, row pushes; replay reproduces engine state on seeds 5 and 7 |
+| Engine and replay | `lib/dropchain/engine.unit`, `game/dropchain/ui/replay.unit` | Rules, scoring, row pushes; replay reproduces engine state on seeds 5 and 7 |
 | Game flow | `dropchain.spec.ts`, `ready-marker.spec.ts` | Keys, cascade input, game over and restart; the `data-scene` marker and `?e2e=1` gate |
-| Sound and cues | `audio.spec.ts`, `dropSounds.spec.ts`, `cues.spec.ts`; unit: `audioSettings.unit`, `sound/cueSound.unit`, `ladder.unit` | Audio settings parsing, M key; move tick and per-drop sound counts; recorded cascade beats and steps; pentatonic ladder rates |
-| Effects | `shake.spec.ts`, `flash.spec.ts`, `particles.spec.ts`, `effects.spec.ts`, `haptics.spec.ts`; unit: `effects.unit`, `haptics.unit` | Shake, flash, particle and haptic triggers in the game; presets, glow decision, reduced-effects parsing |
+| Sound and cues | `audio.spec.ts`, `dropSounds.spec.ts`, `cues.spec.ts`; unit: `sound/audioSettings.unit`, `sound/cueSound.unit`, `sound/ladder.unit` | Audio settings parsing, M key; move tick and per-drop sound counts; recorded cascade beats and steps; pentatonic ladder rates |
+| Effects | `shake.spec.ts`, `flash.spec.ts`, `particles.spec.ts`, `effects.spec.ts`, `haptics.spec.ts`; unit: `fx/effects.unit`, `fx/haptics.unit` | Shake, flash, particle and haptic triggers in the game; presets, glow decision, reduced-effects parsing |
 | Pips and fill meter | `pips.spec.ts`; unit: `lib/dropchain/pips.unit` | Live meter and warning; `pipMeter` cycle |
 | Score build-up | `scoreBuild.spec.ts`; unit: `score.unit`, `timing.unit` | HUD count-up; running totals, cascade pacing |
 | Pause | `pause.spec.ts`; unit: `pause.unit` | Blur and hidden-page freezing, overlay resume, score count-up pause; `nextPaused` |
@@ -44,7 +44,7 @@ unless marked otherwise.
 | Bests | `bestsGame.spec.ts`; unit: `lib/dropchain/bests.unit`, `runStats.unit` | Game-over save and reload; load, merge, save, drop stats |
 | Tutorial | `tutorial.spec.ts`; unit: `tutorial.unit` | Keyboard run, one phone run (tap and swipe), SKIP, replay from HOW TO PLAY; the script |
 | Mobile and touch | `dropchain.mobile.spec.ts`; unit: `input/swipe.unit` | Tap to aim, pad, swipe wiring, no horizontal scroll, touch targets 44 CSS px, rotation; `classifyGesture` |
-| Palette | unit: `view/palette.unit` | The CSS page background matches the palette |
+| Palette | unit: `ui/palette.unit` | The CSS page background matches the palette |
 | Storage | `storage.spec.ts` | One run with `localStorage` blocked: tutorial, daily and bests still work |
 | Test API | `reset.spec.ts` | `reset()` returns a shared page to the title with defaults |
 | Build | `tests/e2e/bundle.spec.ts` | Blog pages stay under the JS budget and never load Phaser |

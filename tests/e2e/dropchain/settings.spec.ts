@@ -1,7 +1,7 @@
 /** The settings gear and its panel: FX, SOUND and HOW TO PLAY rows. */
 import { expect, type Page, test } from '@playwright/test'
-import { AUDIO_KEY } from '../../../game/dropchain/audioSettings'
-import { EFFECTS_KEY } from '../../../game/dropchain/effects'
+import { EFFECTS_KEY } from '../../../game/dropchain/fx/effects'
+import { AUDIO_KEY } from '../../../game/dropchain/sound/audioSettings'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../../game/dropchain/testApi'
 import {

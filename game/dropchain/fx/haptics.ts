@@ -3,7 +3,7 @@
  * DOM) apart from `vibrate`, which is a guarded no-op where the Vibration API
  * is missing (iOS, desktop). Sparing by design: two moments only.
  */
-import type { Cue } from '../../lib/dropchain/types'
+import type { Cue } from '../../../lib/dropchain/types'
 import { CHAIN_SHAKE_AT } from './effects'
 
 /** A chain buzz: one short tick, in ms. */

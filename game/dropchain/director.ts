@@ -22,15 +22,15 @@ import type {
   ScoredEvent,
   Stats,
 } from '../../lib/dropchain/types'
-import { reducedEffects } from './effects'
+import { reducedEffects } from './fx/effects'
 import { cascadeTotal } from './score'
 import { ladderFor } from './sound/cueSound'
 import { fallDuration, hitStop, stepPeriod, type Timing } from './timing'
-import type { BoardView } from './view/BoardView'
-import type { CameraRig } from './view/cameras'
-import type { Hud } from './view/Hud'
-import { COLORS } from './view/layout'
-import { beatsOf, mergeFalls, viewOrder } from './view/replay'
+import type { BoardView } from './ui/BoardView'
+import type { CameraRig } from './ui/cameras'
+import type { Hud } from './ui/Hud'
+import { COLORS } from './ui/layout'
+import { beatsOf, mergeFalls, viewOrder } from './ui/replay'
 
 type GravityEvent = Extract<EngineEvent, { type: 'gravity' }>
 

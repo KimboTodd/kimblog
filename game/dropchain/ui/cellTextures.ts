@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser'
 import { LINK } from '../../../lib/dropchain/links'
-import { bevelTints } from '../effects'
+import { bevelTints } from '../fx/effects'
 import { CELL } from './layout'
 
 /** Edge widths (logical px): the black outline, and each bevel band inside it. */

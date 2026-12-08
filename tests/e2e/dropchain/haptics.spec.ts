@@ -4,13 +4,13 @@
  * `effects().vibrations` because headless browsers have no vibration motor.
  */
 import { expect, type Page } from '@playwright/test'
-import { CHAIN_SHAKE_AT, EFFECTS_KEY } from '../../../game/dropchain/effects'
+import { CHAIN_SHAKE_AT, EFFECTS_KEY } from '../../../game/dropchain/fx/effects'
 import {
   HAPTIC_CHAIN_MS,
   HAPTIC_LEVEL_UP_MS,
   hapticFor,
   vibrate,
-} from '../../../game/dropchain/haptics'
+} from '../../../game/dropchain/fx/haptics'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../../game/dropchain/testApi'
 import { LINKS_PER_LEVEL } from '../../../lib/dropchain/engine'

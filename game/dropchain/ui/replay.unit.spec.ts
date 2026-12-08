@@ -1,6 +1,6 @@
 /**
  * The Play scene redraws the board by replaying engine events on a view
- * model (game/dropchain/view/replay.ts). No browser page.
+ * model (game/dropchain/ui/replay.ts). No browser page.
  *
  * SEEDS: by seed 5 these games produce every event type and rare case (both
  * game-over reasons, unlocks, 4-step cascades, 3-chain steps, scoring after a

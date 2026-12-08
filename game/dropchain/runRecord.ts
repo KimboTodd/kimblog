@@ -12,7 +12,7 @@ import type {
   EngineEvent,
   EngineState,
 } from '../../lib/dropchain/types'
-import { saveRunBests } from './bestsStore'
+import { saveRunBests } from './storage/bestsStore'
 export class RunRecord {
   private run: Bests = emptyBests()
   /** The game over's merged bests; set once (the save guard) per game. */

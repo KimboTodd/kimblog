@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { LINKS_PER_LEVEL } from '../../lib/dropchain/engine'
+import { LINKS_PER_LEVEL } from '../../../lib/dropchain/engine'
 import { CHAIN_SHAKE_AT, EFFECTS_KEY } from './effects'
 import {
   HAPTIC_CHAIN_MS,

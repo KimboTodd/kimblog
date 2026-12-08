@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser'
-import type { AudioSettings } from '../../lib/dropchain/types'
+import type { AudioSettings } from '../../../lib/dropchain/types'
 import {
   loadAudioSettings,
   sanitizeAudio,

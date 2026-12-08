@@ -6,11 +6,7 @@ import {
   parseAudioSettings,
   sfxDetune,
 } from './audioSettings'
-import {
-  MOVE_TICK_GAIN,
-  MOVE_TICK_RATE,
-  shouldTickMove,
-} from './sound/cueSound'
+import { MOVE_TICK_GAIN, MOVE_TICK_RATE, shouldTickMove } from './cueSound'
 
 test.describe('audio settings', () => {
   test('parseAudioSettings keeps valid stored settings', () => {

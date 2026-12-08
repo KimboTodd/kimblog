@@ -15,16 +15,16 @@ import type {
   PipMeter,
   TutorialInfo,
 } from '../../lib/dropchain/types'
-import { audioSettings, type SoundLabel, soundCounts } from './audio'
 import type { ReplayDirector } from './director'
-import { reducedEffects } from './effects'
 import type { CueFx } from './fx/cueFx'
+import { reducedEffects } from './fx/effects'
 import type { RunRecord } from './runRecord'
 import { runningTotals } from './score'
+import { audioSettings, type SoundLabel, soundCounts } from './sound/audio'
 import type { TutorialFlow } from './tutorialFlow'
-import type { CameraRig } from './view/cameras'
-import type { Hud } from './view/Hud'
-import { WORLD } from './view/layout'
+import type { CameraRig } from './ui/cameras'
+import type { Hud } from './ui/Hud'
+import { WORLD } from './ui/layout'
 
 /** The saved audio settings, and whether the sound manager is muted now. */
 type AudioInfo = AudioSettings & { applied: boolean }

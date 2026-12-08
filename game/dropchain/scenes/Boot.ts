@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser'
-import { generateCellTextures } from '../view/cellTextures'
+import { generateCellTextures } from '../ui/cellTextures'
 
 const FONT_WAIT_MS = 3000
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import type { ShakeKind } from '../../lib/dropchain/types'
+import type { ShakeKind } from '../../../lib/dropchain/types'
 import {
   burstPerCell,
   burstPlan,

@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser'
-import { loadSounds } from '../audio'
 import { DEFAULT_ASSET_BASE, REGISTRY } from '../options'
+import { loadSounds } from '../sound/audio'
 
 export class Preload extends Phaser.Scene {
   constructor() {

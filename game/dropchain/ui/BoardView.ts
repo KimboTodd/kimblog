@@ -15,7 +15,7 @@ import {
   PARTICLE_LIFE_MS,
   particleSize,
   particleTint,
-} from '../effects'
+} from '../fx/effects'
 import { fallDuration, type Timing } from '../timing'
 import { BLOCK, cellTextureKey } from './cellTextures'
 import {

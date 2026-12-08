@@ -13,7 +13,7 @@ import {
   cellCenterY,
   GAP,
   TUTORIAL_PANEL,
-} from '../../../game/dropchain/view/layout'
+} from '../../../game/dropchain/ui/layout'
 import { createState, drop, move } from '../../../lib/dropchain/engine'
 import type { EngineEvent } from '../../../lib/dropchain/types'
 import {

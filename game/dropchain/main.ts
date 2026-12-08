@@ -4,8 +4,8 @@ import { DEFAULT_ASSET_BASE, REGISTRY } from './options'
 import { Boot } from './scenes/Boot'
 import { Play } from './scenes/Play'
 import { Preload } from './scenes/Preload'
-import { GAME_HEIGHT, GAME_WIDTH } from './view/layout'
-import { background, css } from './view/palette'
+import { GAME_HEIGHT, GAME_WIDTH } from './ui/layout'
+import { background, css } from './ui/palette'
 
 export type { GameOptions }
 

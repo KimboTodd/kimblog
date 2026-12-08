@@ -8,7 +8,7 @@ import {
   EFFECTS_KEY,
   parseStoredEffects,
   resolveReducedEffects,
-} from '../../../game/dropchain/effects'
+} from '../../../game/dropchain/fx/effects'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../../game/dropchain/testApi'
 import { openGame } from './dropchainHelpers'

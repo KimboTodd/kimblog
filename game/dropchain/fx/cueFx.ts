@@ -8,6 +8,10 @@
 
 import * as Phaser from 'phaser'
 import type { Cue, Position, ShakeKind } from '../../../lib/dropchain/types'
+import type { BoardView } from '../ui/BoardView'
+import type { CameraRig } from '../ui/cameras'
+import type { Hud } from '../ui/Hud'
+import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../ui/layout'
 import {
   CHAIN_SHAKE_AT,
   escalation,
@@ -19,12 +23,8 @@ import {
   reducedEffects,
   shakeFor,
   shakeVector,
-} from '../effects'
-import { hapticFor, vibrate } from '../haptics'
-import type { BoardView } from '../view/BoardView'
-import type { CameraRig } from '../view/cameras'
-import type { Hud } from '../view/Hud'
-import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../view/layout'
+} from './effects'
+import { hapticFor, vibrate } from './haptics'
 
 /**
  * The chain shake's ceiling at beat 10: the 6 px offset cap on the width, so

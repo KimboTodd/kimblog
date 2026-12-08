@@ -10,7 +10,7 @@ import {
   MAX_DETUNE_CENTS,
   parseAudioSettings,
   sfxDetune,
-} from '../../../game/dropchain/audioSettings'
+} from '../../../game/dropchain/sound/audioSettings'
 import {
   MOVE_TICK_GAIN,
   MOVE_TICK_RATE,

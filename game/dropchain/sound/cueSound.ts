@@ -7,8 +7,8 @@
 
 import type * as Phaser from 'phaser'
 import type { Cue, LadderInfo } from '../../../lib/dropchain/types'
-import { playBeat, playSound } from '../audio'
-import { ladderRate, ladderStep } from '../ladder'
+import { playBeat, playSound } from './audio'
+import { ladderRate, ladderStep } from './ladder'
 /**
  * The move tick: placeholder, the 'step' sound higher and quieter. The user
  * will author a real 8-bit move sound in ChipTone to replace it.

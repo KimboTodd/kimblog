@@ -9,7 +9,7 @@ import {
   HUD,
   SETTINGS_PANEL,
   START_BUTTON,
-} from '../../../game/dropchain/view/layout'
+} from '../../../game/dropchain/ui/layout'
 
 /** Seed 79, always dropping in the spawn column: scores on the 1st drop. */
 export const SCORING_SEED = 79
@@ -171,7 +171,7 @@ export const toPage = async (page: Page, x: number, y: number) => {
 export const columnPoint = (page: Page, column: number) =>
   toPage(page, cellCenterX(column), cellCenterY(4))
 
-/** The overlay's START/RESTART button (see view/Hud.ts). */
+/** The overlay's START/RESTART button (see ui/Hud.ts). */
 export const startButtonPoint = (page: Page) =>
   toPage(page, START_BUTTON.x, START_BUTTON.y)
 

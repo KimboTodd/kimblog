@@ -9,7 +9,7 @@ import {
   cellCenterY,
   GAP,
   TUTORIAL_PANEL,
-} from './view/layout'
+} from './ui/layout'
 
 const kinds = (events: EngineEvent[]) => events.map(e => e.type)
 // --- The script (pure: engine + tutorial data, no browser) -----------------

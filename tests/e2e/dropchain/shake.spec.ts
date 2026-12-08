@@ -12,7 +12,7 @@ import {
   MAX_SHAKE_PX,
   shakeFor,
   shakeVector,
-} from '../../../game/dropchain/effects'
+} from '../../../game/dropchain/fx/effects'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../../game/dropchain/testApi'
 import type { ShakeKind } from '../../../lib/dropchain/types'
