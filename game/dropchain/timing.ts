@@ -38,6 +38,8 @@ export const TIMING = {
   /** Gravity: first row of a fall; each extra row adds `gravityRow`. */
   gravity: 240,
   gravityRow: 60,
+  /** Pause after a fall lands before the next cascade step's glow. */
+  settle: 300,
   /** Cascade beat: break-to-next-glow period, the same for every step. */
   stepPeriod: 560,
   /** Row push: the board slides up one row. */
@@ -77,15 +79,23 @@ export const fallDuration = (t: Timing, rows: number): number =>
 
 /**
  * Length of a cascade of `beats` single-chain steps, each followed by a
- * one-row gravity fall. Mirrors the schedule in `Play.cascadeStep`; used to
+ * one-row gravity fall (or none, when `fall` is false). Mirrors the schedule in `Play.cascadeStep`; used to
  * check that longer cascades take longer.
  */
-export const cascadeDuration = (t: Timing, beats: number): number => {
+export const cascadeDuration = (
+  t: Timing,
+  beats: number,
+  fall = true,
+): number => {
   let total = 0
   for (let n = 1; n <= beats; n++) {
     const breakAt = t.glow + hitStop(t, n)
+    if (!fall) {
+      total += breakAt + t.break
+      continue
+    }
     total += breakAt + Math.max(0, stepPeriod(t, n) - t.gravity)
-    total += fallDuration(t, 1)
+    total += fallDuration(t, 1) + t.settle
   }
   return total
 }

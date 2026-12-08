@@ -327,7 +327,7 @@ export class ReplayDirector {
       if (!host.inTutorial()) host.cue({ type: 'fall', groups: falls.length })
       board.fall(falls)
     })
-    return { end: fallAt + fallDuration(t, longest), combo }
+    return { end: fallAt + fallDuration(t, longest) + t.settle, combo }
   }
 
   /**

@@ -2,7 +2,13 @@
  * Cascade pacing (pure module, no browser page; runs in the Playwright runner).
  */
 import { expect, test } from '@playwright/test'
-import { cascadeDuration, scaleTiming, TIMING } from './timing'
+import {
+  cascadeDuration,
+  fallDuration,
+  hitStop,
+  scaleTiming,
+  TIMING,
+} from './timing'
 
 test.describe('cascade pacing', () => {
   test('a longer cascade takes longer, so momentum builds', () => {
@@ -25,5 +31,17 @@ test.describe('cascade pacing', () => {
     expect(cascadeDuration(quick, 5)).toBeCloseTo(
       cascadeDuration(full, 5) * 0.1,
     )
+  })
+
+  test('a step with a fall waits for the board to settle; one without does not', () => {
+    const t = scaleTiming(1)
+    const breakAt = t.glow + hitStop(t, 1)
+    expect(cascadeDuration(t, 1)).toBe(
+      breakAt +
+        Math.max(0, t.stepPeriod - t.gravity) +
+        fallDuration(t, 1) +
+        t.settle,
+    )
+    expect(cascadeDuration(t, 1, false)).toBe(breakAt + t.break)
   })
 })
