@@ -12,6 +12,7 @@ import {
   particleTint,
 } from '../effects'
 import { fallDuration, type Timing } from '../timing'
+import { cellTextureKey } from './cellTextures'
 import {
   CELL,
   COLORS,
@@ -59,6 +60,8 @@ const LINE_EMPHASIS = 3
 class Tile {
   readonly root: Phaser.GameObjects.Container
   private readonly bg: Phaser.GameObjects.Graphics
+  /** The bevelled block (one generated texture per colour), when available. */
+  private readonly block: Phaser.GameObjects.Image
   readonly glow: Phaser.GameObjects.Graphics
   private readonly label: Phaser.GameObjects.Text
   value = EMPTY
@@ -72,11 +75,17 @@ class Tile {
     y: number,
   ) {
     this.bg = scene.add.graphics()
+    this.block = scene.add.image(0, 0, '__DEFAULT').setVisible(false)
     this.glow = scene.add.graphics().setAlpha(0)
     this.glow.lineStyle(3, 0xffffff, 0.9)
     this.glow.strokeRect(-CELL / 2, -CELL / 2, CELL, CELL)
     this.label = scene.add.text(0, 0, '', LABEL_STYLE).setOrigin(0.5)
-    this.root = scene.add.container(x, y, [this.bg, this.glow, this.label])
+    this.root = scene.add.container(x, y, [
+      this.block,
+      this.bg,
+      this.glow,
+      this.label,
+    ])
     parent.add(this.root)
     this.setValue(value)
   }
@@ -85,12 +94,28 @@ class Tile {
     this.value = value
     const color = hexOf(value)
     this.bg.clear()
-    this.bg.fillStyle(color, 0.22)
-    this.bg.fillRect(-CELL / 2, -CELL / 2, CELL, CELL)
-    this.bg.lineStyle(this.outline, color, 1)
-    this.bg.strokeRect(-CELL / 2, -CELL / 2, CELL, CELL)
-    // The unbreakable (0) keeps the pure grid green; the others are lightened.
-    const text = value === UNBREAKABLE ? css(color) : lighten(color, 0.35)
+    const key = cellTextureKey(value)
+    const bevelled = this.block.scene.textures.exists(key)
+    this.block.setVisible(bevelled)
+    if (bevelled) {
+      this.block.setTexture(key)
+      // Heavier emphasis rings the block in its own colour (staging link).
+      if (this.outline > LINE) {
+        this.bg.lineStyle(this.outline, color, 1)
+        this.bg.strokeRect(-CELL / 2, -CELL / 2, CELL, CELL)
+      }
+    } else {
+      this.bg.fillStyle(color, 0.22)
+      this.bg.fillRect(-CELL / 2, -CELL / 2, CELL, CELL)
+      this.bg.lineStyle(this.outline, color, 1)
+      this.bg.strokeRect(-CELL / 2, -CELL / 2, CELL, CELL)
+    }
+    // Black reads on the full-colour block; the fallback keeps lighter text.
+    const text = bevelled
+      ? '#000000'
+      : value === UNBREAKABLE
+        ? css(color)
+        : lighten(color, 0.35)
     this.label.setText(labelOf(value)).setColor(text)
   }
 
