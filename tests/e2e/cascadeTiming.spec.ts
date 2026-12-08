@@ -17,10 +17,10 @@ test.describe('cascade pacing', () => {
     }
   })
 
-  test('each extra beat adds at least the beat floor', () => {
+  test('every extra beat adds at least one beat period', () => {
     const t = scaleTiming(1)
     const extra = cascadeDuration(t, 8) - cascadeDuration(t, 7)
-    expect(extra).toBeGreaterThanOrEqual(TIMING.stepPeriodMin)
+    expect(extra).toBeGreaterThanOrEqual(TIMING.stepPeriod)
   })
 
   test('a scaled-down run keeps the same shape, only shorter', () => {

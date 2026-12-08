@@ -5,8 +5,8 @@
  * scale all of them at once (`scaleTiming`).
  *
  * Cascade pacing (glow, hit-stop, break, scorePop, gravity, stepPeriod) is
- * deliberately slow so each scored step reads on a phone; later beats ease
- * in by a fixed amount per step down to `stepPeriodMin`. Tune here.
+ * deliberately slow so each scored step reads on a phone, and constant: the
+ * beat does not speed up (the audio volume carries the build). Tune here.
  *
  * The engine never waits on these: it advances at once and the scene replays
  * its events on this schedule.
@@ -38,10 +38,8 @@ export const TIMING = {
   /** Gravity: first row of a fall; each extra row adds `gravityRow`. */
   gravity: 240,
   gravityRow: 60,
-  /** Cascade beat: break-to-next-glow period, shrinking per step to a floor. */
+  /** Cascade beat: break-to-next-glow period, the same for every step. */
   stepPeriod: 480,
-  stepPeriodPerStep: 30,
-  stepPeriodMin: 320,
   /** Row push: the board slides up one row. */
   rowPush: 220,
   /** Full meter: wait after the warning tick so it reads before the push. */
@@ -70,9 +68,8 @@ export const scaleTiming = (scale: number): Timing => {
 export const hitStop = (t: Timing, step: number): number =>
   Math.min(t.hitStopMax, t.hitStopBase + t.hitStopPerStep * step)
 
-/** Beat period of cascade step `step` (1-based). */
-export const stepPeriod = (t: Timing, step: number): number =>
-  Math.max(t.stepPeriodMin, t.stepPeriod - t.stepPeriodPerStep * (step - 1))
+/** Beat period of every cascade step; constant, no speed-up. */
+export const stepPeriod = (t: Timing, _step: number): number => t.stepPeriod
 
 /** Duration of a gravity fall of `rows` rows. */
 export const fallDuration = (t: Timing, rows: number): number =>
