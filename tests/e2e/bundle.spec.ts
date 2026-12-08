@@ -40,3 +40,21 @@ for (const path of ['/', '/posts/dropchain']) {
     expect(total).toBeLessThan(BUDGET_BYTES)
   })
 }
+
+test('/dropchain does not download the test API without ?e2e=1', async ({
+  page,
+}) => {
+  const bodies: Promise<string>[] = []
+  page.on('response', response => {
+    if (response.url().endsWith('.js')) {
+      bodies.push(response.text().catch(() => ''))
+    }
+  })
+  await page.goto('/dropchain')
+  await expect(page.locator('[data-scene="play"]')).toBeAttached()
+  const scripts = await Promise.all(bodies)
+  expect(scripts.some(body => body.includes('window.__DROPCHAIN__'))).toBe(
+    false,
+  )
+  expect(await page.evaluate(() => '__DROPCHAIN__' in window)).toBe(false)
+})

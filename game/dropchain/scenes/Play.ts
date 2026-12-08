@@ -41,13 +41,7 @@ import { REGISTRY } from '../options'
 import { bindAutoPause, freezeReplay, nextPaused, thawReplay } from '../pause'
 import { RunRecord } from '../runRecord'
 import { playCue } from '../sound/cueSound'
-import {
-  type DailyInfo,
-  installTestApi,
-  type Phase,
-  type RunMode,
-  type TestTarget,
-} from '../testApi'
+import type { DailyInfo, Phase, RunMode, TestTarget } from '../testApi'
 import { FAST_FORWARD, scaleTiming, type Timing } from '../timing'
 import { TUTORIAL_SEED, tutorialDone } from '../tutorial'
 import { TutorialFlow } from '../tutorialFlow'
@@ -220,10 +214,16 @@ export class Play extends Phaser.Scene implements TestTarget {
 
     this.showTitle()
     if (this.registry.get(REGISTRY.testApi)) {
-      const uninstall = installTestApi(this)
-      this.events.once(Phaser.Scenes.Events.DESTROY, uninstall)
+      // Test-only code: its own chunk, fetched only in e2e mode. The scene
+      // is marked ready once the API is installed.
+      void import('../testApi').then(({ installTestApi }) => {
+        const uninstall = installTestApi(this)
+        this.events.once(Phaser.Scenes.Events.DESTROY, uninstall)
+        markSceneReady(this)
+      })
+    } else {
+      markSceneReady(this)
     }
-    markSceneReady(this)
   }
 
   /** Something happened: play its sound and show its effect (see cues.ts). */
