@@ -20,7 +20,22 @@ export enum CellState {
 
 export type Action = 'left' | 'right' | 'drop' | 'start'
 
-export type ActiveLink = { x: number; y: number; value: number }
+/** A power piece: a staged link that fires an effect when it lands. */
+export type Power = 'bomb' | 'bolt' | 'die'
+
+/**
+ * The staged or falling link. A power piece has `power` set and `value` 0
+ * (it never settles on the grid, so it has no number).
+ */
+export type ActiveLink = {
+  x: number
+  y: number
+  value: number
+  power?: Power
+}
+
+/** The dice meter: one pip per level gained, full when a power piece is due. */
+export type DiceMeter = { filled: number; total: number; full: boolean }
 
 export type AudioSettings = {
   /** Overall volume, 0–1. */
@@ -140,7 +155,7 @@ export type DailyStorage = {
 export type EngineEvent =
   | { type: 'moved'; from: number; to: number }
   | { type: 'dropStep'; x: number; y: number }
-  | { type: 'landed'; x: number; y: number; value: number }
+  | { type: 'landed'; x: number; y: number; value: number; power?: Power }
   | {
       type: 'scored'
       /** Unique scored cells (removed from the grid). */
@@ -157,9 +172,27 @@ export type EngineEvent =
       points: number
     }
   | { type: 'gravity'; moves: { from: Position; to: Position }[] }
-  | { type: 'spawned'; x: number; y: number; value: number }
+  | { type: 'spawned'; x: number; y: number; value: number; power?: Power }
   | { type: 'rowPushed' }
   | { type: 'levelUp'; level: number }
+  /** The dice meter filled: the next link is this power piece. */
+  | { type: 'powerReady'; power: Power }
+  /** A bomb landed at `at`: numbered cells around it cleared, shells cracked. */
+  | {
+      type: 'blast'
+      at: Position
+      cleared: CellValue[]
+      /** Shells that became numbers (with their new values). */
+      cracked: CellValue[]
+      points: number
+    }
+  /** A bolt struck column `x`: every cell in it cleared, shells too. */
+  | { type: 'strike'; x: number; cleared: CellValue[]; points: number }
+  /** A die shuffled the numbers: each entry sets `to` to `value` (taken from `from`). */
+  | {
+      type: 'scramble'
+      cells: { from: Position; to: Position; value: number }[]
+    }
   | { type: 'gameOver'; reason: GameOverReason }
 
 export type EngineResult = { state: EngineState; events: EngineEvent[] }
@@ -180,6 +213,10 @@ export type EngineState = {
    * as the tutorial). Absent in normal games.
    */
   queue?: number[]
+  /** The power the next spawn becomes, set when the dice meter fills. */
+  pendingPower?: Power
+  /** The last power chosen, so the next one differs. */
+  lastPower?: Power
 }
 
 export type Fall = { from: Position; to: Position; rows: number }
@@ -224,6 +261,10 @@ export type Preset = {
   queue?: number[]
   /** Links already put in play before the active one (default 0). */
   linksDropped?: number
+  /** Start at this level (default 1). */
+  level?: number
+  /** Start with this power piece staged as the active link. */
+  power?: Power
 }
 
 /** A random source returning floats in [0, 1). `state` resumes the sequence. */

@@ -161,3 +161,18 @@ test('simultaneous chains break on separate beats that add up to the score', () 
   const beatPoints = steps.flatMap(beatsOf).map(b => b.points)
   expect(beatPoints.reduce((n, p) => n + p, 0)).toBe(state.score - before.score)
 })
+
+test('the replay reproduces a power piece landing (bomb, bolt and die)', () => {
+  const board = createState(3).grid.map((row, y) =>
+    row.map(([n, s], x): (typeof row)[number] =>
+      y >= 5 ? [((x + y) % 7) + 1, s] : [n, s],
+    ),
+  )
+  for (const power of ['bomb', 'bolt', 'die'] as const) {
+    const start = createState(3, { grid: board, power })
+    const result = drop(start)
+    let model = modelFromState(start)
+    for (const e of viewOrder(result.events)) model = applyViewEvent(model, e)
+    expect(sameBoard(model, modelFromState(result.state))).toBe(true)
+  }
+})

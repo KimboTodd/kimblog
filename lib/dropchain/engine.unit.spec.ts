@@ -26,7 +26,7 @@ import { expect, test } from '@playwright/test'
 import { createState, drop, move, pointsFor } from './engine'
 import { GRID_HEIGHT, GRID_WIDTH } from './grid'
 import { EMPTY, UNBREAKABLE } from './links'
-import type { EngineEvent, EngineState } from './types'
+import type { EngineEvent, EngineState, Power } from './types'
 import { type Cell, CellState, type Grid } from './types'
 
 /** Build a grid from 8 strings of 7 chars: '.' is empty, digits are links. */
@@ -477,5 +477,228 @@ test.describe('determinism', () => {
       return { state, log }
     }
     expect(play()).toEqual(play())
+  })
+})
+
+/** A state with a custom board and a power piece staged in column `x`. */
+const withPower = (
+  rows: string[],
+  power: Power,
+  x: number,
+  overrides: Partial<EngineState> = {},
+): EngineState => ({
+  ...createState(1),
+  grid: parseGrid(rows),
+  active: { x, y: 0, value: EMPTY, power },
+  ...overrides,
+})
+
+const rowsWith = (at: Record<number, string>): string[] =>
+  EMPTY_ROWS.map((row, y) => at[y] ?? row)
+
+test.describe('power pieces', () => {
+  test('a bomb clears numbers around its landing cell and is gone', () => {
+    const rows = rowsWith({ 6: '..575..', 7: '.7.8.7.' })
+    const { state, events } = drop(withPower(rows, 'bomb', 3, { level: 1 }))
+    expect(ofType(events, 'landed')[0]).toMatchObject({
+      x: 3,
+      y: 5,
+      power: 'bomb',
+    })
+    const [blast] = ofType(events, 'blast')
+    expect(blast.at).toEqual({ x: 3, y: 5 })
+    expect(blast.cleared.map(c => c.value).sort()).toEqual([5, 5, 7])
+    expect(blast.points).toBe(pointsFor(3))
+    expect(state.score).toBeGreaterThanOrEqual(pointsFor(3))
+    expect(state.grid[5][3][0]).toBe(EMPTY)
+  })
+
+  test('a bomb cracks shells into numbers and counts them as cracked, not cleared', () => {
+    const rows = rowsWith({ 7: '.8.....' })
+    const { events } = drop(withPower(rows, 'bomb', 1))
+    const [blast] = ofType(events, 'blast')
+    expect(blast.cleared).toEqual([])
+    expect(blast.cracked).toHaveLength(1)
+    expect(blast.cracked[0]).toMatchObject({ x: 1, y: 7 })
+    expect(blast.points).toBe(0)
+  })
+
+  test('a bomb at the board edge stays on the board', () => {
+    const rows = rowsWith({ 7: '5......' })
+    const { state, events } = drop(withPower(rows, 'bomb', 0))
+    expect(ofType(events, 'blast')[0].cleared).toEqual([
+      { x: 0, y: 7, value: 5 },
+    ])
+    expect(state.gameOver).toBe(false)
+  })
+
+  test('cells a bomb clears raise the points of the chain that follows', () => {
+    // The bomb clears the 5 under the 1: the 1 falls to the floor beside a 2
+    // and scores in a cascade that starts with 1 link already broken.
+    const rows = rowsWith({ 5: '...1...', 6: '...5...', 7: '.8.7.2.' })
+    const { events } = drop(withPower(rows, 'bomb', 0, { level: 1 }))
+    const scored = ofType(events, 'scored')
+    expect(scored.length).toBeGreaterThan(0)
+    const first = scored[0]
+    expect(first.linksBroken).toBeGreaterThan(first.cells.length)
+    expect(first.points).toBe(pointsFor(first.linksBroken))
+  })
+
+  test('a bolt clears the whole column, shells too, and only that column', () => {
+    const rows = rowsWith({ 5: '.5.6...', 6: '.8.5...', 7: '.7.8...' })
+    const { state, events } = drop(withPower(rows, 'bolt', 1))
+    const [strike] = ofType(events, 'strike')
+    expect(strike.x).toBe(1)
+    expect(strike.cleared.map(c => c.value)).toEqual([5, 8, 7])
+    expect(strike.points).toBe(pointsFor(3))
+    expect(state.grid.map(row => row[1][0])).toEqual(Array(8).fill(EMPTY))
+    expect(state.grid[7][3][0]).toBe(UNBREAKABLE)
+  })
+
+  test('a bolt into a full column strikes and does not end the game', () => {
+    const full = rowsWith({
+      1: '5......',
+      2: '6......',
+      3: '5......',
+      4: '6......',
+      5: '5......',
+      6: '6......',
+      7: '5......',
+    })
+    const { state, events } = drop(withPower(full, 'bolt', 0))
+    expect(ofType(events, 'strike')[0].cleared).toHaveLength(7)
+    expect(ofType(events, 'gameOver')).toEqual([])
+    expect(state.gameOver).toBe(false)
+    expect(state.active).not.toBeNull()
+  })
+
+  test('a bomb or die blocked at the staging row ends the game, like a link', () => {
+    const full = rowsWith({
+      1: '5......',
+      2: '6......',
+      3: '5......',
+      4: '6......',
+      5: '5......',
+      6: '6......',
+      7: '5......',
+    })
+    for (const power of ['bomb', 'die'] as const) {
+      const { state, events } = drop(withPower(full, power, 0))
+      expect(ofType(events, 'gameOver')).toEqual([
+        { type: 'gameOver', reason: 'blocked' },
+      ])
+      expect(state.gameOver).toBe(true)
+    }
+  })
+
+  test('a die shuffles the numbers among their cells and vanishes', () => {
+    const rows = rowsWith({ 5: '.12....', 6: '.34....', 7: '.5.8...' })
+    const { state, events } = drop(withPower(rows, 'die', 6))
+    const [scrambled] = ofType(events, 'scramble')
+    expect(scrambled.cells.length).toBeGreaterThan(0)
+    expect(state.grid[7][6][0]).toBe(EMPTY)
+  })
+
+  test('a power piece counts as a link, so the row push cadence holds', () => {
+    const { state } = drop(withPower(EMPTY_ROWS, 'die', 3, { linksDropped: 3 }))
+    expect(state.linksDropped).toBe(4)
+  })
+
+  test('a power piece stays in its column bounds in the staging row', () => {
+    const state = withPower(EMPTY_ROWS, 'bolt', 0)
+    expect(move(state, -1).events).toEqual([])
+    expect(move(state, 1).state.active?.x).toBe(1)
+  })
+
+  test('power moves and drops never mutate their input', () => {
+    const state = deepFreeze(withPower(rowsWith({ 7: '5.8....' }), 'bomb', 1))
+    expect(() => drop(state)).not.toThrow()
+  })
+})
+
+test.describe('power cadence', () => {
+  /** Level 5 with a lone 1 staged: dropping it scores and reaches level 6. */
+  const atLevelUp = (seed: number, level = 5): EngineState => ({
+    ...createState(seed),
+    level,
+    linksDropped: level * 7,
+    active: { x: 3, y: 0, value: 1 },
+  })
+
+  test('reaching level 6 readies a power and the next link is that piece', () => {
+    const { state, events } = drop(atLevelUp(1))
+    expect(ofType(events, 'levelUp')).toEqual([{ type: 'levelUp', level: 6 }])
+    const [ready] = ofType(events, 'powerReady')
+    expect(state.active?.power).toBe(ready.power)
+    expect(state.active?.value).toBe(EMPTY)
+    expect(ofType(events, 'spawned')[0].power).toBe(ready.power)
+  })
+
+  test('other levels bring plain numbered links', () => {
+    for (const level of [1, 2, 3, 4, 6, 7]) {
+      const { state, events } = drop(atLevelUp(1, level))
+      expect(ofType(events, 'powerReady')).toEqual([])
+      expect(state.active?.power).toBeUndefined()
+    }
+  })
+
+  test('only one power piece per level-up: the link after it is plain', () => {
+    const first = drop(atLevelUp(1)).state
+    const { state } = drop(first)
+    expect(state.active?.power).toBeUndefined()
+  })
+
+  test('level rises only on a scoring drop, with powers too', () => {
+    // A bomb that clears cells but starts no chain does not level up,
+    // even past the links-per-level threshold.
+    const rows = rowsWith({ 7: '5......' })
+    const { state, events } = drop(
+      withPower(rows, 'bomb', 0, { level: 1, linksDropped: 20 }),
+    )
+    expect(ofType(events, 'scored')).toEqual([])
+    expect(ofType(events, 'levelUp')).toEqual([])
+    expect(state.level).toBe(1)
+  })
+
+  test('the same seed gives the same powers, level after level', () => {
+    const run = (seed: number): Power[] => {
+      let state = createState(seed)
+      const powers: Power[] = []
+      for (const level of [5, 10, 15]) {
+        state = {
+          ...state,
+          level,
+          linksDropped: level * 7,
+          active: { x: 3, y: 0, value: 1 },
+        }
+        state = { ...state, grid: createState(seed).grid }
+        const result = drop(state)
+        powers.push(...ofType(result.events, 'powerReady').map(e => e.power))
+        state = drop(result.state).state
+      }
+      return powers
+    }
+    for (const seed of [1, 2, 3, 99]) {
+      expect(run(seed)).toEqual(run(seed))
+      expect(run(seed)).toHaveLength(3)
+    }
+  })
+
+  test('a power is never the same as the one before it', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const first = drop(atLevelUp(seed))
+      const p1 = ofType(first.events, 'powerReady')[0].power
+      // Fire the piece, then reach level 11.
+      const fired = drop(first.state).state
+      const second = drop({
+        ...fired,
+        level: 10,
+        linksDropped: 70,
+        active: { x: 3, y: 0, value: 1 },
+        grid: createState(seed).grid,
+      })
+      const p2 = ofType(second.events, 'powerReady')[0].power
+      expect(p2).not.toBe(p1)
+    }
   })
 })
