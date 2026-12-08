@@ -2,7 +2,15 @@ import * as Phaser from 'phaser'
 import type { ActiveLink, CellValue } from '../../../lib/dropchain/engine'
 import { EMPTY, LINK, UNBREAKABLE } from '../../../lib/dropchain/links'
 import type { Position } from '../../../lib/dropchain/types'
-import { escalation, HALO_TINT, lightenHex } from '../effects'
+import {
+  burstPlan,
+  escalation,
+  HALO_TINT,
+  lightenHex,
+  PARTICLE_LIFE_MS,
+  particleSize,
+  particleTint,
+} from '../effects'
 import { fallDuration, type Timing } from '../timing'
 import {
   CELL,
@@ -109,6 +117,8 @@ export class BoardView {
   private readonly halos = new Set<Phaser.GameObjects.Container>()
   /** Link value of each cell lit by `glow`, by cell index (gone once broken). */
   private readonly scoredValue = new Map<number, number>()
+  /** Live burst particles (capped by `burstPlan`). */
+  private readonly sparks = new Set<Phaser.GameObjects.Rectangle>()
   private active: Tile | null = null
   /** Where the staging link is (or is sliding to). */
   private activeX = 0
@@ -352,6 +362,49 @@ export class BoardView {
   private clearHalos(): void {
     for (const group of this.halos) group.destroy()
     this.halos.clear()
+    for (const spark of this.sparks) spark.destroy()
+    this.sparks.clear()
+  }
+
+  /**
+   * A small burst from each scored cell's centre, in the link's own colour:
+   * square particles that fly out and fade. Bigger from beat 3; capped per
+   * beat and on screen. Returns how many particles were launched.
+   */
+  burst(cells: Position[], beat: number): number {
+    const each = burstPlan(beat, cells.length, this.sparks.size)
+    const size = particleSize(beat)
+    const reach = 26 + 22 * escalation(beat)
+    let launched = 0
+    for (const { x, y } of cells) {
+      const link = hexOf(this.scoredValue.get(y * COLS + x) ?? EMPTY)
+      const cx = cellCenterX(x)
+      const cy = cellCenterY(y)
+      for (let i = 0; i < each; i++) {
+        const angle = ((i + Math.random() * 0.8) / each) * Math.PI * 2
+        const dist = reach * (0.6 + Math.random() * 0.4)
+        const spark = this.scene.add
+          .rectangle(cx, cy, size, size, particleTint(link, i, each, beat))
+          .setRotation(Math.random() * Math.PI)
+        this.fx.add(spark)
+        this.sparks.add(spark)
+        launched += 1
+        this.scene.tweens.add({
+          targets: spark,
+          x: cx + Math.cos(angle) * dist,
+          y: cy + Math.sin(angle) * dist,
+          alpha: 0,
+          scale: 0.4,
+          duration: PARTICLE_LIFE_MS,
+          ease: 'Quad.easeOut',
+          onComplete: () => {
+            this.sparks.delete(spark)
+            spark.destroy()
+          },
+        })
+      }
+    }
+    return launched
   }
 
   /** The beat's cells grow and fade (bigger on later beats), then go. */

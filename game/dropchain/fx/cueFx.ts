@@ -40,6 +40,8 @@ export class CueFx {
   flashes = 0
   /** Scored-link glow groups shown so far (for the test API). */
   glows = 0
+  /** Particles launched so far (for the test API). */
+  particles = 0
   private lastFlashAt = Number.NEGATIVE_INFINITY
   /** Faint tint over the canvas for the flash (under the pause cover). */
   private readonly flashCover: Phaser.GameObjects.Rectangle
@@ -75,6 +77,7 @@ export class CueFx {
       case 'popBeat':
         this.board.pop(cue.cells, cue.points, cue.n)
         this.glow(cue.cells, cue.n)
+        this.burst(cue.cells, cue.n)
         break
       case 'pushWarn':
         this.hud.warnPush()
@@ -120,6 +123,15 @@ export class CueFx {
     if (!glowActive()) return
     const { strength, alpha } = glowFor(n)
     if (this.board.halo(cells, strength, alpha)) this.glows += 1
+  }
+
+  /**
+   * A particle burst per scored cell. Follows the glow gate: off with reduced
+   * effects, and off on a low-end device unless the glow setting is on.
+   */
+  private burst(cells: CueCell[], n: number): void {
+    if (!glowActive()) return
+    this.particles += this.board.burst(cells, n)
   }
 
   /** A brief faint flash over the canvas; at most 3 a second. */

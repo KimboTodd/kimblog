@@ -208,3 +208,54 @@ export const lightenHex = (hex: number, amount: number): number => {
     (mix(hex >> 16) << 16) | (mix((hex >> 8) & 0xff) << 8) | mix(hex & 0xff)
   )
 }
+
+/** Particles per scored cell: a small burst, then bigger from this beat on. */
+export const BIG_BURST_AT = 3
+export const SMALL_BURST = 4
+/** Ceiling per cell (reached at beat 10), per beat, and live on screen. */
+export const MAX_BURST_PER_CELL = 12
+export const MAX_BURST_PER_BEAT = 48
+export const MAX_LIVE_PARTICLES = 60
+
+/** How long a particle lives (ms). */
+export const PARTICLE_LIFE_MS = 450
+
+/** The side of a particle for beat `n`: small early, a little larger from beat 3. */
+export const particleSize = (n: number): number =>
+  n < BIG_BURST_AT ? 3 : Math.round(4 + 2 * escalation(n))
+
+/** Particles each of `cells` scored cells emits on beat `n`, before the caps. */
+export const burstPerCell = (n: number): number =>
+  n < BIG_BURST_AT
+    ? SMALL_BURST
+    : Math.round(6 + (MAX_BURST_PER_CELL - 6) * escalation(n))
+
+/**
+ * Particles per cell for a beat of `cells` cells with `live` already on
+ * screen: the beat's wish, held to the per-cell, per-beat and live caps.
+ */
+export const burstPlan = (n: number, cells: number, live: number): number => {
+  if (cells <= 0) return 0
+  const room = Math.max(0, MAX_LIVE_PARTICLES - live)
+  const budget = Math.min(MAX_BURST_PER_BEAT, room)
+  return Math.min(
+    burstPerCell(n),
+    MAX_BURST_PER_CELL,
+    Math.floor(budget / cells),
+  )
+}
+
+/**
+ * Tint of particle `i` of `count` from the link colour: alternately the
+ * colour and its lighter tint; on a chain of 3 or more the last one is the
+ * white peak.
+ */
+export const particleTint = (
+  link: number,
+  i: number,
+  count: number,
+  n: number,
+): number => {
+  if (n >= BIG_BURST_AT && i === count - 1 && count > 1) return 0xffffff
+  return i % 2 === 0 ? link : lightenHex(link, HALO_TINT)
+}

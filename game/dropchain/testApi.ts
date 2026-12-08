@@ -73,6 +73,7 @@ export type EffectsInfo = {
   shakes: number
   flashes: number
   glows: number
+  particles: number
 }
 
 /** Each camera's current shake offset in logical px (the HUD's is always 0). */
@@ -253,6 +254,7 @@ export const installTestApi = (target: TestTarget): (() => void) => {
       shakes: target.fx.shakes,
       flashes: target.fx.flashes,
       glows: target.fx.glows,
+      particles: target.fx.particles,
     }),
     boardOffset: () => shakeOffset(target.rig.board),
     hudOffset: () => shakeOffset(target.rig.hud),
