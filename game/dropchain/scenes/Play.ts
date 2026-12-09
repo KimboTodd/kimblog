@@ -29,9 +29,9 @@ import { CueFx } from '../fx/CueFx'
 import { reducedEffects, setReducedEffects } from '../fx/effects'
 import { walkTo } from '../input/aim'
 import { bindControls, setKeyboardCapture } from '../input/controls'
+import { InputQueue, type QueuedInput } from '../input/inputQueue'
 import { REGISTRY } from '../options'
 import { bindAutoPause, freezeReplay, nextPaused, thawReplay } from '../pause'
-import { InputQueue, type QueuedInput } from '../input/inputQueue'
 import { ReplayDirector } from '../ReplayDirector'
 import { frameStep } from '../scheduler'
 import {
@@ -656,10 +656,8 @@ export class Play extends Phaser.Scene {
       this.board.render(target)
     }
     this.model = target
-    // A score tail still running keeps the score it is counting up from.
-    this.hud.setStats(
-      this.director.counting ? { ...state, score: this.hud.shownScore } : state,
-    )
+    // The HUD holds the engine's score; shares in flight lag the drawn one.
+    this.hud.setStats(state)
     this.settleMeter(state.linksDropped)
     this.director.clearTimers()
     this.busy = false

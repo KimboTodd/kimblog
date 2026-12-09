@@ -42,6 +42,7 @@ import type { CameraRig } from './ui/CameraRig'
 import type { Hud } from './ui/Hud'
 import { COLORS } from './ui/layout'
 import { beatsOf, mergeFalls, viewOrder } from './ui/replay'
+import { ScoreDisplay } from './ui/ScoreDisplay'
 
 type GravityEvent = Extract<EngineEvent, { type: 'gravity' }>
 
@@ -72,38 +73,34 @@ export class ReplayDirector {
   ladderInfo: LadderInfo | null = null
   /** Step points of the current (or last) cascade, in order (for the test API). */
   cascadeSteps: number[] = []
-  /** True while a cascade's total flies or counts into the score. */
-  counting = false
   /** Full-meter warnings shown so far (for the test API). */
   pushWarnings = 0
   /** The replay's steps; advanced by `tick` on the scene's one clock. */
   private readonly steps = new Scheduler()
   private timers: Step[] = []
-  /**
-   * The last cascade's score tail (hold, fly, count) when it outlives the
-   * replay: it runs on, so the player is never kept waiting for it.
-   */
-  private tail: Step[] = []
-  /** The scheduled fade of the tally after the last share landed. */
-  private fade: Step | null = null
-  private countTween: Phaser.Tweens.Tween | null = null
-  /** Shares still flying; the score is whole again when it reaches 0. */
-  private pendingShares = 0
-  /** When the last share of this replay lands, in ms from its start. */
-  private landsBy = 0
-  /** The replay has ended (what is left is the tail). */
-  private replayDone = true
+  /** Every score display; it runs on its own clock, apart from the replay. */
+  private readonly score: ScoreDisplay
 
   constructor(
     private readonly scene: Phaser.Scene,
     // Kept so Play.ts's construction need not change; no longer used.
     _rig: CameraRig,
     private readonly host: DirectorHost,
-  ) {}
+  ) {
+    this.score = new ScoreDisplay(scene, host.board, host.hud, () =>
+      host.timing(),
+    )
+  }
 
-  /** Moves the replay on by one frame (`delta` from `frameStep`). */
+  /** True while a share is in the air or the score is counting up. */
+  get counting(): boolean {
+    return this.score.counting
+  }
+
+  /** Moves the replay and the score display on by one frame. */
   tick(delta: number): void {
     this.steps.advance(delta)
+    this.score.tick(delta)
   }
 
   /** Runs `run` at `ms` after the replay started (now if `ms` is 0). */
@@ -125,28 +122,11 @@ export class ReplayDirector {
     this.pushWarnings = 0
   }
 
-  /**
-   * Ends a score tail left running by the last drop at once: its total lands
-   * in the score (`score`, the engine's) and the tally clears.
-   */
-  private flushTail(score: number): void {
-    if (!this.counting) return
-    this.cancel()
-    this.host.board.comboClear()
-    this.host.hud.setScore(score)
-  }
-
-  /** Stops the scheduled steps and the score fly-out. */
+  /** Stops the scheduled steps and every score display (a new run). */
   cancel(): void {
-    for (const t of [...this.timers, ...this.tail]) t.cancel()
+    for (const t of this.timers) t.cancel()
     this.timers = []
-    this.tail = []
-    this.countTween?.remove()
-    this.countTween = null
-    this.counting = false
-    this.pendingShares = 0
-    this.fade = null
-    this.host.board.clearShares()
+    this.score.cancel()
   }
 
   /**
@@ -158,12 +138,7 @@ export class ReplayDirector {
     const { host } = this
     const { board, hud } = host
     const t = host.timing()
-    this.flushTail(prev.score)
     this.beats = []
-    this.landsBy = 0
-    this.replayDone = false
-    this.fade?.cancel()
-    this.fade = null
     const active = prev.active
     if (!active) return
     const stats: Stats = {
@@ -176,14 +151,9 @@ export class ReplayDirector {
     let cursor = 0
     // Beats so far in the current cascade (the row push starts a new one).
     let combo = 0
-    // Step points of the open cascade; committed to the score when it ends.
+    // Step points of the open cascade (a non-scoring event closes it).
     let open: number[] | null = null
-    // The last commit may outlive the replay; one with events after it may not.
-    const commit = (last = false) => {
-      if (!open) return
-      // Shares fly on their own; only a replay that must not leave them
-      // behind (more events to show, or the tutorial) waits for the last one.
-      if (!last || host.inTutorial()) cursor = Math.max(cursor, this.landsBy)
+    const commit = () => {
       open = null
     }
 
@@ -198,7 +168,7 @@ export class ReplayDirector {
           // The dropped link leaves the row in the same frame.
           host.track(e)
           stats.linksDropped += 1
-          this.showStats(stats)
+          hud.setStats(stats)
           // A push-triggering spawn fills box 7 with its warning (rowPushed).
           if (!pushes) host.showMeter(pipMeter(stats.linksDropped))
           break
@@ -272,7 +242,7 @@ export class ReplayDirector {
           this.at(cursor, () => {
             stats.level = e.level
             if (isPowerLevel(e.level)) hud.armBonus()
-            this.showStats(stats)
+            hud.setStats(stats)
             host.cue({ type: 'levelUp' })
           })
           break
@@ -281,7 +251,6 @@ export class ReplayDirector {
           this.at(cursor, () => this.warnPush(pipMeter(state.linksDropped)))
           cursor += t.pushWarn
           this.at(cursor, () => {
-            board.comboEnd()
             host.track(e)
             host.settleMeter(state.linksDropped)
             board.pushRow()
@@ -298,11 +267,8 @@ export class ReplayDirector {
           break
       }
     }
-    commit(true)
     this.at(cursor, () => {
       // A tally still waiting to fly is the tail's to clear.
-      this.replayDone = true
-      if (!this.counting) board.comboEnd()
       host.finish(state)
     })
   }
@@ -345,14 +311,20 @@ export class ReplayDirector {
           at: this.scene.time.now,
         })
         this.cascadeSteps.push(beat.points)
-        board.combo(n, cascadeTotal(this.cascadeSteps))
         board.break(beat.cells, n)
         host.cue({
           type: 'popBeat',
           n,
           cells: beat.chain,
         })
-        this.showShares(beat, n, stats, breakAt)
+        // Real score now; the display plays it out on its own clock.
+        stats.score += beat.points
+        this.score.beat(
+          beat.cells,
+          beat.points,
+          n,
+          cascadeTotal(this.cascadeSteps),
+        )
         // The model drops the whole step at its last beat.
         if (last) {
           host.track(e)
@@ -362,7 +334,7 @@ export class ReplayDirector {
             host.cue({ type: 'levelUp' })
           }
         }
-        this.showStats(stats)
+        hud.setStats(stats)
       })
       // Next beat's break lands one beat period after this one.
       const next = n + 1
@@ -383,87 +355,6 @@ export class ReplayDirector {
       board.fall(falls)
     })
     return { end: fallAt + fallDuration(t, longest) + t.settle, combo }
-  }
-
-  /**
-   * Puts each breaking block's share of the beat's points on the block. After
-   * `popHold` every share flies to the HUD score and the score counts up as
-   * it lands (the tally stays as the running total). Flights run on the
-   * tail, so they never hold the replay or the input. With reduced effects
-   * there is no flight: the shares pop in place and the score updates now.
-   */
-  private showShares(
-    beat: ReturnType<typeof beatsOf>[number],
-    n: number,
-    stats: Stats,
-    breakAt: number,
-  ): void {
-    const { board, hud } = this.host
-    const t = this.host.timing()
-    const shares = board.pop(beat.cells, beat.points, n)
-    if (reducedEffects()) {
-      stats.score += beat.points
-      hud.setScore(stats.score)
-      return
-    }
-    this.counting = true
-    this.pendingShares += shares.length
-    const target = hud.scorePosition
-    shares.forEach((share, i) => {
-      const delay = t.popHold + i * t.shareGap
-      this.landsBy = Math.max(
-        this.landsBy,
-        breakAt + delay + t.scoreFly + t.scoreCount,
-      )
-      this.tail.push(
-        this.steps.after(delay, () =>
-          board.fly(share, target, t.scoreFly, points => {
-            this.land(points, stats)
-          }),
-        ),
-      )
-    })
-    // A beat worth nothing has nothing to wait for.
-    if (shares.length === 0) this.settle()
-  }
-
-  /** The HUD stats, with the score as drawn (a count-up may still be running). */
-  private showStats(stats: Stats): void {
-    this.host.hud.setStats({ ...stats, score: this.host.hud.shownScore })
-  }
-
-  /** One share lands: the score counts up to it. */
-  private land(points: number, stats: Stats): void {
-    const { hud } = this.host
-    const t = this.host.timing()
-    stats.score += points
-    this.pendingShares -= 1
-    this.countTween?.remove()
-    const to = stats.score
-    hud.punchScore(t.scoreCount)
-    this.countTween = this.scene.tweens.addCounter({
-      from: hud.shownScore,
-      to,
-      duration: t.scoreCount,
-      ease: 'Quad.easeOut',
-      onUpdate: tween => hud.setScore(Math.round(tween.getValue() ?? to)),
-      onComplete: () => {
-        this.countTween = null
-        hud.setScore(to)
-        this.settle()
-      },
-    })
-  }
-
-  /** The last share has landed and counted: the score is whole again. */
-  private settle(): void {
-    if (this.pendingShares > 0 || this.countTween) return
-    this.counting = false
-    if (!this.replayDone) return
-    this.fade = this.steps.after(this.host.timing().comboHold, () =>
-      this.host.board.comboEnd(),
-    )
-    this.tail.push(this.fade)
   }
 
   /**

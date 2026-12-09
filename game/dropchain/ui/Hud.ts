@@ -274,8 +274,12 @@ export class Hud {
     return this.settings.isOpen
   }
 
-  /** The score as drawn (it lags the engine's while counting up). */
+  /** The score as drawn (it lags the engine's while shares are in flight). */
   shownScore = 0
+  /** The engine's score: BEST and NEW BEST read this, never the drawn one. */
+  private realScore = 0
+  /** While true `setStats` leaves the drawn score to the score display. */
+  private scoreFloating = false
 
   /** Where the score text's centre is (the cascade total flies here). */
   get scorePosition(): { x: number; y: number } {
@@ -287,7 +291,21 @@ export class Hud {
   setScore(score: number): void {
     this.shownScore = score
     this.statValues.score.setText(`${score}`)
-    this.showBest()
+  }
+
+  /**
+   * True while the score display owns the drawn score (shares in flight):
+   * `setStats` then only records the engine's score. Turning it off draws
+   * the engine's score.
+   */
+  floatScore(on: boolean): void {
+    this.scoreFloating = on
+    if (!on) this.setScore(this.realScore)
+  }
+
+  /** The engine's score, as last set. */
+  get engineScore(): number {
+    return this.realScore
   }
 
   /** The saved high score to beat (read at game start). */
@@ -298,7 +316,7 @@ export class Hud {
 
   /** BEST turns gold and reads NEW BEST once the score passes it. */
   private showBest(): void {
-    const { label, isNew } = bestView(this.shownScore, this.best)
+    const { label, isNew } = bestView(this.realScore, this.best)
     const color = isNew ? css(linkYellow) : COLORS.greenText
     this.statLabels.best.setText(label).setColor(color)
     this.statValues.best.setText(`${this.best}`).setColor(color)
@@ -323,7 +341,9 @@ export class Hud {
   }
 
   setStats({ score, level, linksDropped }: Stats): void {
-    this.setScore(score)
+    this.realScore = score
+    if (!this.scoreFloating) this.setScore(score)
+    this.showBest()
     this.level = level
     this.dartboard.setBonus(bonusMeter(level, this.bonusArmed))
     this.statValues.level.setText(`${level}`)

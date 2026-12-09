@@ -32,4 +32,18 @@ test.describe('score build-up (live)', () => {
     expect(info?.displayed).toBe(await engineScore(page))
     expect(info?.displayed).toBeGreaterThan(before)
   })
+
+  test('the score display never holds the board: idle while shares fly', async ({
+    page,
+  }) => {
+    await setUpCascade(page)
+    await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
+    await page.waitForFunction(
+      () => window.__DROPCHAIN__?.idle && window.__DROPCHAIN__.score().counting,
+    )
+    const info = await score(page)
+    expect(info?.displayed).toBeLessThan((await engineScore(page)) ?? 0)
+    await page.waitForFunction(() => !window.__DROPCHAIN__?.score().counting)
+    expect((await score(page))?.displayed).toBe(await engineScore(page))
+  })
 })
