@@ -146,18 +146,27 @@ class Tile {
  * its column guide. `render` snaps to a model; the other methods animate one
  * step of a replay with durations from `timing`.
  */
+/** A reusable scored-cells glow: its group, the outline drawn in it and its filter. */
+type Halo = {
+  group: Phaser.GameObjects.Container
+  outline: Phaser.GameObjects.Graphics
+  glow: Phaser.Filters.Glow
+}
+
 export class BoardView {
   private readonly scene: Phaser.Scene
   private readonly guide: Phaser.GameObjects.Rectangle
   private readonly layer: Phaser.GameObjects.Container
   private readonly fx: Phaser.GameObjects.Container
   private tiles: (Tile | null)[][] = []
-  /** Live glow groups (one container and one filter each). */
-  private readonly halos = new Set<Phaser.GameObjects.Container>()
+  /** Live glow groups, and idle ones kept to reuse (each is a container with one glow filter, created once). */
+  private readonly halos = new Set<Halo>()
+  private readonly idleHalos: Halo[] = []
   /** Link value of each cell lit by `glow`, by cell index (gone once broken). */
   private readonly scoredValue = new Map<number, number>()
-  /** Live burst particles (capped by `burstPlan`). */
+  /** Live burst particles (capped by `burstPlan`), and idle ones kept to reuse. */
   private readonly sparks = new Set<Phaser.GameObjects.Rectangle>()
+  private readonly idleSparks: Phaser.GameObjects.Rectangle[] = []
   private active: Tile | null = null
   /** Where the staging link is (or is sliding to). */
   private activeX = 0
@@ -405,34 +414,75 @@ export class BoardView {
       hexOf(this.scoredValue.get(first.y * COLS + first.x) ?? EMPTY),
       HALO_TINT,
     )
-    const outline = this.scene.add.graphics()
-    outline.lineStyle(2, tint, 1)
+    const halo = this.idleHalos.pop() ?? this.makeHalo()
+    const { group, outline, glow } = halo
+    outline.clear().lineStyle(2, tint, 1)
     for (const { x, y } of cells) {
       outline.strokeRect(cellLeft(x), cellTop(y), CELL, CELL)
     }
-    const group = this.scene.add.container(0, 0, [outline]).setAlpha(alpha)
-    group.enableFilters()
-    // Cheap: low sample count, short reach, inside the group's own bounds.
-    group.filters?.internal.addGlow(tint, strength, 0, 1, false, 4, 12)
-    this.halos.add(group)
+    glow.color = tint
+    glow.outerStrength = strength
+    group.setAlpha(alpha).setVisible(true)
+    this.halos.add(halo)
     this.scene.tweens.add({
       targets: group,
       alpha: 0,
       duration: this.timing.glow + this.timing.break,
       ease: 'Quad.easeOut',
-      onComplete: () => {
-        this.halos.delete(group)
-        group.destroy()
-      },
+      onComplete: () => this.releaseHalo(halo),
     })
     return true
   }
 
+  /** A glow group with its filter, built once and reused (a filter per beat hitched the frame). */
+  private makeHalo(): Halo {
+    const outline = this.scene.add.graphics()
+    const group = this.scene.add.container(0, 0, [outline]).setVisible(false)
+    group.enableFilters()
+    // Cheap: low sample count, short reach, inside the group's own bounds.
+    // Colour and strength are set per beat.
+    const glow = group.filters?.internal.addGlow(
+      0xffffff,
+      0,
+      0,
+      1,
+      false,
+      4,
+      12,
+    )
+    if (!glow) throw new Error('glow filter unavailable')
+    return { group, outline, glow }
+  }
+
+  private releaseHalo(halo: Halo): void {
+    if (!this.halos.delete(halo)) return
+    halo.group.setVisible(false)
+    this.idleHalos.push(halo)
+  }
+
   private clearHalos(): void {
-    for (const group of this.halos) group.destroy()
-    this.halos.clear()
-    for (const spark of this.sparks) spark.destroy()
+    for (const halo of [...this.halos]) {
+      this.scene.tweens.killTweensOf(halo.group)
+      this.releaseHalo(halo)
+    }
+    // The sparks live in `fx`, which `render` empties and destroys.
     this.sparks.clear()
+    this.idleSparks.length = 0
+  }
+
+  private takeSpark(size: number, tint: number): Phaser.GameObjects.Rectangle {
+    const spark = this.idleSparks.pop()
+    if (!spark) {
+      const made = this.scene.add.rectangle(0, 0, size, size, tint)
+      this.fx.add(made)
+      return made
+    }
+    return spark
+      .setSize(size, size)
+      .setFillStyle(tint)
+      .setAlpha(1)
+      .setScale(1)
+      .setVisible(true)
   }
 
   /**
@@ -452,10 +502,9 @@ export class BoardView {
       for (let i = 0; i < each; i++) {
         const angle = ((i + Math.random() * 0.8) / each) * Math.PI * 2
         const dist = reach * (0.6 + Math.random() * 0.4)
-        const spark = this.scene.add
-          .rectangle(cx, cy, size, size, particleTint(link, i, each, beat))
+        const spark = this.takeSpark(size, particleTint(link, i, each, beat))
+          .setPosition(cx, cy)
           .setRotation(Math.random() * Math.PI)
-        this.fx.add(spark)
         this.sparks.add(spark)
         launched += 1
         // Full alpha for the first part of the life, then a fade out.
@@ -474,7 +523,7 @@ export class BoardView {
           ease: 'Quad.easeOut',
           onComplete: () => {
             this.sparks.delete(spark)
-            spark.destroy()
+            this.idleSparks.push(spark.setVisible(false))
           },
         })
       }
