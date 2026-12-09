@@ -11,12 +11,14 @@ import { EFFECTS_KEY } from '../../../game/dropchain/fx/effects'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../../game/dropchain/testApi'
 import {
-  CASCADE_PLAN,
-  CASCADE_SEED,
-  playDrops,
+  CHAIN_COLUMN,
+  CHAIN_STAGE,
+  dropAndSettle,
   playOut,
+  ROW_PUSH_STAGE,
   seedGame,
   shareGame,
+  stageAt,
   sharedTest as test,
 } from './dropchainHelpers'
 
@@ -36,8 +38,8 @@ test.describe('shake in the game', () => {
 
   test('a row push shakes once', async ({ page }) => {
     await seedGame(page)
-    // Six quiet drops in distinct columns end with the first row push.
-    await playDrops(page, [0, 1, 2, 3, 4, 5])
+    await stageAt(page, ROW_PUSH_STAGE)
+    await dropAndSettle(page)
     expect(await page.evaluate(() => window.__DROPCHAIN__?.pips())).toEqual({
       filled: 0,
       total: 7,
@@ -47,8 +49,9 @@ test.describe('shake in the game', () => {
   })
 
   test('a 3-chain shakes', async ({ page }) => {
-    await seedGame(page, CASCADE_SEED)
-    await playDrops(page, CASCADE_PLAN)
+    await seedGame(page)
+    await stageAt(page, CHAIN_STAGE, CHAIN_COLUMN)
+    await dropAndSettle(page)
     const beats = await page.evaluate(() => window.__DROPCHAIN__?.beats())
     expect(beats?.some(b => b.combo >= 3)).toBe(true)
     expect(await shakes(page)).toBeGreaterThan(0)
@@ -66,8 +69,9 @@ test.describe('shake with reduced effects', () => {
   shareGame(page => withEffects(page, false))
 
   test('a 3-chain and game over do not shake', async ({ page }) => {
-    await seedGame(page, CASCADE_SEED)
-    await playDrops(page, CASCADE_PLAN)
+    await seedGame(page)
+    await stageAt(page, CHAIN_STAGE, CHAIN_COLUMN)
+    await dropAndSettle(page)
     const beats = await page.evaluate(() => window.__DROPCHAIN__?.beats())
     expect(beats?.some(b => b.combo >= 3)).toBe(true)
 
