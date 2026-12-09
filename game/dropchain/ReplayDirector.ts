@@ -29,6 +29,7 @@ import { reducedEffects } from './fx/effects'
 import { cascadeTotal } from './score'
 import { ladderFor } from './sound/cueSound'
 import {
+  effectTiming,
   fallDuration,
   hitStop,
   powerDuration,
@@ -483,14 +484,14 @@ export class ReplayDirector {
   ): number {
     const { host } = this
     const { board } = host
-    const t = host.timing()
+    const t = effectTiming(host.timing(), reducedEffects())
     this.at(start, () => {
       host.track(e)
       if (e.type === 'blast') {
-        board.clearByPower(e.cleared, e.cracked)
+        board.clearByPower(e.cleared, e.cracked, t.blast)
         host.cue({ type: 'blast', cells: e.cleared })
       } else if (e.type === 'strike') {
-        board.clearByPower(e.cleared, [])
+        board.clearByPower(e.cleared, [], t.strike)
         host.cue({ type: 'strike', x: e.x, cells: e.cleared })
       } else {
         board.scramble(e.cells)
@@ -514,10 +515,10 @@ export class ReplayDirector {
    */
   private rollPower(start: number, power: Power): number {
     const { host } = this
-    const t = host.timing()
+    const t = effectTiming(host.timing(), reducedEffects())
     this.at(start, () => {
       host.cue({ type: 'powerRoll', power })
-      host.hud.revealPower(power, t.roll)
+      host.hud.revealPower(power, t.roll, t.rollHold)
     })
     return start + t.roll
   }

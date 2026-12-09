@@ -4,6 +4,7 @@
 import { expect, test } from '@playwright/test'
 import {
   cascadeDuration,
+  effectTiming,
   fallDuration,
   hitStop,
   powerDuration,
@@ -97,6 +98,36 @@ test.describe('power step pacing', () => {
   test('a scaled-down run keeps the same shape, only shorter', () => {
     expect(powerDuration(scaleTiming(0.1), 'blast', 2)).toBeCloseTo(
       powerDuration(t, 'blast', 2) * 0.1,
+    )
+  })
+})
+
+test.describe('power roll and effect pacing', () => {
+  const t = scaleTiming(1)
+
+  test('the landed wedge is held for a moment before the power fires', () => {
+    expect(t.rollHold).toBeGreaterThanOrEqual(800)
+    expect(t.roll - t.rollHold).toBeGreaterThan(t.rollHold)
+  })
+
+  test('each power effect is long enough to read before gravity runs', () => {
+    for (const ms of [t.blast, t.strike, t.scramble]) {
+      expect(ms).toBeGreaterThanOrEqual(800)
+    }
+  })
+
+  test('reduced effects keep the short roll and effects', () => {
+    const short = effectTiming(t, true)
+    expect(short.roll).toBeLessThanOrEqual(2200)
+    expect(short.blast).toBeLessThanOrEqual(320)
+    expect(short.strike).toBeLessThanOrEqual(360)
+    expect(short.scramble).toBeLessThanOrEqual(420)
+  })
+
+  test('full effects leave the timing as it is, and the short ones scale with it', () => {
+    expect(effectTiming(t, false)).toBe(t)
+    expect(effectTiming(scaleTiming(0.1), true).roll).toBeCloseTo(
+      effectTiming(t, true).roll * 0.1,
     )
   })
 })

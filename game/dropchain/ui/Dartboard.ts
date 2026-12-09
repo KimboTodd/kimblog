@@ -135,11 +135,12 @@ export class Dartboard {
   }
 
   /**
-   * The roll: the disc becomes a prize wheel that spins for `ms` and stops
-   * with `power` under the pointer, then goes back to the (now empty) bonus
-   * disc. With reduced effects it shows the result at once with a short pop.
+   * The roll: the disc becomes a prize wheel that spins and stops with
+   * `power` under the pointer, holds there for `hold`, then (`ms` after the
+   * spin started) goes back to the (now empty) bonus disc. With reduced
+   * effects it shows the result at once with a short pop.
    */
-  spin(power: Power, ms: number): void {
+  spin(power: Power, ms: number, hold: number): void {
     this.spins += 1
     const { tweens } = this.scene
     const offset = (Math.random() * 2 - 1) * STOP_JITTER
@@ -168,14 +169,14 @@ export class Dartboard {
     tweens.add({
       targets: this.root,
       scale: 1.12,
-      duration: ms * 0.3,
+      duration: (ms - hold) * 0.3,
       yoyo: true,
       ease: 'Sine.easeInOut',
     })
     tweens.add({
       targets: turn,
       rotation: target,
-      duration: ms * 0.75,
+      duration: ms - hold,
       ease: 'Cubic.easeOut',
       onUpdate: () => {
         this.mode = { kind: 'wheel', rotation: turn.rotation }

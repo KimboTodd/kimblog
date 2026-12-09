@@ -48,16 +48,17 @@ export const TIMING = {
   settle: 320,
   /** Chains of one step (a row and a column) break this far apart. */
   stepPeriod: 340,
-  /** Power roll: the wheel spins, lands and holds before the power fires. */
-  roll: 2200,
+  /** Power roll: the wheel spins, lands and holds (`rollHold`) before the power fires. */
+  roll: 5850,
+  rollHold: 900,
   /** Row push: the board slides up one row. */
   rowPush: 220,
   /** Full meter: wait after the warning tick so it reads before the push. */
   pushWarn: 400,
   /** Power steps: the effect itself, before any gravity (bomb, bolt, die). */
-  blast: 320,
-  strike: 360,
-  scramble: 420,
+  blast: 800,
+  strike: 900,
+  scramble: 1050,
   /** Game start: the board stays blank this long before the first link and box 1 appear. */
   firstLinkDelay: 700,
   /** Tutorial: pause after a step's drop before the next board. */
@@ -68,6 +69,30 @@ export type Timing = { readonly [K in keyof typeof TIMING]: number }
 
 /** Drop during a cascade speeds the remaining animation up by this factor. */
 export const FAST_FORWARD = 4
+
+/**
+ * The short roll and power timings that reduced effects keep (no spin to
+ * watch, so nothing to wait for).
+ */
+const REDUCED_POWER = {
+  roll: 2200,
+  rollHold: 550,
+  blast: 320,
+  strike: 360,
+  scramble: 420,
+} as const
+
+/** `t`, with the roll and the power effects at their short reduced-effects lengths when `reduced`. */
+export const effectTiming = (t: Timing, reduced: boolean): Timing => {
+  if (!reduced) return t
+  const out = { ...t }
+  for (const key of Object.keys(
+    REDUCED_POWER,
+  ) as (keyof typeof REDUCED_POWER)[]) {
+    out[key] = REDUCED_POWER[key] * (t[key] / TIMING[key])
+  }
+  return out
+}
 
 /** Every duration multiplied by `scale` (E2E runs use < 1). */
 export const scaleTiming = (scale: number): Timing => {

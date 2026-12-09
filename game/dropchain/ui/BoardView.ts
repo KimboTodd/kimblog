@@ -19,7 +19,7 @@ import {
   particleTint,
   reducedEffects,
 } from '../fx/effects'
-import { fallDuration, type Timing } from '../timing'
+import { effectTiming, fallDuration, type Timing } from '../timing'
 import { BLOCK, cellTextureKey } from './cellTextures'
 import {
   CELL,
@@ -465,7 +465,7 @@ export class BoardView {
   }
 
   /** The beat's cells grow and fade (bigger on later beats), then go. */
-  break(cells: Position[], beat: number): void {
+  break(cells: Position[], beat: number, duration = this.timing.break): void {
     const scale = Math.min(1.6, 1.2 + 0.06 * (beat - 1))
     for (const { x, y } of cells) {
       const tile = this.tiles[y][x]
@@ -475,7 +475,7 @@ export class BoardView {
         targets: tile.root,
         scale,
         alpha: 0,
-        duration: this.timing.break,
+        duration,
         ease: 'Quad.easeOut',
         onComplete: () => tile.destroy(),
       })
@@ -486,9 +486,9 @@ export class BoardView {
    * Cells a power cleared break like a scored chain (their colours are kept
    * for the burst); shells it cracked show their new number with a small pop.
    */
-  clearByPower(cleared: CellValue[], cracked: CellValue[]): void {
+  clearByPower(cleared: CellValue[], cracked: CellValue[], ms: number): void {
     for (const c of cleared) this.scoredValue.set(c.y * COLS + c.x, c.value)
-    this.break(cleared, POWER_BREAK_BEAT)
+    this.break(cleared, POWER_BREAK_BEAT, ms)
     for (const c of cracked) {
       const tile = this.tiles[c.y][c.x]
       if (!tile) continue
@@ -508,8 +508,9 @@ export class BoardView {
    * back to 1), one column after another from the left.
    */
   scramble(cells: { to: Position; value: number }[]): void {
-    const flip = this.timing.scramble / 3
-    const stagger = (this.timing.scramble - flip) / COLS
+    const { scramble } = effectTiming(this.timing, reducedEffects())
+    const flip = scramble / 3
+    const stagger = (scramble - flip) / COLS
     for (const { to, value } of cells) {
       const tile = this.tiles[to.y][to.x]
       if (!tile) continue
@@ -555,7 +556,7 @@ export class BoardView {
       zig.strokePoints(points, false)
     }
     this.fx.add(zig)
-    const third = this.timing.strike / 3
+    const third = effectTiming(this.timing, reducedEffects()).strike / 3
     this.scene.tweens.add({
       targets: zig,
       alpha: 0,
