@@ -32,17 +32,17 @@ export const sectorAt = (degrees: number, count: number): number =>
   Math.floor(normalize(degrees) / (360 / count))
 
 /**
- * True when a point at `radius` and angle `degrees` is within half of `gap`
- * (in the same unit as `radius`) of a sector boundary: the bold gaps.
+ * The start and end angle (degrees clockwise from the top) of sector `index`
+ * of `count`, drawn at `radius`, pulled in on each side by half of `gap` (in
+ * the same unit as `radius`) so the bold gaps stay a fixed width there.
  */
-export const inSectorGap = (
-  degrees: number,
-  radius: number,
+export const sectorSpan = (
+  index: number,
   count: number,
+  radius: number,
   gap: number,
-): boolean => {
+): [number, number] => {
   const width = 360 / count
-  const into = normalize(degrees) % width
-  const edge = Math.min(into, width - into)
-  return radius * ((edge * Math.PI) / 180) < gap / 2
+  const inset = ((gap / 2 / radius) * 180) / Math.PI
+  return [index * width + inset, (index + 1) * width - inset]
 }

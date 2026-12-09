@@ -17,10 +17,10 @@ import {
   NES_08,
   NES_16,
 } from './palette'
-import { inSectorGap, sectorAt, spinTarget, WHEEL } from './wheel'
+import { sectorSpan, spinTarget, WHEEL } from './wheel'
 
-/** One drawn pixel of the board, in logical px: square, so it stays crisp. */
-const PIXEL = 4
+/** Stroke weight of the icons and pointer outline: the board's bracket weight. */
+const STROKE = 4
 /** Bold gaps between segments and wedges, in logical px. */
 const GAP = 8
 /** Ring and disc edges as fractions of the radius. */
@@ -38,38 +38,8 @@ const WEDGE_COLORS: Record<Power, number> = {
 }
 const DIM_ALPHA = 0.22
 const WHITE = 0xffffff
-
-/** 7 x 7 icons: '#' is drawn white. */
-const ICONS: Record<Power, string[]> = {
-  bomb: [
-    '....#.#',
-    '...#.#.',
-    '..###..',
-    '.#####.',
-    '.#####.',
-    '.#####.',
-    '..###..',
-  ],
-  bolt: [
-    '....##.',
-    '...##..',
-    '..##...',
-    '.#####.',
-    '...##..',
-    '..##...',
-    '.##....',
-  ],
-  // A die showing five: it is the "mix" power.
-  die: [
-    '#######',
-    '##...##',
-    '#.###.#',
-    '#..#..#',
-    '#.###.#',
-    '##...##',
-    '#######',
-  ],
-}
+/** Half-size of an icon, in logical px. */
+const ICON = 14
 
 /** How the board looks: resting, or showing the prize wheel at `rotation`. */
 type Mode = { kind: 'rest' } | { kind: 'wheel'; rotation: number }
@@ -78,7 +48,8 @@ type Mode = { kind: 'rest' } | { kind: 'wheel'; rotation: number }
  * The bottom gauge: an outer ring of 7 green segments (the row push) around a
  * disc of 5 gold wedges (the bonus). When the bonus is full the disc turns
  * into a prize wheel that spins and stops on the power the engine rolled.
- * Everything is drawn as square pixels with bold gaps; it carries no wording.
+ * Drawn as smooth vector arcs with bold gaps, like the board's links; it
+ * carries no wording.
  */
 export class Dartboard {
   private readonly root: Phaser.GameObjects.Container
@@ -200,96 +171,115 @@ export class Dartboard {
     })
   }
 
-  /** The colour (and alpha) of the pixel at (dx, dy) from the centre, or null. */
-  private pixel(dx: number, dy: number): [number, number] | null {
-    const r = Math.hypot(dx, dy)
+  /** One annular sector as a thick arc stroke, inset so `GAP` px stay clear. */
+  private sector(
+    from: number,
+    to: number,
+    index: number,
+    count: number,
+    rotation: number,
+    color: number,
+    alpha: number,
+  ): void {
     const R = this.radius
-    const angle = (Math.atan2(dx, -dy) * 180) / Math.PI
-    if (r >= R * RING_FROM && r <= R) {
-      if (inSectorGap(angle, r, this.ring.total, GAP)) return null
-      const lit = sectorAt(angle, this.ring.total) < this.ring.filled
-      return lit ? [gridGreen, 1] : [gridGreen, DIM_ALPHA]
-    }
-    if (r > R * DISC_TO || r < R * HUB_TO) return null
-    if (this.mode.kind === 'wheel') {
-      const turned = angle - this.mode.rotation
-      if (inSectorGap(turned, r, WHEEL.length, GAP)) return null
-      return [WEDGE_COLORS[WHEEL[sectorAt(turned, WHEEL.length)]], 1]
-    }
-    if (inSectorGap(angle, r, this.bonus.total, GAP)) return null
-    const lit = sectorAt(angle, this.bonus.total) < this.bonus.filled
-    return lit ? [linkYellow, 1] : [NES_08, 0.55]
+    const mid = (R * (from + to)) / 2
+    const [a0, a1] = sectorSpan(index, count, mid, GAP)
+    const toRad = (deg: number) => ((deg + rotation - 90) * Math.PI) / 180
+    const g = this.gfx
+    g.lineStyle(R * (to - from), color, alpha)
+    g.beginPath()
+    g.arc(0, 0, mid, toRad(a0), toRad(a1))
+    g.strokePath()
   }
 
   private draw(): void {
-    const g = this.gfx
-    const R = this.radius
-    const n = Math.ceil(R / PIXEL)
-    g.clear()
-    for (let j = -n; j < n; j++) {
-      const dy = (j + 0.5) * PIXEL
-      let start = 0
-      let run: [number, number] | null = null
-      const flush = (end: number) => {
-        if (!run) return
-        g.fillStyle(run[0], run[1]).fillRect(
-          start * PIXEL,
-          j * PIXEL,
-          (end - start) * PIXEL,
-          PIXEL,
+    const { ring, bonus, mode } = this
+    this.gfx.clear()
+    for (let i = 0; i < ring.total; i++) {
+      const alpha = i < ring.filled ? 1 : DIM_ALPHA
+      this.sector(RING_FROM, 1, i, ring.total, 0, gridGreen, alpha)
+    }
+    if (mode.kind === 'wheel') {
+      WHEEL.forEach((power, i) => {
+        this.sector(
+          HUB_TO,
+          DISC_TO,
+          i,
+          WHEEL.length,
+          mode.rotation,
+          WEDGE_COLORS[power],
+          1,
+        )
+      })
+    } else {
+      for (let i = 0; i < bonus.total; i++) {
+        const lit = i < bonus.filled
+        this.sector(
+          HUB_TO,
+          DISC_TO,
+          i,
+          bonus.total,
+          0,
+          lit ? linkYellow : NES_08,
+          lit ? 1 : 0.55,
         )
       }
-      for (let i = -n; i < n; i++) {
-        const next = this.pixel((i + 0.5) * PIXEL, dy)
-        if (run && next && run[0] === next[0] && run[1] === next[1]) continue
-        flush(i)
-        run = next
-        start = i
-      }
-      flush(n)
     }
     this.drawPointer()
-    if (this.mode.kind === 'wheel') this.drawIcons(this.mode.rotation)
+    if (mode.kind === 'wheel') this.drawIcons(mode.rotation)
   }
 
   /** A pointer above the ring, tip down: a fixed mark the wheel stops under. */
   private drawPointer(): void {
     const g = this.gfx
-    const top = -this.radius - 6 * PIXEL
+    const tip = -this.radius - 4
     g.fillStyle(NES_16, 1)
-    for (let row = 0; row < 5; row++) {
-      const half = 4 - row
-      g.fillRect(
-        (-half - 0.5) * PIXEL,
-        top + row * PIXEL,
-        (2 * half + 1) * PIXEL,
-        PIXEL,
-      )
-    }
+    g.fillTriangle(-18, tip - 20, 18, tip - 20, 0, tip)
   }
 
   /** Each wedge's icon: upright, riding the wedge as the wheel turns. */
   private drawIcons(rotation: number): void {
-    const g = this.gfx
     const reach = this.radius * 0.38
     WHEEL.forEach((power, i) => {
-      const angle = ((i + 0.5) * 360) / WHEEL.length + rotation
-      const rad = (angle * Math.PI) / 180
-      const cx = Math.round((Math.sin(rad) * reach) / PIXEL) * PIXEL
-      const cy = Math.round((-Math.cos(rad) * reach) / PIXEL) * PIXEL
-      const icon = ICONS[power]
-      g.fillStyle(WHITE, 1)
-      icon.forEach((row, y) => {
-        for (let x = 0; x < row.length; x++) {
-          if (row[x] === '#')
-            g.fillRect(
-              cx + (x - 3.5) * PIXEL,
-              cy + (y - 3.5) * PIXEL,
-              PIXEL,
-              PIXEL,
-            )
-        }
-      })
+      const rad =
+        (((i + 0.5) * 360) / WHEEL.length + rotation) * (Math.PI / 180)
+      this.drawIcon(power, Math.sin(rad) * reach, -Math.cos(rad) * reach)
     })
+  }
+
+  private drawIcon(power: Power, cx: number, cy: number): void {
+    const g = this.gfx
+    g.fillStyle(WHITE, 1)
+    g.lineStyle(STROKE, WHITE, 1)
+    if (power === 'bomb') {
+      g.fillCircle(cx, cy + 3, ICON * 0.72)
+      g.lineBetween(cx + 4, cy - 6, cx + 8, cy - 12)
+      g.fillCircle(cx + 9, cy - 13, 2.5)
+    } else if (power === 'bolt') {
+      g.beginPath()
+      g.moveTo(cx + 5, cy - ICON)
+      g.lineTo(cx - 5, cy + 1)
+      g.lineTo(cx + 5, cy + 1)
+      g.lineTo(cx - 5, cy + ICON)
+      g.strokePath()
+    } else {
+      // A die showing five: it is the "mix" power.
+      g.strokeRoundedRect(
+        cx - ICON + 2,
+        cy - ICON + 2,
+        2 * ICON - 4,
+        2 * ICON - 4,
+        5,
+      )
+      for (const [dx, dy] of [
+        [-1, -1],
+        [1, -1],
+        [0, 0],
+        [-1, 1],
+        [1, 1],
+      ]) {
+        g.fillCircle(cx + dx * 6, cy + dy * 6, 2.5)
+      }
+    }
   }
 }

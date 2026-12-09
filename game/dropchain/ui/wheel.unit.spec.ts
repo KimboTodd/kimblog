@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { inSectorGap, sectorAt, spinTarget, WHEEL, wedgeUnder } from './wheel'
+import { sectorAt, sectorSpan, spinTarget, WHEEL, wedgeUnder } from './wheel'
 
 test.describe('the prize wheel', () => {
   test('stops with the chosen power under the pointer, whatever the spin', () => {
@@ -26,10 +26,12 @@ test.describe('sectors', () => {
   })
 
   test('the gap is a fixed width, so it is wider in angle nearer the centre', () => {
-    expect(inSectorGap(0, 50, 5, 6)).toBe(true)
-    expect(inSectorGap(36, 50, 5, 6)).toBe(false)
-    // 2 degrees from a boundary: inside the gap at 50 units out, not at 150.
-    expect(inSectorGap(2, 50, 5, 6)).toBe(true)
-    expect(inSectorGap(2, 150, 5, 6)).toBe(false)
+    const [near0, near1] = sectorSpan(0, 5, 50, 6)
+    const [far0, far1] = sectorSpan(0, 5, 150, 6)
+    expect(near0).toBeGreaterThan(far0)
+    expect(near1).toBeLessThan(far1)
+    // Neighbouring sectors are 6 units apart at the radius, whatever it is.
+    const [next0] = sectorSpan(1, 5, 50, 6)
+    expect(((next0 - near1) * Math.PI * 50) / 180).toBeCloseTo(6)
   })
 })
