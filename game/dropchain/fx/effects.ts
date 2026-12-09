@@ -221,29 +221,6 @@ export const lightenHex = (hex: number, amount: number): number => {
   )
 }
 
-/** Mixes a 0xRRGGBB colour toward black by `amount` (0 keeps it, 1 is black). */
-export const darkenHex = (hex: number, amount: number): number => {
-  const mix = (c: number) => Math.round(c * (1 - amount))
-  return (
-    (mix(hex >> 16) << 16) | (mix((hex >> 8) & 0xff) << 8) | mix(hex & 0xff)
-  )
-}
-
-/** Cell bevel tints: how far the lit edge sits toward white, the shade toward black. */
-export const BEVEL_LIGHT = 0.3
-export const BEVEL_DARK = 0.4
-/** The block body is the link colour at 70% over black. */
-export const BEVEL_BODY = 0.3
-
-/** The body, lit (top-left) and shaded (bottom-right) colours of a bevelled cell. */
-export const bevelTints = (
-  hex: number,
-): { body: number; light: number; dark: number } => ({
-  body: darkenHex(hex, BEVEL_BODY),
-  light: lightenHex(hex, BEVEL_LIGHT),
-  dark: darkenHex(hex, BEVEL_DARK),
-})
-
 /** Particles per scored cell: a small burst, then bigger from this beat on. */
 export const BIG_BURST_AT = 3
 export const SMALL_BURST = 4

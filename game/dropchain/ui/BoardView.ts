@@ -20,7 +20,6 @@ import {
   reducedEffects,
 } from '../fx/effects'
 import { effectTiming, fallDuration, type Timing } from '../timing'
-import { BLOCK, cellTextureKey } from './cellTextures'
 import {
   CELL,
   COLORS,
@@ -30,31 +29,43 @@ import {
   cellLeft,
   cellTop,
   GAME_WIDTH,
+  GAP,
   ROWS,
 } from './layout'
-import { css, powerBolt } from './palette'
+import { powerBolt } from './palette'
 
 /** Draw depth of the burst particles: over tiles and glow groups (depth 0). */
 const FX_DEPTH = 10
 
 const colorOf = (value: number): string => LINK[value]?.color ?? LINK[0].color
-/** Mix a hex color toward white so labels stay readable on the dark board. */
-const lighten = (hex: number, amount: number): string => {
-  const mix = (c: number) => Math.round(c + (255 - c) * amount)
-  const [r, g, b] = [hex >> 16, (hex >> 8) & 0xff, hex & 0xff].map(mix)
-  return `rgb(${r},${g},${b})`
-}
 const hexOf = (value: number): number =>
   Number.parseInt(colorOf(value).slice(1), 16)
-// Unbreakable links show "(0)", as in the React game and its instructions.
-const labelOf = (value: number): string =>
-  `(${value === UNBREAKABLE ? 0 : value})`
+// Unbreakable links show a 0, as in the React game and its instructions.
+const numeralOf = (value: number): string =>
+  String(value === UNBREAKABLE ? 0 : value)
 
 const LABEL_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: 'VT323, monospace',
   fontSize: '50px',
   fontStyle: 'bold',
 }
+
+/** The numeral inside a link's brackets. */
+const NUMERAL_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
+  fontFamily: 'VT323, monospace',
+  fontSize: '68px',
+}
+
+/**
+ * A link's brackets: each is an arc of a circle of radius BRACKET_RADIUS,
+ * BRACKET_REACH from the cell centre and BRACKET_HALF tall each way.
+ */
+const BRACKET_RADIUS = 52
+const BRACKET_REACH = 34
+const BRACKET_HALF = 32
+const BRACKET_WIDTH = 4
+/** The staging link's heavier brackets. */
+const BRACKET_WIDTH_EMPHASIS = 6
 
 /** Gap between the tally and the COMBO label, and the label's wobble in degrees. */
 const COMBO_GAP = 26
@@ -63,20 +74,17 @@ const COMBO_WOBBLE = 4
 /** The beat a power's cleared cells break at (a mid-size break and burst). */
 const POWER_BREAK_BEAT = 3
 
-/** The standard line weight (logical px), and the heavier emphasis weight. */
+/** Grid line weight (logical px). */
 const LINE = 2
-const LINE_EMPHASIS = 3
 
-/** One link on the board: a container centered on its cell. */
+/** One link on the board: a container centered on its cell, drawn as "(n)". */
 class Tile {
   readonly root: Phaser.GameObjects.Container
-  private readonly bg: Phaser.GameObjects.Graphics
-  /** The bevelled block (one generated texture per colour), when available. */
-  private readonly block: Phaser.GameObjects.Image
+  private readonly brackets: Phaser.GameObjects.Graphics
   readonly glow: Phaser.GameObjects.Graphics
   private readonly label: Phaser.GameObjects.Text
   value = EMPTY
-  private outline = LINE
+  private emphasis = false
 
   constructor(
     scene: Phaser.Scene,
@@ -85,16 +93,16 @@ class Tile {
     x: number,
     y: number,
   ) {
-    this.bg = scene.add.graphics()
-    this.block = scene.add.image(0, 0, '__DEFAULT').setVisible(false)
+    this.brackets = scene.add.graphics()
     this.glow = scene.add.graphics().setAlpha(0)
+    this.glow.fillStyle(0xffffff, 0.2)
+    this.glow.fillRect(-CELL / 2, -CELL / 2, CELL, CELL)
     this.glow.lineStyle(3, 0xffffff, 0.9)
     this.glow.strokeRect(-CELL / 2, -CELL / 2, CELL, CELL)
-    this.label = scene.add.text(0, 0, '', LABEL_STYLE).setOrigin(0.5)
+    this.label = scene.add.text(0, 2, '', NUMERAL_STYLE).setOrigin(0.5)
     this.root = scene.add.container(x, y, [
-      this.block,
-      this.bg,
       this.glow,
+      this.brackets,
       this.label,
     ])
     parent.add(this.root)
@@ -103,36 +111,28 @@ class Tile {
 
   setValue(value: number): void {
     this.value = value
-    const color = hexOf(value)
-    this.bg.clear()
-    const key = cellTextureKey(value)
-    const bevelled = this.block.scene.textures.exists(key)
-    this.block.setVisible(bevelled)
-    if (bevelled) {
-      this.block.setTexture(key)
-      // Heavier emphasis rings the block in its own colour (staging link).
-      if (this.outline > LINE) {
-        this.bg.lineStyle(this.outline, color, 1)
-        this.bg.strokeRect(-BLOCK / 2, -BLOCK / 2, BLOCK, BLOCK)
-      }
-    } else {
-      this.bg.fillStyle(color, 0.22)
-      this.bg.fillRect(-CELL / 2, -CELL / 2, CELL, CELL)
-      this.bg.lineStyle(this.outline, color, 1)
-      this.bg.strokeRect(-CELL / 2, -CELL / 2, CELL, CELL)
+    const g = this.brackets
+    const half = Math.asin(BRACKET_HALF / BRACKET_RADIUS)
+    g.clear()
+    g.lineStyle(
+      this.emphasis ? BRACKET_WIDTH_EMPHASIS : BRACKET_WIDTH,
+      COLORS.green,
+      1,
+    )
+    // Left bracket bulges left (arc about a centre to its right); right mirrors.
+    for (const side of [-1, 1]) {
+      const centre = -side * (BRACKET_RADIUS - BRACKET_REACH)
+      const mid = side < 0 ? Math.PI : 0
+      g.beginPath()
+      g.arc(centre, 0, BRACKET_RADIUS, mid - half, mid + half)
+      g.strokePath()
     }
-    // Black reads on the full-colour block; the fallback keeps lighter text.
-    const text = bevelled
-      ? '#000000'
-      : value === UNBREAKABLE
-        ? css(color)
-        : lighten(color, 0.35)
-    this.label.setText(labelOf(value)).setColor(text)
+    this.label.setText(numeralOf(value)).setColor(colorOf(value))
   }
 
-  /** Heavier outline for the staging link; the standard one once landed. */
+  /** Heavier brackets for the staging link; the standard ones once landed. */
   setEmphasis(on: boolean): void {
-    this.outline = on ? LINE_EMPHASIS : LINE
+    this.emphasis = on
     this.setValue(this.value)
   }
 
@@ -205,16 +205,34 @@ export class BoardView {
     )
   }
 
+  /**
+   * The grid: one green line on each cell boundary (down the middle of the
+   * gap between cells), so neighbours share a line. The staging row is its
+   * own fainter band.
+   */
   private drawSlots(): void {
     const g = this.scene.add.graphics()
-    for (let y = 0; y < ROWS; y++) {
-      const staging = y === 0
-      for (let x = 0; x < COLS; x++) {
-        g.fillStyle(COLORS.cellFill, 1)
-        g.fillRect(cellLeft(x), cellTop(y), CELL, CELL)
-        g.lineStyle(LINE, COLORS.green, staging ? 0.35 : 0.8)
-        g.strokeRect(cellLeft(x), cellTop(y), CELL, CELL)
+    const bands = [
+      { first: 0, last: 0, alpha: 0.35 },
+      { first: 1, last: ROWS - 1, alpha: 0.8 },
+    ]
+    const half = GAP / 2
+    const left = cellLeft(0) - half
+    const right = cellLeft(COLS - 1) + CELL + half
+    for (const { first, last, alpha } of bands) {
+      const top = cellTop(first) - half
+      const bottom = cellTop(last) + CELL + half
+      g.fillStyle(COLORS.cellFill, 1)
+      g.fillRect(left, top, right - left, bottom - top)
+      g.lineStyle(LINE, COLORS.green, alpha)
+      for (let x = 0; x <= COLS; x++) {
+        const lx = cellLeft(x) - half
+        g.lineBetween(lx, top, lx, bottom)
       }
+      for (let y = first; y <= last; y++) {
+        g.lineBetween(left, cellTop(y) - half, right, cellTop(y) - half)
+      }
+      g.lineBetween(left, bottom, right, bottom)
     }
   }
 

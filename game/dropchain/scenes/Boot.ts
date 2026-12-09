@@ -1,5 +1,4 @@
 import * as Phaser from 'phaser'
-import { generateCellTextures } from '../ui/cellTextures'
 
 const FONT_WAIT_MS = 3000
 
@@ -20,7 +19,6 @@ export class Boot extends Phaser.Scene {
   }
 
   create() {
-    generateCellTextures(this)
     fontReady().then(() => {
       if (this.scene.isActive('Boot')) this.scene.start('Preload')
     })
