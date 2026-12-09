@@ -1,6 +1,7 @@
 import { test as base, expect, type Page } from '@playwright/test'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../../game/dropchain/testApi'
+import { gridOf } from '../../../game/dropchain/tutorialSteps'
 import {
   BOARD_TOP,
   cellCenterX,
@@ -10,6 +11,11 @@ import {
   SETTINGS_PANEL,
   START_BUTTON,
 } from '../../../game/dropchain/ui/layout'
+import {
+  LINKS_PER_LEVEL,
+  LINKS_PER_ROW_PUSH,
+} from '../../../lib/dropchain/engine'
+import type { Preset } from '../../../lib/dropchain/types'
 
 /** Seed 79, always dropping in the spawn column: scores on the 1st drop. */
 export const SCORING_SEED = 79
@@ -123,6 +129,67 @@ export const setUpCascade = async (page: Page, scale = 1) => {
     { column: last, scale },
   )
 }
+
+/**
+ * Stages a game from `preset` (its `grid` as 8 strings of 7 characters, see
+ * `gridOf`) and aims the active link at `column`. Setup for a spec that only
+ * checks the next move or two: no scripted drops. The page must be open.
+ */
+export const stageAt = (
+  page: Page,
+  { rows, ...preset }: Omit<Preset, 'grid'> & { rows?: string[] },
+  column?: number,
+) =>
+  page.evaluate(
+    ({ preset, grid, column }) => {
+      const api = window.__DROPCHAIN__
+      if (!api) throw new Error('no test API')
+      api.stage(grid ? { ...preset, grid } : preset)
+      for (let i = 0; column !== undefined && i < 7; i++) {
+        const x = api.state()?.active?.x ?? column
+        if (x === column) return
+        api.act(x < column ? 'right' : 'left')
+      }
+    },
+    { preset, grid: rows && gridOf(rows), column },
+  )
+
+/** Drops the active link and waits until its replay finished. */
+export const dropAndSettle = (page: Page) =>
+  settle(page, async () => {
+    await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
+  })
+
+/**
+ * The next drop makes the 7th link: it pushes a row. Quiet links (a lone 5
+ * never scores), so nothing else happens.
+ */
+export const ROW_PUSH_STAGE = {
+  linksDropped: LINKS_PER_ROW_PUSH - 2,
+  queue: [5, 5],
+}
+
+/** The next drop is a lone 1 that scores as the level's last link: a level-up. */
+export const LEVEL_UP_STAGE = {
+  linksDropped: LINKS_PER_LEVEL - 1,
+  queue: [1, 5],
+}
+
+/** Dropping the first link (a 1) in column 4 breaks three times: a 3-chain. */
+export const CHAIN_STAGE = {
+  rows: [
+    '.......',
+    '.......',
+    '.......',
+    '.......',
+    '.......',
+    '.......',
+    '...1...',
+    '1..2132',
+  ],
+  queue: [1, 5, 5],
+}
+export const CHAIN_COLUMN = 4
 
 /** Reads one of the test API's counters. */
 export const counter = (page: Page, name: 'actions' | 'rejected') =>
