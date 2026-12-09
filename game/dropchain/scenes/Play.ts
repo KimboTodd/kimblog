@@ -32,6 +32,7 @@ import { bindControls, setKeyboardCapture } from '../input/controls'
 import { REGISTRY } from '../options'
 import { bindAutoPause, freezeReplay, nextPaused, thawReplay } from '../pause'
 import { ReplayDirector } from '../ReplayDirector'
+import { frameStep } from '../scheduler'
 import {
   applyAudio,
   audioSettings,
@@ -159,6 +160,7 @@ export class Play extends Phaser.Scene {
       finish: fallback => this.finishReplay(this.state ?? fallback),
     })
     this.fx = new CueFx(this, this.rig, this.board, this.hud)
+    this.bindClock()
     applyAudio(this)
     this.hud.setMuted(audioSettings().muted)
     const offAudio = onAudioChange(s => this.hud.setMuted(s.muted))
@@ -318,6 +320,27 @@ export class Play extends Phaser.Scene {
     resetSoundCounts()
     this.setTimingScale(this.registry.get(REGISTRY.timingScale) ?? 1)
     this.showTitle()
+  }
+
+  /**
+   * One clock for the replay: each frame's delta (capped, and zero while
+   * paused) moves the director's steps, and is also what the tween manager
+   * advances by. Phaser's tweens otherwise read the wall clock (`Date.now`
+   * with their own lag skip) while timers read the smoothed loop delta, so
+   * after a hitch the two drift apart and steps bunch up. Pre-update runs
+   * before the tween manager's update, so both see the same value.
+   */
+  private bindClock(): void {
+    let delta = 0
+    this.tweens.getDelta = () => delta
+    const onFrame = (_time: number, frame: number) => {
+      delta = frameStep(frame, this.time.paused)
+      this.director.tick(delta)
+    }
+    this.events.on(Phaser.Scenes.Events.PRE_UPDATE, onFrame)
+    this.events.once('shutdown', () =>
+      this.events.off(Phaser.Scenes.Events.PRE_UPDATE, onFrame),
+    )
   }
 
   private toggleEffects(): void {

@@ -26,6 +26,7 @@ import type {
   Stats,
 } from '../../lib/dropchain/types'
 import { reducedEffects } from './fx/effects'
+import { Scheduler, type Step } from './scheduler'
 import { cascadeTotal } from './score'
 import { ladderFor } from './sound/cueSound'
 import {
@@ -75,12 +76,14 @@ export class ReplayDirector {
   counting = false
   /** Full-meter warnings shown so far (for the test API). */
   pushWarnings = 0
-  private timers: Phaser.Time.TimerEvent[] = []
+  /** The replay's steps; advanced by `tick` on the scene's one clock. */
+  private readonly steps = new Scheduler()
+  private timers: Step[] = []
   /**
    * The last cascade's score tail (hold, fly, count) when it outlives the
    * replay: it runs on, so the player is never kept waiting for it.
    */
-  private tail: Phaser.Time.TimerEvent[] = []
+  private tail: Step[] = []
   /** When the latest beat broke, in ms from the replay's start. */
   private lastBreakAt = 0
   private countTween: Phaser.Tweens.Tween | null = null
@@ -108,10 +111,15 @@ export class ReplayDirector {
     )
   }
 
+  /** Moves the replay on by one frame (`delta` from `frameStep`). */
+  tick(delta: number): void {
+    this.steps.advance(delta)
+  }
+
   /** Runs `run` at `ms` after the replay started (now if `ms` is 0). */
   at(ms: number, run: () => void): void {
     if (ms <= 0) run()
-    else this.timers.push(this.scene.time.delayedCall(ms, run))
+    else this.timers.push(this.steps.after(ms, run))
   }
 
   /** Forgets finished timers (the replay ended). */
@@ -140,7 +148,7 @@ export class ReplayDirector {
 
   /** Stops the scheduled steps and the score fly-out. */
   cancel(): void {
-    for (const t of [...this.timers, ...this.tail]) t.remove(false)
+    for (const t of [...this.timers, ...this.tail]) t.cancel()
     this.timers = []
     this.tail = []
     this.countTween?.remove()
@@ -429,7 +437,7 @@ export class ReplayDirector {
     const end = flyAt + t.scoreFly + t.scoreCount
     const run = (ms: number, fn: () => void) => {
       if (!detach) return this.at(ms, fn)
-      this.tail.push(this.scene.time.delayedCall(ms, fn))
+      this.tail.push(this.steps.after(ms, fn))
     }
     // Counting from the replay's end on, so the test API sees the tail.
     this.at(start, () => {

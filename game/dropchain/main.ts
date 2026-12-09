@@ -31,6 +31,11 @@ export function createGame(
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
     input: { activePointers: 1 },
+    // Raw frame deltas: the replay clock (scheduler.ts `frameStep`) caps a
+    // hitch itself. Phaser's smoothing would also clamp every frame to 16.7 ms
+    // for `panicMax` (120) frames after a start or resume and whenever the
+    // page is unfocused, running a phone below 60 fps in slow motion.
+    fps: { smoothStep: false },
     scene: [Boot, Preload, Play],
     callbacks: {
       preBoot: game => {
