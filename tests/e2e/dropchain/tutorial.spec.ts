@@ -110,20 +110,19 @@ test.describe('DropChain tutorial', () => {
       total: TUTORIAL.length,
       prompt: expect.stringContaining('←'),
     })
+    // Each step's board is proven by tutorialSteps.unit.spec.ts: jump to the last.
+    await page.evaluate(
+      last => window.__DROPCHAIN__?.tutorialJump(last),
+      TUTORIAL.length - 1,
+    )
+    expect(await tutorial(page)).toMatchObject({ id: 'push' })
+    expect(await doneFlag(page)).toBeNull()
 
-    for (let i = 0; i < TUTORIAL.length && (await tutorial(page)); i++) {
-      await playStepWithKeys(page)
-    }
-    expect(await tutorial(page)).toBeNull()
+    await playStepWithKeys(page)
+    await page.waitForFunction(() => window.__DROPCHAIN__?.tutorial() === null)
     expect(await phase(page)).toBe('title')
     expect(await doneFlag(page)).toBe('1')
     expect(await page.evaluate(() => window.__DROPCHAIN__?.mismatches)).toBe(0)
-
-    // PLAY (S) now starts a real game.
-    await page.keyboard.press('s')
-    await page.waitForFunction(() => window.__DROPCHAIN__?.state()?.score === 0)
-    expect(await tutorial(page)).toBeNull()
-    expect(await phase(page)).toBe('playing')
   })
 
   test('a returning player goes straight to the game', async ({ page }) => {

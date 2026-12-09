@@ -97,6 +97,8 @@ type DropchainTestApi = {
   state(): EngineState | null
   /** The tutorial step on screen, or null outside the tutorial. */
   tutorial(): TutorialInfo | null
+  /** Moves a running tutorial forward to step `index` (no-op outside it). */
+  tutorialJump(index: number): void
   /** Beats shown so far for the latest drop, in order. */
   beats(): BeatRecord[]
   /** Drops left until the next row push, and last-drop warnings shown. */
@@ -262,6 +264,11 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     audio: () => ({ ...audioSettings(), applied: target.sound.mute }),
     sounds: () => soundCounts(),
     tutorial: () => structuredClone(target.tutorial.info),
+    tutorialJump: index => {
+      while ((target.tutorial.info?.index ?? index) < index) {
+        target.tutorial.next()
+      }
+    },
     seed: n => target.setNextSeed(n),
     act: action => target.act(action),
     setTimingScale: scale => target.setTimingScale(scale),
