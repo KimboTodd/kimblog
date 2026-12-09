@@ -3,7 +3,12 @@ import { defineConfig, devices } from '@playwright/test'
 // `--project=unit` runs pure specs only: no server, so skip the web server.
 const unitOnly = process.argv.includes('--project=unit')
 
+// Parallel runs: each picks its own PORT (and NEXT_DIST_DIR for the build).
+const port = process.env.PORT ?? '3000'
+const baseURL = `http://localhost:${port}`
+
 export default defineConfig({
+  outputDir: port === '3000' ? 'test-results' : `test-results-${port}`,
   // A test that needs more than 15 s is a bad test: make it cheaper instead.
   timeout: 15_000,
   fullyParallel: true,
@@ -13,7 +18,7 @@ export default defineConfig({
   // the HTML report that the workflow uploads on failure.
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'dot',
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL,
     trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
@@ -47,8 +52,8 @@ export default defineConfig({
   webServer: unitOnly
     ? undefined
     : {
-        command: 'bun run start',
-        url: 'http://localhost:3000',
+        command: `bun run start -- -p ${port}`,
+        url: baseURL,
         reuseExistingServer: false,
       },
 })
