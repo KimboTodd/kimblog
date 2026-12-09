@@ -1,6 +1,6 @@
 /**
  * Cue -> visual effect. Owner: graphics. Maps game cues to the board shake,
- * the level-up flash, the "+points" pops and the meter pulse, and applies the
+ * the level-up flash, the meter pulse, and applies the
  * reduced-effects rules to the shake and flash. Presets and pure maths stay in
  * `../effects.ts`; BoardView and Hud do the drawing. No scene logic: the scene
  * only emits cues (see `Cue`).
@@ -97,7 +97,6 @@ export class CueFx {
           this.shake('chain', this.chainIntensity(cue.n))
         break
       case 'popBeat':
-        this.board.pop(cue.cells, cue.points, cue.n)
         this.glow(cue.cells, cue.n)
         this.burst(cue.cells, cue.n)
         break

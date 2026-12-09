@@ -31,15 +31,17 @@ export const TIMING = {
   hitStopMax: 120,
   /** Break: scored cells grow and fade. */
   break: 180,
-  /** "+points" pop: its whole life (it rises, holds, then fades over the last `scorePop - popHold`). */
+  /** Reduced-effects pop of a share: its whole life (it rises, holds, then fades over the last `scorePop - popHold`). */
   scorePop: 2000,
   popHold: 1000,
-  /** The CHAIN tally and COMBO label stay up this long after the last beat before the total flies. */
+  /** The CHAIN tally and COMBO label stay up this long after the last share lands. */
   comboHold: 1000,
   /** The tally and label fade out (a cascade ended with no total to fly). */
   comboFade: 1000,
   /** Score build-up: the cascade total flies to the HUD score, then the score counts up. */
   scoreFly: 350,
+  /** Shares of one beat leave the blocks this far apart. */
+  shareGap: 70,
   scoreCount: 450,
   /** Gravity: first row of a fall; each extra row adds `gravityRow`. */
   gravity: 204,

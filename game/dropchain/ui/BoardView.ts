@@ -19,6 +19,7 @@ import {
   particleTint,
   reducedEffects,
 } from '../fx/effects'
+import { splitPoints } from '../score'
 import { effectTiming, fallDuration, type Timing } from '../timing'
 import {
   CELL,
@@ -49,6 +50,9 @@ const LABEL_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontSize: '50px',
   fontStyle: 'bold',
 }
+
+/** One block's share of a beat's points, waiting to fly to the score. */
+export type Share = { text: Phaser.GameObjects.Text; points: number }
 
 /** The numeral inside a link's brackets. */
 const NUMERAL_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
@@ -164,6 +168,8 @@ export class BoardView {
   private readonly idleHalos: Halo[] = []
   /** Link value of each cell lit by `glow`, by cell index (gone once broken). */
   private readonly scoredValue = new Map<number, number>()
+  /** Points shares on the board or flying to the score. */
+  private readonly shares = new Set<Phaser.GameObjects.Text>()
   /** Live burst particles (capped by `burstPlan`), and idle ones kept to reuse. */
   private readonly sparks = new Set<Phaser.GameObjects.Rectangle>()
   private readonly idleSparks: Phaser.GameObjects.Rectangle[] = []
@@ -652,40 +658,96 @@ export class BoardView {
   }
 
   /**
-   * "+points" at the chain's centroid; rises and fades. A beat worth nothing
-   * (a lone cell already scored by its row chain) shows no pop.
+   * Each breaking cell shows its share of the beat's points ON the block
+   * (`splitPoints`), in the link's own colour. A share of 0 shows nothing.
+   * Shares pop in and hold for the director to `fly` to the score; with
+   * reduced effects they rise and fade in place instead (nothing to fly).
+   * Returns the shares left to fly.
    */
-  pop(chain: Position[], points: number, beat: number): void {
-    if (points <= 0) return
-    const cx = chain.reduce((n, c) => n + cellCenterX(c.x), 0) / chain.length
-    const cy = chain.reduce((n, c) => n + cellCenterY(c.y), 0) / chain.length
-    const size = Math.round(30 + 27 * escalation(beat))
-    const text = this.scene.add
-      .text(cx, cy, `+${points}`, {
-        ...LABEL_STYLE,
-        fontSize: `${size}px`,
-        color: '#ffffff',
-        stroke: COLORS.backgroundText,
-        strokeThickness: 6,
-      })
-      .setOrigin(0.5)
-    this.fx.add(text)
-    // Rises over its life, held fully visible, then fades.
+  pop(cells: Position[], points: number, beat: number): Share[] {
+    const size = Math.round(34 + 22 * escalation(beat))
+    const reduced = reducedEffects()
     const { scorePop, popHold } = this.timing
+    const flying: Share[] = []
+    splitPoints(points, cells.length).forEach((share, i) => {
+      if (share <= 0) return
+      const { x, y } = cells[i]
+      const cx = cellCenterX(x)
+      const cy = cellCenterY(y)
+      const text = this.scene.add
+        .text(cx, cy, `+${share}`, {
+          ...LABEL_STYLE,
+          fontSize: `${size}px`,
+          color: colorOf(this.scoredValue.get(y * COLS + x) ?? EMPTY),
+          stroke: COLORS.backgroundText,
+          strokeThickness: 7,
+        })
+        .setOrigin(0.5)
+        .setScale(0.4)
+      this.fx.add(text)
+      this.shares.add(text)
+      this.scene.tweens.add({
+        targets: text,
+        scale: 1,
+        duration: this.timing.break,
+        ease: 'Back.easeOut',
+      })
+      if (!reduced) {
+        flying.push({ text, points: share })
+        return
+      }
+      // Rises over its life, held fully visible, then fades.
+      this.scene.tweens.add({
+        targets: text,
+        y: cy - 70,
+        duration: scorePop,
+        ease: 'Quad.easeOut',
+      })
+      this.scene.tweens.add({
+        targets: text,
+        alpha: 0,
+        delay: popHold,
+        duration: scorePop - popHold,
+        ease: 'Quad.easeIn',
+        onComplete: () => this.dropShare(text),
+      })
+    })
+    return flying
+  }
+
+  /** Flies one share up to `target` (the HUD score); `onLand` gets its points. */
+  fly(
+    { text, points }: Share,
+    target: { x: number; y: number },
+    duration: number,
+    onLand: (points: number) => void,
+  ): void {
     this.scene.tweens.add({
       targets: text,
-      y: cy - 70,
-      duration: scorePop,
-      ease: 'Quad.easeOut',
+      x: target.x,
+      y: target.y,
+      scale: 0.5,
+      duration,
+      ease: 'Cubic.easeIn',
+      onComplete: () => {
+        this.dropShare(text)
+        onLand(points)
+      },
     })
-    this.scene.tweens.add({
-      targets: text,
-      alpha: 0,
-      delay: popHold,
-      duration: scorePop - popHold,
-      ease: 'Quad.easeIn',
-      onComplete: () => text.destroy(),
-    })
+  }
+
+  private dropShare(text: Phaser.GameObjects.Text): void {
+    this.shares.delete(text)
+    text.destroy()
+  }
+
+  /** Removes every share still on the board or in flight. */
+  clearShares(): void {
+    for (const text of this.shares) {
+      this.scene.tweens.killTweensOf(text)
+      text.destroy()
+    }
+    this.shares.clear()
   }
 
   /**
