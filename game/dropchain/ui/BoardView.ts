@@ -602,11 +602,19 @@ export class BoardView {
       })
       .setOrigin(0.5)
     this.fx.add(text)
+    // Rises over its life, held fully visible, then fades.
+    const { scorePop, popHold } = this.timing
     this.scene.tweens.add({
       targets: text,
       y: cy - 70,
+      duration: scorePop,
+      ease: 'Quad.easeOut',
+    })
+    this.scene.tweens.add({
+      targets: text,
       alpha: 0,
-      duration: this.timing.scorePop,
+      delay: popHold,
+      duration: scorePop - popHold,
       ease: 'Quad.easeIn',
       onComplete: () => text.destroy(),
     })
@@ -689,7 +697,7 @@ export class BoardView {
     this.scene.tweens.add({
       targets: [this.comboText, this.comboLabel],
       alpha: 0,
-      duration: this.timing.scorePop,
+      duration: this.timing.comboFade,
     })
   }
 

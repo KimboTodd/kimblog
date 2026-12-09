@@ -185,7 +185,11 @@ test.describe('pause on hidden or blur', () => {
     // Resume with a tap on the cover (the page is "visible" again).
     await showPage(page)
     await page.evaluate(() => window.__DROPCHAIN__?.act('left'))
-    await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
+    // The score tail may outlive the replay, so wait for both.
+    await page.waitForFunction(
+      () =>
+        window.__DROPCHAIN__?.idle && !window.__DROPCHAIN__.score().counting,
+    )
     const done = await info()
     expect(done?.counting).toBe(false)
     expect(done?.displayed).toBe(

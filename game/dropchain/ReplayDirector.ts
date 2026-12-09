@@ -75,6 +75,13 @@ export class ReplayDirector {
   /** Full-meter warnings shown so far (for the test API). */
   pushWarnings = 0
   private timers: Phaser.Time.TimerEvent[] = []
+  /**
+   * The last cascade's score tail (hold, fly, count) when it outlives the
+   * replay: it runs on, so the player is never kept waiting for it.
+   */
+  private tail: Phaser.Time.TimerEvent[] = []
+  /** When the latest beat broke, in ms from the replay's start. */
+  private lastBreakAt = 0
   private countTween: Phaser.Tweens.Tween | null = null
   private readonly flyText: Phaser.GameObjects.Text
 
@@ -119,10 +126,22 @@ export class ReplayDirector {
     this.pushWarnings = 0
   }
 
+  /**
+   * Ends a score tail left running by the last drop at once: its total lands
+   * in the score (`score`, the engine's) and the tally clears.
+   */
+  private flushTail(score: number): void {
+    if (!this.counting) return
+    this.cancel()
+    this.host.board.comboClear()
+    this.host.hud.setScore(score)
+  }
+
   /** Stops the scheduled steps and the score fly-out. */
   cancel(): void {
-    for (const t of this.timers) t.remove(false)
+    for (const t of [...this.timers, ...this.tail]) t.remove(false)
     this.timers = []
+    this.tail = []
     this.countTween?.remove()
     this.countTween = null
     this.counting = false
@@ -139,6 +158,7 @@ export class ReplayDirector {
     const { host } = this
     const { board, hud } = host
     const t = host.timing()
+    this.flushTail(prev.score)
     this.beats = []
     const active = prev.active
     if (!active) return
@@ -154,9 +174,15 @@ export class ReplayDirector {
     let combo = 0
     // Step points of the open cascade; committed to the score when it ends.
     let open: number[] | null = null
-    const commit = () => {
+    // The last commit may outlive the replay; one with events after it may not.
+    const commit = (last = false) => {
       if (!open) return
-      cursor = this.commitCascade(cursor, stats, cascadeTotal(open))
+      cursor = this.commitCascade(
+        cursor,
+        stats,
+        cascadeTotal(open),
+        last && !host.inTutorial(),
+      )
       open = null
     }
 
@@ -271,9 +297,10 @@ export class ReplayDirector {
           break
       }
     }
-    commit()
+    commit(true)
     this.at(cursor, () => {
-      board.comboEnd()
+      // A tally still waiting to fly is the tail's to clear.
+      if (!this.counting) board.comboEnd()
       host.finish(state)
     })
   }
@@ -343,6 +370,7 @@ export class ReplayDirector {
       )
     })
     combo += beats.length
+    this.lastBreakAt = breakAt
     if (gravity.length === 0) return { end: breakAt + t.break, combo }
     // The fall follows the break straight away; the breath comes after it.
     const fallAt = breakAt + t.break
@@ -357,13 +385,22 @@ export class ReplayDirector {
   }
 
   /**
-   * Ends a cascade at `start`: its running total flies to the HUD score and
+   * Ends a cascade at `start`: the tally and COMBO label linger (`comboHold`
+   * after the last beat), then the running total flies to the HUD score and
    * the score counts up to the new value (visual only: the per-beat ladder
-   * notes are the only score sound). Returns when it ends.
-   * With reduced effects there is no fly or punch and the score updates at
-   * once (the pops and the total already carried the information).
+   * notes are the only score sound). Returns when the replay may end: the
+   * fly and count, as if there were no hold. With `detach` the hold past that
+   * runs on after the replay (the next drop flushes it), so lingering never
+   * delays input; otherwise the replay waits for it.
+   * With reduced effects there is no hold, fly or punch and the score updates
+   * at once (the pops and the total already carried the information).
    */
-  private commitCascade(start: number, stats: Stats, total: number): number {
+  private commitCascade(
+    start: number,
+    stats: Stats,
+    total: number,
+    detach: boolean,
+  ): number {
     const { host, flyText } = this
     const { board, hud } = host
     const { tweens } = this.scene
@@ -387,9 +424,18 @@ export class ReplayDirector {
     }
     const target = hud.scorePosition
     const source = board.comboPosition
+    const flyAt = Math.max(start, this.lastBreakAt + t.comboHold)
+    const end = flyAt + t.scoreFly + t.scoreCount
+    const run = (ms: number, fn: () => void) => {
+      if (!detach) return this.at(ms, fn)
+      this.tail.push(this.scene.time.delayedCall(ms, fn))
+    }
+    // Counting from the replay's end on, so the test API sees the tail.
     this.at(start, () => {
-      from = stats.score
       this.counting = true
+    })
+    run(flyAt, () => {
+      from = stats.score
       board.comboClear()
       tweens.killTweensOf(flyText)
       flyText
@@ -408,7 +454,7 @@ export class ReplayDirector {
         onComplete: () => flyText.setVisible(false),
       })
     })
-    this.at(start + t.scoreFly, () => {
+    run(flyAt + t.scoreFly, () => {
       hud.punchScore(t.scoreCount)
       this.countTween = tweens.addCounter({
         from,
@@ -418,11 +464,11 @@ export class ReplayDirector {
         onUpdate: tween => hud.setScore(Math.round(tween.getValue() ?? to())),
       })
     })
-    this.at(start + t.scoreFly + t.scoreCount, () => {
+    run(end, () => {
       this.countTween?.remove()
       applyScore()
     })
-    return start + t.scoreFly + t.scoreCount
+    return detach ? start + t.scoreFly + t.scoreCount : end
   }
 
   /**

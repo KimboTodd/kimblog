@@ -53,6 +53,26 @@ test.describe('cascade pacing', () => {
   })
 })
 
+test.describe('score reward pacing', () => {
+  const t = scaleTiming(1)
+
+  test('a pop is held fully visible before it fades, and the fade is not instant', () => {
+    expect(t.popHold).toBeGreaterThanOrEqual(1000)
+    expect(t.scorePop - t.popHold).toBeGreaterThanOrEqual(500)
+  })
+
+  test('the tally lingers about a second before its total flies', () => {
+    expect(t.comboHold).toBeGreaterThanOrEqual(900)
+    expect(t.comboHold).toBeLessThanOrEqual(1200)
+  })
+
+  test('a scaled-down run scales the holds too', () => {
+    const quick = scaleTiming(0.1)
+    expect(quick.popHold).toBeCloseTo(t.popHold * 0.1)
+    expect(quick.comboHold).toBeCloseTo(t.comboHold * 0.1)
+  })
+})
+
 test.describe('power step pacing', () => {
   const t = scaleTiming(1)
 

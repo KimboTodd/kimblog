@@ -607,7 +607,10 @@ export class Play extends Phaser.Scene {
       this.board.render(target)
     }
     this.model = target
-    this.hud.setStats(state)
+    // A score tail still running keeps the score it is counting up from.
+    this.hud.setStats(
+      this.director.counting ? { ...state, score: this.hud.shownScore } : state,
+    )
     this.settleMeter(state.linksDropped)
     this.director.clearTimers()
     this.busy = false

@@ -31,8 +31,13 @@ export const TIMING = {
   hitStopMax: 120,
   /** Break: scored cells grow and fade. */
   break: 180,
-  /** "+points" pop rises and fades. */
-  scorePop: 1000,
+  /** "+points" pop: its whole life (it rises, holds, then fades over the last `scorePop - popHold`). */
+  scorePop: 2000,
+  popHold: 1000,
+  /** The CHAIN tally and COMBO label stay up this long after the last beat before the total flies. */
+  comboHold: 1000,
+  /** The tally and label fade out (a cascade ended with no total to fly). */
+  comboFade: 1000,
   /** Score build-up: the cascade total flies to the HUD score, then the score counts up. */
   scoreFly: 350,
   scoreCount: 450,
