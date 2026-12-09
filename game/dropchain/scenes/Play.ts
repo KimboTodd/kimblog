@@ -31,6 +31,7 @@ import { walkTo } from '../input/aim'
 import { bindControls, setKeyboardCapture } from '../input/controls'
 import { REGISTRY } from '../options'
 import { bindAutoPause, freezeReplay, nextPaused, thawReplay } from '../pause'
+import { InputQueue, type QueuedInput } from '../input/inputQueue'
 import { ReplayDirector } from '../ReplayDirector'
 import { frameStep } from '../scheduler'
 import {
@@ -77,6 +78,7 @@ export class Play extends Phaser.Scene {
   private state: EngineState | null = null
   private model: BoardModel | null = null
   private busy = false
+  private readonly queued = new InputQueue()
   /**
    * True from START until the first link appears (`TIMING.firstLinkDelay`).
    * The board is blank and takes no input meanwhile.
@@ -88,7 +90,7 @@ export class Play extends Phaser.Scene {
   mismatches = 0
   /** Accepted player actions (for the test API). */
   actions = 0
-  /** Inputs rejected with a nudge (for the test API). */
+  /** Refused inputs, nudged (for the test API). */
   rejected = 0
   /** Fullscreen requests made this page load (at most one). */
   fullscreenRequests = 0
@@ -379,6 +381,7 @@ export class Play extends Phaser.Scene {
     })
     if (paused === this.paused) return
     this.paused = paused
+    this.queued.clear()
     freezeReplay(this, this.rig.board)
     this.pauseView.show()
   }
@@ -441,6 +444,7 @@ export class Play extends Phaser.Scene {
     this.track(e)
     this.board.setActive(null, false)
     this.phase = 'over'
+    this.queued.clear()
     const lines = this.tutorial.active ? [] : this.record.finish()
     const daily = this.mode === 'daily' && !this.tutorial.active
     if (daily) this.saveDaily()
@@ -509,10 +513,11 @@ export class Play extends Phaser.Scene {
   }
 
   /**
-   * Input policy: while a replay is busy every move and drop is ignored,
-   * never queued or sped up (the board may differ once the cascade ends).
-   * Rejected and ignored inputs nudge the staging link. The single entry point for player actions (keys,
-   * buttons, test API).
+   * Input policy: while a replay is busy, moves and drops are queued (see
+   * `InputQueue`) and run in order against the real state when it ends; the
+   * replay is never sped up. A refused input (a wall, a tutorial drop off its
+   * column) nudges the staging link. The single entry point for player
+   * actions (keys, buttons, test API).
    */
   act(action: Action): boolean {
     // The first press while paused only resumes; it must not also move or drop.
@@ -526,14 +531,45 @@ export class Play extends Phaser.Scene {
       return this.begin(this.startMode())
     }
     if (this.phase !== 'playing' || !this.state) return false
-    const dx = action === 'left' ? -1 : action === 'right' ? 1 : 0
-    if (this.busy) return this.reject(dx, dx === 0 ? 1 : 0)
+    if (this.busy) {
+      return this.enqueue(
+        action === 'drop'
+          ? { type: 'drop' }
+          : { type: 'move', dx: action === 'left' ? -1 : 1 },
+      )
+    }
+    return this.perform(action)
+  }
+
+  /** The action now, against the current state. */
+  private perform(action: 'left' | 'right' | 'drop'): boolean {
+    if (!this.state) return false
     if (action === 'drop') {
       if (!this.tutorial.allowsDrop(this.state.active?.x))
         return this.reject(0, 1)
       return this.playDrop(drop(this.state))
     }
+    const dx = action === 'left' ? -1 : 1
     return this.applyMoves(move(this.state, dx)) || this.reject(dx, 0)
+  }
+
+  /** Keeps input made during a replay (not in the tutorial, which waits). */
+  private enqueue(input: QueuedInput): boolean {
+    if (this.tutorial.active) return false
+    return this.queued.push(input)
+  }
+
+  /** The replay ended: run what was queued, stopping at the next drop. */
+  private flushQueue(): void {
+    if (this.phase !== 'playing' || this.paused) return this.queued.clear()
+    this.queued.flush(
+      () => !this.busy && this.phase === 'playing',
+      input => {
+        if (input.type === 'aim') this.aimNow(input.column)
+        else if (input.type === 'drop') this.perform('drop')
+        else this.perform(input.dx < 0 ? 'left' : 'right')
+      },
+    )
   }
 
   /** Tap on a column: move the link there, or drop it if it's already there. */
@@ -548,8 +584,14 @@ export class Play extends Phaser.Scene {
     if (this.intro) return false
     const { state } = this
     if (!state?.active) return false
-    if (this.busy) return this.reject(0, 1)
-    if (column === state.active.x) return this.act('drop')
+    if (this.busy) return this.enqueue({ type: 'aim', column })
+    return this.aimNow(column)
+  }
+
+  private aimNow(column: number): boolean {
+    const { state } = this
+    if (!state?.active) return false
+    if (column === state.active.x) return this.perform('drop')
     return this.applyMoves(walkTo(state, column))
   }
 
@@ -578,6 +620,7 @@ export class Play extends Phaser.Scene {
     this.introTimer = null
     this.intro = false
     this.director.cancel()
+    this.queued.clear()
     this.busy = false
   }
 
@@ -620,6 +663,7 @@ export class Play extends Phaser.Scene {
     this.settleMeter(state.linksDropped)
     this.director.clearTimers()
     this.busy = false
+    if (!this.tutorial.active) this.flushQueue()
     if (this.tutorial.active) {
       // Let the result sink in, then show the next step's board.
       this.busy = true

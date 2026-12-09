@@ -125,27 +125,29 @@ test.describe('DropChain on a phone', () => {
       },
     )
 
-    sharedTest('during a cascade a swipe down is ignored', async ({ page }) => {
-      await setUpCascade(page)
-      const pitch = (CELL + GAP) * (await cssScale(page))
-      const from = await columnPoint(page, 3)
-      const before = await counter(page, 'actions')
-      await swipe(page, from, 0, 2 * pitch)
-      await page.waitForFunction(
-        n => window.__DROPCHAIN__?.actions === n,
-        before + 1,
-      )
-      const linksDropped = (await getState(page))?.linksDropped
-      const rejected = await counter(page, 'rejected')
-      await swipe(page, from, 0, 2 * pitch)
-      await page.waitForFunction(
-        n => (window.__DROPCHAIN__?.rejected ?? 0) > n,
-        rejected,
-      )
-      await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
-      expect((await getState(page))?.linksDropped).toBe(linksDropped)
-      expect(await getMismatches(page)).toBe(0)
-    })
+    sharedTest(
+      'a swipe down during a cascade is queued and drops after it',
+      async ({ page }) => {
+        await setUpCascade(page)
+        const pitch = (CELL + GAP) * (await cssScale(page))
+        const from = await columnPoint(page, 3)
+        const before = await counter(page, 'actions')
+        await swipe(page, from, 0, 2 * pitch)
+        await page.waitForFunction(
+          n => window.__DROPCHAIN__?.actions === n,
+          before + 1,
+        )
+        const linksDropped = (await getState(page))?.linksDropped ?? 0
+        await swipe(page, from, 0, 2 * pitch)
+        await page.waitForFunction(
+          n => (window.__DROPCHAIN__?.state()?.linksDropped ?? 0) > n,
+          linksDropped,
+        )
+        await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
+        expect((await getState(page))?.linksDropped).toBe(linksDropped + 1)
+        expect(await getMismatches(page)).toBe(0)
+      },
+    )
   })
 
   test('the layout follows a rotation, without a reload', async ({ page }) => {

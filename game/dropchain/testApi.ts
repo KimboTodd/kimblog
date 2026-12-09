@@ -87,7 +87,7 @@ type DropchainTestApi = {
    * so wait for this to grow before waiting for `idle`.
    */
   readonly actions: number
-  /** Inputs rejected with visible feedback (blocked move, a drop during a cascade). */
+  /** Inputs refused with visible feedback (a blocked move). */
   readonly rejected: number
   /** The layout on screen: the HUD sits below the board (portrait) or beside it. */
   readonly orientation: Orientation

@@ -36,39 +36,32 @@ test.describe('DropChain (Phaser)', () => {
     expect(await getMismatches(page)).toBe(0)
   })
 
-  test('input during a cascade: moves and drops are ignored', async ({
+  test('a drop made during a cascade is queued and lands after it', async ({
     page,
   }) => {
     await setUpCascade(page)
     const before = await getState(page)
-    expect(before?.active?.x).toBe(5)
     await page.keyboard.press('ArrowDown')
     await page.waitForFunction(() => window.__DROPCHAIN__?.idle === false)
     const dropped = await getState(page)
     expect(dropped?.linksDropped).toBe((before?.linksDropped ?? 0) + 1)
-    const x = dropped?.active?.x ?? 0
 
-    // A move during the cascade is ignored too (the nudge counts as rejected).
-    const rejectedMove = await counter(page, 'rejected')
-    await page.keyboard.press('ArrowLeft')
-    await page.waitForFunction(
-      n => (window.__DROPCHAIN__?.rejected ?? 0) > n,
-      rejectedMove,
-    )
-    expect(await isIdle(page)).toBe(false)
-
-    // A drop during the cascade is ignored, not queued or sped up.
+    // Queued, not rejected and not sped up: the replay still runs.
     const rejected = await counter(page, 'rejected')
     await page.keyboard.press('ArrowDown')
+    expect(await isIdle(page)).toBe(false)
+    expect((await getState(page))?.linksDropped).toBe(dropped?.linksDropped)
+
+    // Once the cascade ends the queued drop runs on the real state.
     await page.waitForFunction(
-      n => (window.__DROPCHAIN__?.rejected ?? 0) > n,
-      rejected,
+      n => (window.__DROPCHAIN__?.state()?.linksDropped ?? 0) > n,
+      dropped?.linksDropped ?? 0,
     )
     await page.waitForFunction(() => window.__DROPCHAIN__?.idle === true)
-    const after = await getState(page)
-    expect(after?.linksDropped).toBe(dropped?.linksDropped)
-    expect(after?.active?.x).toBe(x)
-    expect(after?.score).toBe(dropped?.score)
+    expect((await getState(page))?.linksDropped).toBe(
+      (dropped?.linksDropped ?? 0) + 1,
+    )
+    expect(await counter(page, 'rejected')).toBe(rejected)
     expect(await getMismatches(page)).toBe(0)
   })
 
