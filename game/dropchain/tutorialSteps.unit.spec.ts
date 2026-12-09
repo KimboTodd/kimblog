@@ -1,15 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { createState, drop, move } from '../../lib/dropchain/engine'
-import type { EngineEvent } from '../../lib/dropchain/types'
-import { TutorialFlow } from './TutorialFlow'
+import type { EngineEvent, ScoredEvent } from '../../lib/dropchain/types'
 import { gridOf, TUTORIAL, TUTORIAL_SEED } from './tutorialSteps'
-import {
-  CELL,
-  cellCenterX,
-  cellCenterY,
-  GAP,
-  TUTORIAL_PANEL,
-} from './ui/layout'
 
 const kinds = (events: EngineEvent[]) => events.map(e => e.type)
 // --- The script (pure: engine + tutorial data, no browser) -----------------
@@ -37,30 +29,72 @@ test.describe('tutorial script', () => {
     state = drop(state).state
     expect(state.active?.value).toBe(createState(9).active?.value)
   })
+})
 
-  test('each step teaches its lesson when played as prompted', () => {
-    const outcome: Record<string, string[]> = {}
-    let state = createState(TUTORIAL_SEED)
+// --- Each step's staged board, played as prompted ---------------------------
+
+/** Plays the step's drop from its preset; returns what the engine reports. */
+const playStep = (id: string) => {
+  const step = TUTORIAL.find(s => s.id === id)
+  if (!step?.preset) throw new Error(`no staged board for ${id}`)
+  let state = createState(TUTORIAL_SEED, step.preset)
+  while (state.active && state.active.x !== step.target) {
+    state = move(state, step.target - state.active.x).state
+  }
+  const { state: after, events } = drop(state)
+  const scored = events.flatMap(e => (e.type === 'scored' ? [e] : []))
+  return { events, scored, grid: after.grid }
+}
+
+const values = (e: ScoredEvent) => e.cells.map(c => c.value).sort()
+
+test.describe('tutorial steps', () => {
+  test('one: a lone 1 is a run of 1 and breaks', () => {
+    const { scored } = playStep('one')
+    expect(scored.map(values)).toEqual([[1]])
+  })
+
+  test('pair: a 2 breaks in a run of 2', () => {
+    const { scored } = playStep('pair')
+    expect(scored.map(values)).toEqual([[2, 2]])
+  })
+
+  test('any: in [7][3][3] both 3s break and the 7 stays', () => {
+    const { scored, grid } = playStep('any')
+    expect(scored.map(values)).toEqual([[3, 3]])
+    expect(grid[7][0][0]).toBe(7)
+  })
+
+  test('zero: the 0 block counts toward the run, then cracks into a 3', () => {
+    const { scored, grid } = playStep('zero')
+    expect(scored.map(values)).toEqual([[2]])
+    expect(scored[0].unlocked).toEqual([{ x: 0, y: 7, value: 3 }])
+    expect(grid[7][0][0]).toBe(3)
+  })
+
+  test('crack: the cracked number breaks in a run of its own length', () => {
+    const { scored } = playStep('crack')
+    expect(scored.map(values)).toEqual([[3, 3]])
+  })
+
+  test('cascade: a fall sets up a second break', () => {
+    const { events } = playStep('cascade')
+    expect(kinds(events).filter(k => k !== 'dropStep')).toEqual([
+      'landed',
+      'scored',
+      'gravity',
+      'scored',
+      'spawned',
+    ])
+  })
+
+  test('push: the seventh link pushes a row up', () => {
+    expect(kinds(playStep('push').events)).toContain('rowPushed')
+  })
+
+  test('every prompt is short enough for the hint area', () => {
     for (const step of TUTORIAL) {
-      if (step.preset) state = createState(TUTORIAL_SEED, step.preset)
-      while (state.active && state.active.x !== step.target) {
-        state = move(state, step.target - state.active.x).state
-      }
-      if (step.goal === 'move') continue
-      const result = drop(state)
-      outcome[step.id] = kinds(result.events).filter(k => k !== 'dropStep')
-      state = result.state
-      if (step.id === 'unlock') {
-        const scored = result.events.find(e => e.type === 'scored')
-        expect(scored?.type === 'scored' && scored.unlocked).toHaveLength(1)
-      }
+      expect(step.prompt.keys.length).toBeLessThanOrEqual(130)
     }
-    expect(outcome).toEqual({
-      drop: ['landed', 'spawned'],
-      chain: ['landed', 'scored', 'spawned'],
-      unlock: ['landed', 'scored', 'spawned'],
-      combo: ['landed', 'scored', 'gravity', 'scored', 'spawned'],
-      push: ['landed', 'spawned', 'rowPushed'],
-    })
   })
 })

@@ -7,8 +7,8 @@ import { EMPTY } from '../../lib/dropchain/links'
 import type { InputMode, Preset, TutorialStep } from '../../lib/dropchain/types'
 import { type Cell, CellState, type Grid } from '../../lib/dropchain/types'
 
-/** Seed for every tutorial board: fixes the values of unlocked (0)s. */
-export const TUTORIAL_SEED = 1
+/** Seed for every tutorial board: fixes the number a cracked 0 block becomes (a 3 in the `zero` step). */
+export const TUTORIAL_SEED = 12
 
 /**
  * A grid from 8 strings of 7 characters, top (staging row) first:
@@ -59,36 +59,73 @@ export const TUTORIAL: TutorialStep[] = [
     goal: 'drop',
   },
   {
-    id: 'chain',
-    title: 'CHAINS',
+    id: 'one',
+    title: 'RUN = NUMBER',
     prompt: same(
-      'Links in a row (or column) form a chain. A link breaks when its number equals the chain length. Drop the (3) to make a chain of 3.',
+      'A link breaks when its row or column is a run of links as long as its number. A lone 1 is a run of 1. Drop it.',
     ),
-    target: 2,
+    target: 3,
     goal: 'drop',
     preset: {
-      grid: gridOf([...EMPTY_ROWS, '.......', '.......', '.......', '64.....']),
-      queue: [3],
+      grid: gridOf([...EMPTY_ROWS, '.......', '.......', '.......', '5.....6']),
+      queue: [1],
     },
   },
   {
-    id: 'unlock',
-    title: 'LOCKED LINKS',
-    prompt: same(
-      '(0) links are locked. Break a link next to one to unlock it. Drop the (2) on a (0) to make a column chain of 2.',
-    ),
-    target: 2,
+    id: 'pair',
+    title: 'A PAIR',
+    prompt: same('A 2 needs a run of 2. Drop the 2 beside the other 2.'),
+    target: 1,
     goal: 'drop',
     preset: {
-      grid: gridOf([...EMPTY_ROWS, '.......', '.......', '.......', '8888888']),
+      grid: gridOf([...EMPTY_ROWS, '.......', '.......', '.......', '2......']),
       queue: [2],
     },
   },
   {
-    id: 'combo',
-    title: 'COMBOS',
+    id: 'any',
+    title: 'ANY ORDER',
     prompt: same(
-      'Links fall into gaps and can break again: a combo. Drop the (5) in the marked column.',
+      'Numbers need not match, and place in the run does not matter. In [7][3][3] both 3s break and the 7 stays. Drop the 3.',
+    ),
+    target: 1,
+    goal: 'drop',
+    preset: {
+      grid: gridOf([...EMPTY_ROWS, '.......', '.......', '.......', '7.3....']),
+      queue: [3],
+    },
+  },
+  {
+    id: 'zero',
+    title: '0 BLOCKS',
+    prompt: same(
+      'A 0 block counts toward the run. Break a link next to it and it cracks open. Drop the 2.',
+    ),
+    target: 1,
+    goal: 'drop',
+    preset: {
+      grid: gridOf([...EMPTY_ROWS, '.......', '.......', '.......', '8......']),
+      queue: [2],
+    },
+  },
+  {
+    id: 'crack',
+    title: 'CRACKED',
+    prompt: same(
+      'The 0 block cracked into a 3. Now break it: drop the 3 to make a run of 3.',
+    ),
+    target: 2,
+    goal: 'drop',
+    preset: {
+      grid: gridOf([...EMPTY_ROWS, '.......', '.......', '.......', '36.....']),
+      queue: [3],
+    },
+  },
+  {
+    id: 'cascade',
+    title: 'CASCADE',
+    prompt: same(
+      'Breaks make links fall, and a fall can break more: a cascade. Drop the 5.',
     ),
     target: 4,
     goal: 'drop',
@@ -101,7 +138,7 @@ export const TUTORIAL: TutorialStep[] = [
     id: 'push',
     title: 'ROW PUSH',
     prompt: same(
-      'Every 7th link pushes a row of locked (0) links up from the bottom. If the stack reaches the top, game over. Drop the (4).',
+      'Every 7 links a row of 0 blocks pushes up. If the stack tops out, game over. Drop the 4.',
     ),
     target: 5,
     goal: 'drop',

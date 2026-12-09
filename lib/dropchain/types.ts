@@ -296,7 +296,16 @@ export type TutorialInfo = {
 }
 
 export type TutorialStep = {
-  id: 'move' | 'drop' | 'chain' | 'unlock' | 'combo' | 'push'
+  id:
+    | 'move'
+    | 'drop'
+    | 'one'
+    | 'pair'
+    | 'any'
+    | 'zero'
+    | 'crack'
+    | 'cascade'
+    | 'push'
   title: string
   /** The prompt, worded for keys or touch. */
   prompt: Record<InputMode, string>

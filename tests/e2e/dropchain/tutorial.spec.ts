@@ -206,6 +206,6 @@ test.describe('DropChain tutorial on a phone', () => {
     const pitch = (CELL + GAP) * scale
     await swipe(page, target, 0, 2 * pitch)
     await waitPastStep(page, 1)
-    expect(await tutorial(page)).toMatchObject({ id: 'chain' })
+    expect(await tutorial(page)).toMatchObject({ id: 'one' })
   })
 })
