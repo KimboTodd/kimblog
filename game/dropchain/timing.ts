@@ -20,7 +20,7 @@ export const TIMING = {
   /** The next link fades into the staging row. */
   spawn: 120,
   /** Drop: per row fallen (the whole fall eases in, so it accelerates). */
-  dropRow: 35,
+  dropRow: 29.75,
   /** Land: a vertical squash 1 → 0.85 → 1. */
   land: 90,
   /** Anticipation: scored cells glow before they break. */
@@ -42,8 +42,8 @@ export const TIMING = {
   scoreFly: 350,
   scoreCount: 450,
   /** Gravity: first row of a fall; each extra row adds `gravityRow`. */
-  gravity: 240,
-  gravityRow: 60,
+  gravity: 204,
+  gravityRow: 51,
   /** The breath after a fall lands, before the next round's glow: the longest gap. */
   settle: 320,
   /** Chains of one step (a row and a column) break this far apart. */

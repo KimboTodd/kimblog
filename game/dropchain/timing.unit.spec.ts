@@ -54,6 +54,15 @@ test.describe('cascade pacing', () => {
   })
 })
 
+test.describe('gravity', () => {
+  test('a one-row fall is quicker than the breath that follows it, and extra rows cost less than the first', () => {
+    const t = scaleTiming(1)
+    expect(fallDuration(t, 1)).toBeLessThan(t.settle)
+    expect(t.gravityRow).toBeLessThan(t.gravity)
+    expect(fallDuration(t, 3)).toBe(t.gravity + 2 * t.gravityRow)
+  })
+})
+
 test.describe('score reward pacing', () => {
   const t = scaleTiming(1)
 
