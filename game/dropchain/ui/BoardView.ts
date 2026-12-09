@@ -583,8 +583,12 @@ export class BoardView {
     })
   }
 
-  /** "+points" at the chain's centroid; rises and fades. */
+  /**
+   * "+points" at the chain's centroid; rises and fades. A beat worth nothing
+   * (a lone cell already scored by its row chain) shows no pop.
+   */
   pop(chain: Position[], points: number, beat: number): void {
+    if (points <= 0) return
     const cx = chain.reduce((n, c) => n + cellCenterX(c.x), 0) / chain.length
     const cy = chain.reduce((n, c) => n + cellCenterY(c.y), 0) / chain.length
     const size = Math.round(30 + 27 * escalation(beat))
