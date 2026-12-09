@@ -87,9 +87,7 @@ type DropchainTestApi = {
    * so wait for this to grow before waiting for `idle`.
    */
   readonly actions: number
-  /** Drops that fast-forwarded a running replay instead of dropping. */
-  readonly fastForwards: number
-  /** Inputs rejected with visible feedback (blocked move, extra drop). */
+  /** Inputs rejected with visible feedback (blocked move, a drop during a cascade). */
   readonly rejected: number
   /** The layout on screen: the HUD sits below the board (portrait) or beside it. */
   readonly orientation: Orientation
@@ -157,7 +155,6 @@ type TestTarget = {
   readonly idle: boolean
   readonly mismatches: number
   readonly actions: number
-  readonly fastForwards: number
   readonly rejected: number
   readonly fullscreenRequests: number
   readonly orientation: Orientation
@@ -215,9 +212,6 @@ export const installTestApi = (target: TestTarget): (() => void) => {
     },
     get actions() {
       return target.actions
-    },
-    get fastForwards() {
-      return target.fastForwards
     },
     get rejected() {
       return target.rejected

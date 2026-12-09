@@ -125,10 +125,8 @@ export const setUpCascade = async (page: Page, scale = 1) => {
 }
 
 /** Reads one of the test API's counters. */
-export const counter = (
-  page: Page,
-  name: 'actions' | 'fastForwards' | 'rejected',
-) => page.evaluate(n => window.__DROPCHAIN__?.[n] ?? 0, name)
+export const counter = (page: Page, name: 'actions' | 'rejected') =>
+  page.evaluate(n => window.__DROPCHAIN__?.[n] ?? 0, name)
 
 export const isIdle = (page: Page) =>
   page.evaluate(() => window.__DROPCHAIN__?.idle)

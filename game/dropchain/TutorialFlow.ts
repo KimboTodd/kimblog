@@ -91,10 +91,10 @@ export class TutorialFlow {
     this.show(0)
   }
 
-  /** A move step ends when the link reaches its column (and nothing animates). */
-  moved(x: number, busy: boolean): void {
+  /** A move step ends when the link reaches its column . */
+  moved(x: number): void {
     const { step } = this
-    if (step?.goal === 'move' && x === step.target && !busy) this.next()
+    if (step?.goal === 'move' && x === step.target) this.next()
   }
 
   next(): void {

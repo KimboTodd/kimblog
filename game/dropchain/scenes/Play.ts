@@ -45,7 +45,7 @@ import { savedBestScore } from '../storage/bestsStore'
 import { saveDailyOnce, storedDaily } from '../storage/dailyStore'
 import { RunRecord } from '../storage/RunRecord'
 import { TutorialFlow, tutorialDone } from '../TutorialFlow'
-import { FAST_FORWARD, scaleTiming, type Timing } from '../timing'
+import { scaleTiming, type Timing } from '../timing'
 import { TUTORIAL_SEED } from '../tutorialSteps'
 import { BoardView } from '../ui/BoardView'
 import { CameraRig } from '../ui/CameraRig'
@@ -87,8 +87,6 @@ export class Play extends Phaser.Scene {
   mismatches = 0
   /** Accepted player actions (for the test API). */
   actions = 0
-  /** Drops that fast-forwarded a replay (for the test API). */
-  fastForwards = 0
   /** Inputs rejected with a nudge (for the test API). */
   rejected = 0
   /** Fullscreen requests made this page load (at most one). */
@@ -311,7 +309,6 @@ export class Play extends Phaser.Scene {
     this.dailyDone = null
     this.mismatches = 0
     this.actions = 0
-    this.fastForwards = 0
     this.rejected = 0
     this.fullscreenRequests = 0
     this.fx.resetCounts()
@@ -489,10 +486,9 @@ export class Play extends Phaser.Scene {
   }
 
   /**
-   * Input policy: moves apply at once, even while a drop is animating (they
-   * only touch the staging row). A drop while busy fast-forwards the replay
-   * and is never queued; a second one is rejected. Rejected moves and drops
-   * nudge the staging link. The single entry point for player actions (keys,
+   * Input policy: while a replay is busy every move and drop is ignored,
+   * never queued or sped up (the board may differ once the cascade ends).
+   * Rejected and ignored inputs nudge the staging link. The single entry point for player actions (keys,
    * buttons, test API).
    */
   act(action: Action): boolean {
@@ -507,13 +503,13 @@ export class Play extends Phaser.Scene {
       return this.begin(this.startMode())
     }
     if (this.phase !== 'playing' || !this.state) return false
+    const dx = action === 'left' ? -1 : action === 'right' ? 1 : 0
+    if (this.busy) return this.reject(dx, dx === 0 ? 1 : 0)
     if (action === 'drop') {
-      if (this.busy) return this.fastForward()
       if (!this.tutorial.allowsDrop(this.state.active?.x))
         return this.reject(0, 1)
       return this.playDrop(drop(this.state))
     }
-    const dx = action === 'left' ? -1 : 1
     return this.applyMoves(move(this.state, dx)) || this.reject(dx, 0)
   }
 
@@ -529,11 +525,12 @@ export class Play extends Phaser.Scene {
     if (this.intro) return false
     const { state } = this
     if (!state?.active) return false
+    if (this.busy) return this.reject(0, 1)
     if (column === state.active.x) return this.act('drop')
     return this.applyMoves(walkTo(state, column))
   }
 
-  /** Moves only touch the staging row, so they show at once. */
+  /** Moves only touch the staging row (never while a replay is busy). */
   private applyMoves({ state, events }: EngineResult): boolean {
     if (events.length === 0 || !this.model || !state.active) return false
     const prevX = this.state?.active?.x ?? state.active.x
@@ -542,15 +539,7 @@ export class Play extends Phaser.Scene {
     for (const e of events) this.model = applyViewEvent(this.model, e)
     this.board.moveActive(state.active.x)
     this.cue({ type: 'move', from: prevX, to: state.active.x })
-    this.tutorial.moved(state.active.x, this.busy)
-    return true
-  }
-
-  /** Plays the rest of the current replay `FAST_FORWARD` times faster. */
-  private fastForward(): boolean {
-    if (this.time.timeScale !== 1) return this.reject(0, 1)
-    this.setSpeed(FAST_FORWARD)
-    this.fastForwards += 1
+    this.tutorial.moved(state.active.x)
     return true
   }
 
@@ -561,18 +550,12 @@ export class Play extends Phaser.Scene {
     return false
   }
 
-  private setSpeed(scale: number): void {
-    this.time.timeScale = scale
-    this.tweens.timeScale = scale
-  }
-
   private cancelReplay(): void {
     this.introTimer?.remove(false)
     this.introTimer = null
     this.intro = false
     this.director.cancel()
     this.busy = false
-    this.setSpeed(1)
   }
 
   private track(e: EngineEvent): void {
@@ -614,7 +597,6 @@ export class Play extends Phaser.Scene {
     this.settleMeter(state.linksDropped)
     this.director.clearTimers()
     this.busy = false
-    this.setSpeed(1)
     if (this.tutorial.active) {
       // Let the result sink in, then show the next step's board.
       this.busy = true

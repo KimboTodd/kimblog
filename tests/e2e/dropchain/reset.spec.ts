@@ -36,7 +36,6 @@ test('reset after a played cascade: title, counts at zero, timing back to defaul
     return {
       phase: api?.phase,
       actions: api?.actions,
-      fastForwards: api?.fastForwards,
       rejected: api?.rejected,
       mismatches: api?.mismatches,
       effects: api?.effects(),
@@ -50,7 +49,6 @@ test('reset after a played cascade: title, counts at zero, timing back to defaul
   expect(after).toEqual({
     phase: 'title',
     actions: 0,
-    fastForwards: 0,
     rejected: 0,
     mismatches: 0,
     effects: {

@@ -67,9 +67,6 @@ export const TIMING = {
 
 export type Timing = { readonly [K in keyof typeof TIMING]: number }
 
-/** Drop during a cascade speeds the remaining animation up by this factor. */
-export const FAST_FORWARD = 4
-
 /**
  * The short roll and power timings that reduced effects keep (no spin to
  * watch, so nothing to wait for).

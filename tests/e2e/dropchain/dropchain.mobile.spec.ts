@@ -125,33 +125,27 @@ test.describe('DropChain on a phone', () => {
       },
     )
 
-    sharedTest(
-      'during a cascade a move applies, then a swipe down fast-forwards it',
-      async ({ page }) => {
-        await setUpCascade(page)
-        const pitch = (CELL + GAP) * (await cssScale(page))
-        const from = await columnPoint(page, 3)
-        const before = await counter(page, 'actions')
-        await swipe(page, from, 0, 2 * pitch)
-        await page.waitForFunction(
-          n => window.__DROPCHAIN__?.actions === n,
-          before + 1,
-        )
-        const column = await activeColumn(page)
-        await swipe(page, from, -pitch, 0)
-        await page.waitForFunction(
-          n => window.__DROPCHAIN__?.actions === n,
-          before + 2,
-        )
-        expect(await activeColumn(page)).toBe((column ?? 0) - 1)
-        await swipe(page, from, 0, 2 * pitch)
-        await page.waitForFunction(
-          () => window.__DROPCHAIN__?.fastForwards === 1,
-        )
-        await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
-        expect(await getMismatches(page)).toBe(0)
-      },
-    )
+    sharedTest('during a cascade a swipe down is ignored', async ({ page }) => {
+      await setUpCascade(page)
+      const pitch = (CELL + GAP) * (await cssScale(page))
+      const from = await columnPoint(page, 3)
+      const before = await counter(page, 'actions')
+      await swipe(page, from, 0, 2 * pitch)
+      await page.waitForFunction(
+        n => window.__DROPCHAIN__?.actions === n,
+        before + 1,
+      )
+      const linksDropped = (await getState(page))?.linksDropped
+      const rejected = await counter(page, 'rejected')
+      await swipe(page, from, 0, 2 * pitch)
+      await page.waitForFunction(
+        n => (window.__DROPCHAIN__?.rejected ?? 0) > n,
+        rejected,
+      )
+      await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
+      expect((await getState(page))?.linksDropped).toBe(linksDropped)
+      expect(await getMismatches(page)).toBe(0)
+    })
   })
 
   test('the layout follows a rotation, without a reload', async ({ page }) => {

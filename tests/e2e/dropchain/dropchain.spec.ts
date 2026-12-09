@@ -36,7 +36,7 @@ test.describe('DropChain (Phaser)', () => {
     expect(await getMismatches(page)).toBe(0)
   })
 
-  test('input during a cascade: moves apply, drop fast-forwards once', async ({
+  test('input during a cascade: moves and drops are ignored', async ({
     page,
   }) => {
     await setUpCascade(page)
@@ -48,18 +48,16 @@ test.describe('DropChain (Phaser)', () => {
     expect(dropped?.linksDropped).toBe((before?.linksDropped ?? 0) + 1)
     const x = dropped?.active?.x ?? 0
 
-    // A move during the cascade applies to the next link at once.
+    // A move during the cascade is ignored too (the nudge counts as rejected).
+    const rejectedMove = await counter(page, 'rejected')
     await page.keyboard.press('ArrowLeft')
     await page.waitForFunction(
-      x => window.__DROPCHAIN__?.state()?.active?.x === x - 1,
-      x,
+      n => (window.__DROPCHAIN__?.rejected ?? 0) > n,
+      rejectedMove,
     )
     expect(await isIdle(page)).toBe(false)
 
-    // A drop fast-forwards the cascade instead of dropping again…
-    await page.keyboard.press('ArrowDown')
-    await page.waitForFunction(() => window.__DROPCHAIN__?.fastForwards === 1)
-    // …and another drop is rejected, not queued.
+    // A drop during the cascade is ignored, not queued or sped up.
     const rejected = await counter(page, 'rejected')
     await page.keyboard.press('ArrowDown')
     await page.waitForFunction(
@@ -69,7 +67,7 @@ test.describe('DropChain (Phaser)', () => {
     await page.waitForFunction(() => window.__DROPCHAIN__?.idle === true)
     const after = await getState(page)
     expect(after?.linksDropped).toBe(dropped?.linksDropped)
-    expect(after?.active?.x).toBe(x - 1)
+    expect(after?.active?.x).toBe(x)
     expect(after?.score).toBe(dropped?.score)
     expect(await getMismatches(page)).toBe(0)
   })
