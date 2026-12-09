@@ -13,11 +13,12 @@ import {
 } from '../../../game/dropchain/fx/haptics'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../../game/dropchain/testApi'
-import { LINKS_PER_LEVEL } from '../../../lib/dropchain/engine'
 import {
-  playDrops,
+  dropAndSettle,
+  LEVEL_UP_STAGE,
   seedGame,
   shareGame,
+  stageAt,
   sharedTest as test,
 } from './dropchainHelpers'
 
@@ -36,7 +37,8 @@ test.describe('haptics in the game', () => {
 
   test('a level-up buzzes once', async ({ page }) => {
     await seedGame(page)
-    await playDrops(page, [0, 1, 2, 3, 4, 5, 6].slice(0, LINKS_PER_LEVEL - 1))
+    await stageAt(page, LEVEL_UP_STAGE)
+    await dropAndSettle(page)
     expect((await effects(page))?.vibrations).toBe(1)
   })
 })
