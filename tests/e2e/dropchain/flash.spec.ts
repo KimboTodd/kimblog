@@ -6,8 +6,12 @@ import { expect, type Page, test } from '@playwright/test'
 import { EFFECTS_KEY } from '../../../game/dropchain/fx/effects'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../../game/dropchain/testApi'
-import { LINKS_PER_LEVEL } from '../../../lib/dropchain/engine'
-import { openGame, playDrops } from './dropchainHelpers'
+import {
+  dropAndSettle,
+  LEVEL_UP_STAGE,
+  openGame,
+  stageAt,
+} from './dropchainHelpers'
 
 const flashes = (page: Page) =>
   page.evaluate(() => window.__DROPCHAIN__?.effects().flashes ?? 0)
@@ -19,13 +23,10 @@ const withEffects = async (page: Page, on: boolean) => {
   )
 }
 
-// The opening link counts, so this many drops reach the level-up.
-const LEVEL_UP_DROPS = LINKS_PER_LEVEL - 1
-const COLUMNS = [0, 1, 2, 3, 4, 5, 6]
-
 const reachLevelTwo = async (page: Page) => {
   await openGame(page)
-  await playDrops(page, COLUMNS.slice(0, LEVEL_UP_DROPS))
+  await stageAt(page, LEVEL_UP_STAGE)
+  await dropAndSettle(page)
   expect(
     (await page.evaluate(() => window.__DROPCHAIN__?.state()))?.level,
   ).toBe(2)
