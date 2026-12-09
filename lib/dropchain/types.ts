@@ -111,13 +111,7 @@ export type Cue =
   /** Cascade beat `n` (1-based) breaks: its ladder note (the only score sound), the 3-chain shake. */
   | { type: 'beat'; n: number }
   /** Beat `n`'s "+points" pop over its chain `cells`. */
-  | {
-      type: 'popBeat'
-      n: number
-      points: number
-      axis: Chain['axis']
-      cells: Position[]
-    }
+  | { type: 'popBeat'; n: number; points: number; cells: Position[] }
   /** The pip meter is full: the row push is due. */
   | { type: 'pushWarn' }
   /** A row was pushed up from below. */

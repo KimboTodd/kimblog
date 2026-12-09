@@ -322,7 +322,6 @@ export class ReplayDirector {
           type: 'popBeat',
           n,
           points: beat.points,
-          axis: beat.axis,
           cells: beat.chain,
         })
         // The model drops the whole step at its last beat.
