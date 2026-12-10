@@ -6,28 +6,23 @@ import { expect, test } from '@playwright/test'
 // Type-only: brings in the `window.__DROPCHAIN__` declaration.
 import type {} from '../../../game/dropchain/testApi'
 import {
-  CASCADE_PLAN,
-  CASCADE_SEED,
+  CHAIN_COLUMN,
+  CHAIN_STAGE,
   openGame,
-  playDrops,
   playOut,
-  seedGame,
-  setUpCascade,
+  stageAt,
 } from './dropchainHelpers'
 
 test('reset after a played cascade: title, counts at zero, timing back to default', async ({
   page,
 }) => {
   await openGame(page)
-  await setUpCascade(page, 0.1)
+  await stageAt(page, CHAIN_STAGE, CHAIN_COLUMN)
   await page.evaluate(() => {
-    const api = window.__DROPCHAIN__
-    api?.act('drop')
-    api?.act('drop')
-    api?.act('drop')
+    window.__DROPCHAIN__?.setTimingScale(0.05)
+    window.__DROPCHAIN__?.act('drop')
   })
   await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
-  await page.evaluate(() => window.__DROPCHAIN__?.setTimingScale(0.05))
   await playOut(page)
 
   const after = await page.evaluate(() => {
@@ -67,27 +62,33 @@ test('reset after a played cascade: title, counts at zero, timing back to defaul
   })
 })
 
-// Measures a played cascade at two speeds: over 15 s on a loaded machine. Rebuild with a staged cascade.
-test.fixme('reset restores the default timing scale after setTimingScale', async ({
+test('reset restores the default timing scale after setTimingScale', async ({
   page,
 }) => {
-  // Scene-time span of the last drop's beats: shorter at the default scale.
+  // Scene-time span of the last drop's beats: 4x longer at scale 1 than at the default.
   const span = () =>
     page.evaluate(() => {
       const beats = window.__DROPCHAIN__?.beats() ?? []
       return (beats[beats.length - 1]?.at ?? 0) - (beats[0]?.at ?? 0)
     })
+  const dropChain = async (scale?: number) => {
+    await stageAt(page, CHAIN_STAGE, CHAIN_COLUMN)
+    await page.evaluate(s => {
+      if (s) window.__DROPCHAIN__?.setTimingScale(s)
+      window.__DROPCHAIN__?.act('drop')
+    }, scale)
+    await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
+    return span()
+  }
   await openGame(page)
-  await setUpCascade(page)
-  await page.evaluate(() => window.__DROPCHAIN__?.act('drop'))
-  await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
-  const realSpeed = await span()
+  const atDefault = await dropChain()
+  expect(atDefault).toBeGreaterThan(0)
 
-  await page.evaluate(() => window.__DROPCHAIN__?.reset())
-  await seedGame(page, CASCADE_SEED)
-  await playDrops(page, CASCADE_PLAN)
-  const afterReset = await span()
-  expect(realSpeed).toBeGreaterThan(0)
-  // Scale 0.8 against the page default 0.25: about a third, with slack for a loaded machine.
-  expect(afterReset).toBeLessThan(realSpeed * 0.6)
+  // Slowed down but never played at that speed: reset must undo it.
+  await page.evaluate(() => {
+    window.__DROPCHAIN__?.setTimingScale(1)
+    window.__DROPCHAIN__?.reset()
+  })
+  const afterReset = await dropChain()
+  expect(afterReset).toBeLessThan(atDefault * 2)
 })
