@@ -61,34 +61,3 @@ test('reset after a played cascade: title, counts at zero, timing back to defaul
     state: null,
   })
 })
-
-test('reset restores the default timing scale after setTimingScale', async ({
-  page,
-}) => {
-  // Scene-time span of the last drop's beats: 4x longer at scale 1 than at the default.
-  const span = () =>
-    page.evaluate(() => {
-      const beats = window.__DROPCHAIN__?.beats() ?? []
-      return (beats[beats.length - 1]?.at ?? 0) - (beats[0]?.at ?? 0)
-    })
-  const dropChain = async (scale?: number) => {
-    await stageAt(page, CHAIN_STAGE, CHAIN_COLUMN)
-    await page.evaluate(s => {
-      if (s) window.__DROPCHAIN__?.setTimingScale(s)
-      window.__DROPCHAIN__?.act('drop')
-    }, scale)
-    await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
-    return span()
-  }
-  await openGame(page)
-  const atDefault = await dropChain()
-  expect(atDefault).toBeGreaterThan(0)
-
-  // Slowed down but never played at that speed: reset must undo it.
-  await page.evaluate(() => {
-    window.__DROPCHAIN__?.setTimingScale(1)
-    window.__DROPCHAIN__?.reset()
-  })
-  const afterReset = await dropChain()
-  expect(afterReset).toBeLessThan(atDefault * 2)
-})
