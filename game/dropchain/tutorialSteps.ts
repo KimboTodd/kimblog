@@ -81,12 +81,19 @@ export const TUTORIAL: TutorialStep[] = [
   {
     id: 'any',
     title: 'THE WHOLE RUN BREAKS',
-    prompt: same('Both 3s break and the 7 stays. Drop the 3.'),
+    prompt: same('Both 3s break and the 2 stays. Drop the 3.'),
     target: 1,
     goal: 'drop',
     preset: {
-      grid: gridOf([...EMPTY_ROWS, '.......', '.......', '.......', '7.3....']),
+      grid: gridOf([...EMPTY_ROWS, '.......', '.......', '.......', '2.3....']),
       queue: [3],
+    },
+    demo: {
+      cells: [2, 3, 3],
+      run: [0, 2],
+      breaks: [1, 2],
+      points: 30,
+      afterLabel: 'BOTH 3s BREAK',
     },
   },
   {

@@ -59,10 +59,19 @@ test.describe('tutorial steps', () => {
     expect(scored.map(values)).toEqual([[2, 2]])
   })
 
-  test('any: in [7][3][3] both 3s break and the 7 stays', () => {
+  test('any: in [2][3][3] both 3s break and the 2 stays', () => {
     const { scored, grid } = playStep('any')
     expect(scored.map(values)).toEqual([[3, 3]])
-    expect(grid[7][0][0]).toBe(7)
+    expect(grid[7][0][0]).toBe(2)
+  })
+
+  test('any: the demo strip shows the board it stages, breaking what breaks', () => {
+    const step = TUTORIAL.find(s => s.id === 'any')
+    const { scored } = playStep('any')
+    expect(step?.demo?.cells).toEqual([2, 3, 3])
+    expect(step?.demo?.breaks.map(i => step.demo?.cells[i]).sort()).toEqual(
+      scored.flatMap(values),
+    )
   })
 
   test('zero: the 0 block counts toward the run, then cracks into a 3', () => {
