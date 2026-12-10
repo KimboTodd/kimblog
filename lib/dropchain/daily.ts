@@ -69,6 +69,18 @@ const count = (value: unknown): number =>
     ? Math.floor(value)
     : 0
 
+/** A stored board, or undefined when absent or malformed (an old result). */
+const readBoard = (value: unknown): number[][] | undefined => {
+  if (!Array.isArray(value) || value.length === 0) return undefined
+  const rows = value.map(row =>
+    Array.isArray(row) ? row.map(v => (Number.isInteger(v) ? v : -1)) : [],
+  )
+  const valid = rows.every(
+    row => row.length > 0 && row.every(v => v >= 0 && v <= 8),
+  )
+  return valid ? rows : undefined
+}
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 /** Never throws: missing, corrupt or malformed data yields null. */
@@ -81,11 +93,13 @@ export const loadDaily = (storage: DailyStorage): DailyResult | null => {
     const record = parsed as Record<string, unknown>
     if (typeof record.date !== 'string' || !DATE_RE.test(record.date))
       return null
+    const board = readBoard(record.board)
     return {
       date: record.date,
       score: count(record.score),
       level: count(record.level),
       longestChain: count(record.longestChain),
+      ...(board && { board }),
     }
   } catch {
     return null

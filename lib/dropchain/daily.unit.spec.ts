@@ -128,6 +128,20 @@ test.describe('loadDaily', () => {
     )
   })
 
+  test('loads an old result without a board, and shares without the grid', () => {
+    const raw = '{"date":"2026-12-07","score":1234,"level":3,"longestChain":3}'
+    const loaded = loadDaily(memoryStorage({ [DAILY_KEY]: raw }))
+    expect(loaded).toEqual(result())
+    expect(shareText(loaded as DailyResult, URL).split('\n')).toHaveLength(2)
+  })
+
+  test('drops a malformed board but keeps the result', () => {
+    for (const bad of ['"x"', '[[1,"a"]]', '[[1,99]]', '[]', '[1,2]']) {
+      const raw = `{"date":"2026-12-07","score":1234,"level":3,"longestChain":3,"board":${bad}}`
+      expect(loadDaily(memoryStorage({ [DAILY_KEY]: raw }))).toEqual(result())
+    }
+  })
+
   test('never throws when storage does', () => {
     const throwing: DailyStorage = {
       getItem: () => {
@@ -147,6 +161,12 @@ test.describe('saveDaily', () => {
     const storage = memoryStorage()
     expect(saveDaily(storage, result())).toBe(true)
     expect(loadDaily(storage)).toEqual(result())
+  })
+
+  test('round-trips the board', () => {
+    const storage = memoryStorage()
+    saveDaily(storage, result({ board: board() }))
+    expect(loadDaily(storage)?.board).toEqual(board())
   })
 
   test('does not enforce one attempt per day: the caller guards', () => {
