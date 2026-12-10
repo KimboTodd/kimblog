@@ -513,7 +513,7 @@ test.describe('power rolls', () => {
     for (const power of ['bomb', 'bolt', 'die'] as const) {
       const { state, events } = drop(rolling(BOARD, power))
       expect(ofType(events, 'powerRoll')).toEqual([
-        { type: 'powerRoll', power },
+        { type: 'powerRoll', power, spin: false },
       ])
       expect(state.pendingPower).toBeUndefined()
       expect(state.gameOver).toBe(false)
@@ -750,5 +750,62 @@ test.describe('power cadence', () => {
       const p2 = ofType(second.events, 'powerRoll')[0].power
       expect(p2).not.toBe(p1)
     }
+  })
+})
+
+const atLevelUpState = (): EngineState => ({
+  ...createState(5),
+  level: 5,
+  linksDropped: 35,
+  active: { x: 3, y: 0, value: 1 },
+})
+
+test.describe('power progression', () => {
+  /** Plays the power levels 5, 10, 15, ... of one game; returns each roll. */
+  const rollsAcross = (seed: number, count: number) => {
+    let state = createState(seed)
+    const rolls: { power: Power; spin: boolean }[] = []
+    for (let n = 1; n <= count; n++) {
+      state = {
+        ...state,
+        level: n * 5,
+        linksDropped: n * 5 * 7,
+        active: { x: 3, y: 0, value: 1 },
+        grid: createState(seed).grid,
+      }
+      const result = drop(state)
+      const [roll] = ofType(result.events, 'powerRoll')
+      rolls.push({ power: roll.power, spin: roll.spin })
+      state = result.state
+    }
+    return rolls
+  }
+
+  test('the first three powers are the bolt, the bomb, then the die, without a spin', () => {
+    for (const seed of [1, 2, 3, 99]) {
+      expect(rollsAcross(seed, 3)).toEqual([
+        { power: 'bolt', spin: false },
+        { power: 'bomb', spin: false },
+        { power: 'die', spin: false },
+      ])
+    }
+  })
+
+  test('from the fourth power on the roll spins and never repeats the last', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const rolls = rollsAcross(seed, 7)
+      expect(rolls.slice(3).every(r => r.spin)).toBe(true)
+      for (let i = 1; i < rolls.length; i++) {
+        expect(rolls[i].power).not.toBe(rolls[i - 1].power)
+      }
+    }
+  })
+
+  test('the intros leave the seeded sequence where it was: the next link is the same', () => {
+    const next = (nth: number) => {
+      const state = { ...atLevelUpState(), powersChosen: nth - 1 }
+      return drop(state).state.rngState
+    }
+    expect(next(1)).toBe(next(4))
   })
 })

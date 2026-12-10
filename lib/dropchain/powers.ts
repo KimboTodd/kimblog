@@ -45,6 +45,22 @@ export const choosePower = (rng: Rng, last?: Power): Power => {
   return options[Math.floor(rng.next() * options.length)]
 }
 
+/** Powers 1-3 of a game are introduced one at a time; from the 4th on they spin. */
+export const INTRO_POWERS: readonly Power[] = ['bolt', 'bomb', 'die']
+
+/** Whether the `nth` (1-based) power of a game is rolled by the random spin. */
+export const isSpinPower = (nth: number): boolean => nth > INTRO_POWERS.length
+
+/**
+ * The `nth` (1-based) power of a game: a fixed intro for 1-3, else the random
+ * pick. Every call draws exactly one RNG value (an intro discards it), so the
+ * seeded sequence after it is the same as when all powers were random.
+ */
+export const powerFor = (nth: number, rng: Rng, last?: Power): Power => {
+  const random = choosePower(rng, last)
+  return isSpinPower(nth) ? random : INTRO_POWERS[nth - 1]
+}
+
 const emptyCell = (): Cell => [EMPTY, CellState.Clear]
 
 /**

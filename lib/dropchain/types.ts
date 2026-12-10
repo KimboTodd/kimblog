@@ -180,7 +180,7 @@ export type EngineEvent =
   | { type: 'rowPushed' }
   | { type: 'levelUp'; level: number }
   /** The meter filled and rolled: `power` fires next (no points). */
-  | { type: 'powerRoll'; power: Power }
+  | { type: 'powerRoll'; power: Power; spin: boolean }
   /** A bomb centred at `at`: numbered cells around it cleared, shells cracked. */
   | {
       type: 'blast'
@@ -220,6 +220,8 @@ export type EngineState = {
   pendingPower?: Power
   /** The last power chosen, so the next one differs. */
   lastPower?: Power
+  /** Powers chosen this game; the first three are fixed, no spin. */
+  powersChosen?: number
 }
 
 export type Fall = { from: Position; to: Position; rows: number }

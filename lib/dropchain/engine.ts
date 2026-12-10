@@ -11,7 +11,7 @@
 import { checkCollision } from './checkCollision'
 import { createGrid, GRID_HEIGHT, GRID_WIDTH, newMergedRow } from './grid'
 import { EMPTY, randomLink, UNBREAKABLE } from './links'
-import { blast, choosePower, isPowerLevel, scramble, strike } from './powers'
+import { blast, isPowerLevel, isSpinPower, powerFor, scramble, strike } from './powers'
 import { createRng } from './rng'
 import type {
   ActiveLink,
@@ -164,6 +164,7 @@ type Working = {
   events: EngineEvent[]
   pendingPower?: Power
   lastPower?: Power
+  powersChosen?: number
 }
 
 /** Gravity passes until nothing falls, each as a `gravity` event. Mutates `w`. */
@@ -229,7 +230,8 @@ const resolveCascade = (w: Working): void => {
       w.level += 1
       w.events.push({ type: 'levelUp', level: w.level })
       if (isPowerLevel(w.level)) {
-        w.pendingPower = choosePower(w.rng, w.lastPower)
+        w.powersChosen = (w.powersChosen ?? 0) + 1
+        w.pendingPower = powerFor(w.powersChosen, w.rng, w.lastPower)
         w.lastPower = w.pendingPower
       }
     }
@@ -252,7 +254,11 @@ const filledColumns = (grid: Grid): number[] =>
  * is a fresh one that scores normally. Mutates `w`.
  */
 const firePower = (w: Working, power: Power): void => {
-  w.events.push({ type: 'powerRoll', power })
+  w.events.push({
+    type: 'powerRoll',
+    power,
+    spin: isSpinPower(w.powersChosen ?? 0),
+  })
   if (power === 'die') {
     w.events.push({ type: 'scramble', cells: scramble(w.grid, w.rng) })
     resolveCascade(w)
@@ -277,6 +283,7 @@ const omitOptional = ({
   queue: _queue,
   pendingPower: _pendingPower,
   lastPower: _lastPower,
+  powersChosen: _powersChosen,
   ...rest
 }: EngineState): EngineState => rest
 
@@ -300,6 +307,7 @@ const finish = (
     ...(w.queue ? { queue: w.queue } : {}),
     ...(w.pendingPower ? { pendingPower: w.pendingPower } : {}),
     ...(w.lastPower ? { lastPower: w.lastPower } : {}),
+    ...(w.powersChosen ? { powersChosen: w.powersChosen } : {}),
   },
   events: w.events,
 })
@@ -322,6 +330,7 @@ export const drop = (state: EngineState): EngineResult => {
     ...(state.queue ? { queue: [...state.queue] } : {}),
     ...(state.pendingPower ? { pendingPower: state.pendingPower } : {}),
     ...(state.lastPower ? { lastPower: state.lastPower } : {}),
+    ...(state.powersChosen ? { powersChosen: state.powersChosen } : {}),
   }
 
   // Fall one row at a time until the next row is the floor or a settled cell.
