@@ -15,12 +15,17 @@ export const STAGING_GAP = 24
 
 export const BOARD_WIDTH = COLS * CELL + (COLS - 1) * GAP
 export const BOARD_LEFT = (GAME_WIDTH - BOARD_WIDTH) / 2
-export const BOARD_TOP = 120
+/** Room above the board for the stats row, the combo line and the dartboard. */
+export const BOARD_TOP = 240
 export const BOARD_BOTTOM = BOARD_TOP + ROWS * (CELL + GAP) - GAP + STAGING_GAP
 /** Portrait top bar: label centre line; the value sits `STAT_VALUE_DY` below. */
 const STAT_LABEL_Y = 26
 /** Distance from a stat's label centre to its value centre. */
-export const STAT_VALUE_DY = 40
+export const STAT_VALUE_DY = 44
+/** Stats text (labels and values) is drawn this much larger than its base size. */
+export const STAT_TEXT_SCALE = 1.12
+/** The CHAIN tally and the COMBO label are drawn this much larger than their base size. */
+export const COMBO_TEXT_SCALE = 1.4
 /** Centre line of the gear in the top bar. */
 const GEAR_Y = 52
 
@@ -50,21 +55,17 @@ export const WORLD = {
   portrait: { width: GAME_WIDTH, height: GAME_HEIGHT, scrollY: 0 },
   landscape: {
     width: BOARD_LEFT + BOARD_WIDTH + 40 + 400 + BOARD_LEFT,
-    height: BOARD_BOTTOM + 30 - 70,
-    scrollY: 70,
+    height: BOARD_BOTTOM + 30 - (BOARD_TOP - 50),
+    scrollY: BOARD_TOP - 50,
   },
 } as const
 
 /**
- * Dartboard meter (row push ring, bonus disc), centred under the board in
- * portrait. Its pointer rides 24 px above the ring, clear of the bottom row
- * (BOARD_BOTTOM); the hint sits under it, inside the 1180 px canvas.
+ * Dartboard meter (row push ring, bonus disc), in the top band right of the
+ * combo line, left of the gear glyph: its pointer rides 24 px above the ring
+ * and clears the gear. 72% of its old 88 px radius.
  */
-const DARTBOARD_PORTRAIT = {
-  x: GAME_WIDTH / 2,
-  y: BOARD_BOTTOM + 10 + 24 + 88,
-  radius: 88,
-} as const
+const DARTBOARD_PORTRAIT = { x: 600, y: 152, radius: 64 } as const
 
 // Mobile-first: the on-screen hint is touch only. Keyboard still works.
 const TOUCH_HINT = 'TAP A COLUMN TO DROP'
@@ -82,17 +83,17 @@ const portraitHud = (): HudLayout => {
   return {
     stats: {
       score: { x: BOARD_LEFT, y, originX: 0 },
-      best: { x: 260, y, originX: 0 },
-      level: { x: 450, y, originX: 0 },
-      link: { x: 530, y, originX: 0 },
+      best: { x: 240, y, originX: 0 },
+      level: { x: 420, y, originX: 0 },
+      link: { x: 500, y, originX: 0 },
     },
-    // A thin line under the score value; the gap above the board is ~16 px.
-    combo: { x: BOARD_LEFT, y: STAT_LABEL_Y + STAT_VALUE_DY + 34, originX: 0 },
+    // Its own line under the stats, left of the dartboard.
+    combo: { x: BOARD_LEFT, y: 150, originX: 0 },
     dartboard: DARTBOARD_PORTRAIT,
     settings,
     hint: {
       x: GAME_WIDTH / 2,
-      y: DARTBOARD_PORTRAIT.y + 88 + 24,
+      y: BOARD_BOTTOM + 60,
       wrap: BOARD_WIDTH,
       text: TOUCH_HINT,
     },
@@ -113,7 +114,7 @@ const landscapeHud = (): HudLayout => {
     height: size,
   }
   const top = scrollY + 28
-  const row2 = top + 120
+  const row2 = top + 140
   return {
     stats: {
       score: { x: left, y: top, originX: 0 },
@@ -121,13 +122,13 @@ const landscapeHud = (): HudLayout => {
       level: { x: left + 150, y: row2, originX: 0 },
       link: { x: left + 250, y: row2, originX: 0 },
     },
-    combo: { x: left, y: top + STAT_VALUE_DY + 34, originX: 0 },
-    // Below the stats, in the side column (the board's foot has no room).
-    dartboard: { x: left + colWidth / 2, y: scrollY + 410, radius: 112 },
+    combo: { x: left, y: top + STAT_VALUE_DY + 52, originX: 0 },
+    // Below the stats and the combo line, in the side column.
+    dartboard: { x: left + colWidth / 2, y: scrollY + 430, radius: 80 },
     settings,
     hint: {
       x: left + colWidth / 2,
-      y: scrollY + 410 + 112 + 40,
+      y: BOARD_BOTTOM - 20,
       wrap: colWidth,
       text: TOUCH_HINT,
     },

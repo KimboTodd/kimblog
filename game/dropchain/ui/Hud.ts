@@ -23,6 +23,7 @@ import {
   SHARE_BUTTON,
   SHARE_NOTE_TOP,
   START_BUTTON,
+  STAT_TEXT_SCALE,
   STAT_VALUE_DY,
   type StatName,
 } from './layout'
@@ -136,10 +137,13 @@ export class Hud {
 
     const column = (name: StatName, label: string) => {
       this.statLabels[name] = scene.add
-        .text(0, 0, label, { ...text(22), color: COLORS.greenText })
+        .text(0, 0, label, {
+          ...text(Math.round(22 * STAT_TEXT_SCALE)),
+          color: COLORS.greenText,
+        })
         .setAlpha(0.6)
       this.statValues[name] = scene.add.text(0, 0, '0', {
-        ...text(56),
+        ...text(Math.round(56 * STAT_TEXT_SCALE)),
         fontStyle: 'bold',
       })
     }

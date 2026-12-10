@@ -25,6 +25,7 @@ import {
   CELL,
   COLORS,
   COLS,
+  COMBO_TEXT_SCALE,
   cellCenterX,
   cellCenterY,
   cellLeft,
@@ -202,7 +203,7 @@ export class BoardView {
     this.comboText = scene.add
       .text(0, 0, '', {
         ...LABEL_STYLE,
-        fontSize: '24px',
+        fontSize: `${Math.round(24 * COMBO_TEXT_SCALE)}px`,
         color: COLORS.greenText,
       })
       .setOrigin(0.5)
@@ -793,7 +794,7 @@ export class BoardView {
     tweens.killTweensOf(label)
     label
       .setText(text)
-      .setFontSize(size)
+      .setFontSize(Math.round(size * COMBO_TEXT_SCALE))
       .setColor(color)
       .setPosition(left + tally.width + COMBO_GAP, tally.y)
       .setAngle(0)
