@@ -45,6 +45,32 @@ const hidePage = (page: Page) =>
     document.dispatchEvent(new Event('visibilitychange'))
   })
 
+/**
+ * Hides the page in the same animation-frame task that first sees the score
+ * counting. A test that waits for `counting` and hides from a later call can
+ * lose the race under load: the count-up ends in between and nothing is left
+ * to pause.
+ */
+const hideWhenCounting = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>(resolve => {
+        const look = () => {
+          if (!window.__DROPCHAIN__?.score().counting) {
+            requestAnimationFrame(look)
+            return
+          }
+          Object.defineProperty(document, 'hidden', {
+            configurable: true,
+            get: () => true,
+          })
+          document.dispatchEvent(new Event('visibilitychange'))
+          resolve()
+        }
+        look()
+      }),
+  )
+
 const showPage = (page: Page) =>
   page.evaluate(() => {
     Object.defineProperty(document, 'hidden', {
@@ -137,8 +163,7 @@ test.describe('pause on hidden or blur', () => {
       window.__DROPCHAIN__?.setTimingScale(0.5)
       window.__DROPCHAIN__?.act('drop')
     })
-    await page.waitForFunction(() => window.__DROPCHAIN__?.score().counting)
-    await hidePage(page)
+    await hideWhenCounting(page)
     await page.waitForFunction(() => window.__DROPCHAIN__?.paused)
     const held = (await info())?.displayed
     await idleFor(page, 20, 0)
