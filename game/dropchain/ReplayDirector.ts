@@ -367,7 +367,12 @@ export class ReplayDirector {
     const { host } = this
     const { board } = host
     const t = effectTiming(host.timing(), reducedEffects())
-    this.at(start, () => {
+    // A bomb shows on its cell first; the blast follows after that beat.
+    const lead = e.type === 'blast' ? t.bombBeat : 0
+    if (e.type === 'blast') {
+      this.at(start, () => host.cue({ type: 'bomb', at: e.at }))
+    }
+    this.at(start + lead, () => {
       host.track(e)
       if (e.type === 'blast') {
         board.clearByPower(e.cleared, e.cracked, t.blast)
@@ -383,7 +388,7 @@ export class ReplayDirector {
     if (gravity.length === 0) return start + powerDuration(t, e.type)
     const falls = mergeFalls(gravity)
     const longest = Math.max(...falls.map(f => f.rows))
-    this.at(start + t[e.type], () => {
+    this.at(start + lead + t[e.type], () => {
       for (const g of gravity) host.track(g)
       if (!host.inTutorial()) host.cue({ type: 'fall', groups: falls.length })
       board.fall(falls)

@@ -12,6 +12,7 @@ import type { BoardView } from '../ui/BoardView'
 import type { CameraRig } from '../ui/CameraRig'
 import type { Hud } from '../ui/Hud'
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../ui/layout'
+import { BombCell } from './BombCell'
 import {
   CHAIN_SHAKE_AT,
   escalation,
@@ -52,6 +53,7 @@ export class CueFx {
   /** Whether the current cascade has buzzed already. */
   private buzzed = false
   private lastFlashAt = Number.NEGATIVE_INFINITY
+  private readonly bomb: BombCell
   /** Faint tint over the canvas for the flash (under the pause cover). */
   private readonly flashCover: Phaser.GameObjects.Rectangle
 
@@ -61,6 +63,7 @@ export class CueFx {
     private readonly board: BoardView,
     private readonly hud: Hud,
   ) {
+    this.bomb = new BombCell(scene)
     this.flashCover = rig.build('hud', () =>
       scene.add
         .rectangle(
@@ -85,6 +88,7 @@ export class CueFx {
     this.powerCues = { powerRoll: 0, blast: 0, strike: 0, scramble: 0 }
     this.buzzed = false
     this.lastFlashAt = Number.NEGATIVE_INFINITY
+    this.bomb.clear()
   }
 
   /** Shows whatever `cue` calls for; most cues have no visual effect. */
@@ -115,7 +119,11 @@ export class CueFx {
       case 'powerRoll':
         this.powerCues.powerRoll += 1
         break
+      case 'bomb':
+        this.bomb.show(cue.at)
+        break
       case 'blast':
+        this.bomb.clear()
         this.powerCues.blast += 1
         this.shake('blast')
         this.flash(WHITE)

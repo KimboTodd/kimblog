@@ -60,6 +60,8 @@ export const TIMING = {
   /** Full meter: wait after the warning tick so it reads before the push. */
   pushWarn: 400,
   /** Power steps: the effect itself, before any gravity (bomb, bolt, die). */
+  /** The bomb shows on its cell this long before it blows. */
+  bombBeat: 650,
   blast: 800,
   strike: 900,
   scramble: 1050,
@@ -79,6 +81,7 @@ const REDUCED_POWER = {
   roll: 2200,
   rollHold: 550,
   revealPop: 200,
+  bombBeat: 350,
   blast: 320,
   strike: 360,
   scramble: 420,
@@ -148,4 +151,7 @@ export const powerDuration = (
   t: Timing,
   kind: 'blast' | 'strike' | 'scramble',
   fallRows = 0,
-): number => t[kind] + (fallRows > 0 ? fallDuration(t, fallRows) + t.settle : 0)
+): number =>
+  (kind === 'blast' ? t.bombBeat : 0) +
+  t[kind] +
+  (fallRows > 0 ? fallDuration(t, fallRows) + t.settle : 0)

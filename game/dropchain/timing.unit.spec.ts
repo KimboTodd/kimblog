@@ -86,8 +86,8 @@ test.describe('score reward pacing', () => {
 test.describe('power step pacing', () => {
   const t = scaleTiming(1)
 
-  test('without a fall a power step is just its effect', () => {
-    expect(powerDuration(t, 'blast')).toBe(t.blast)
+  test('without a fall a power step is its effect, a bomb first showing on its cell', () => {
+    expect(powerDuration(t, 'blast')).toBe(t.bombBeat + t.blast)
     expect(powerDuration(t, 'strike')).toBe(t.strike)
     expect(powerDuration(t, 'scramble')).toBe(t.scramble)
   })

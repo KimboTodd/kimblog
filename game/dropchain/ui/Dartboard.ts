@@ -8,6 +8,7 @@ import type {
   Power,
 } from '../../../lib/dropchain/types'
 import { reducedEffects } from '../fx/effects'
+import { drawBombIcon } from './bombIcon'
 import { HUD } from './layout'
 import {
   gridGreen,
@@ -349,19 +350,7 @@ export class Dartboard {
     const g = this.gfx
     const wide = STROKE + 2 * OUTLINE
     if (power === 'bomb') {
-      const r = ICON * 0.72
-      const fuse = [cx + 4, cy - 6, cx + 8, cy - 12] as const
-      g.fillStyle(gridGreen, 1)
-      g.lineStyle(wide, gridGreen, 1)
-      g.fillCircle(cx, cy + 3, r + OUTLINE)
-      g.lineBetween(...fuse)
-      g.fillCircle(cx + 9, cy - 13, 2.5 + OUTLINE)
-      g.fillStyle(WHITE, 1)
-      g.lineStyle(STROKE, WHITE, 1)
-      g.fillCircle(cx, cy + 3, r)
-      g.lineBetween(...fuse)
-      g.fillCircle(cx + 9, cy - 13, 2.5)
-      this.fuseTip = { x: cx + 9, y: cy - 13 }
+      this.fuseTip = drawBombIcon(g, cx, cy, ICON, STROKE)
     } else if (power === 'bolt') {
       const bolt = () => {
         g.beginPath()
