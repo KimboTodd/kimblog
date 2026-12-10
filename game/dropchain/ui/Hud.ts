@@ -39,22 +39,22 @@ const TITLE_SUBTITLE_Y = 370
 const TITLE_STATUS_TOP = 440
 
 /**
- * The gear, hand-pixelled on a 14 x 14 grid (3 px a pixel, 42 px): six square
- * teeth (top, bottom and the four diagonals), a round body and a centre hole.
+ * The gear, hand-pixelled on a 14 x 14 grid (3 px a pixel, 42 px): a solid
+ * ring round a clear hole, with 8 square teeth (4 straight, 4 diagonal).
  */
 const GEAR = [
   '......##......',
   '......##......',
-  '.....####.....',
-  '.##.######.##.',
-  '.############.',
+  '..##.####.##..',
+  '..##########..',
+  '...########...',
   '..####..####..',
-  '..###....###..',
-  '..###....###..',
+  '#####....#####',
+  '#####....#####',
   '..####..####..',
-  '.############.',
-  '.##.######.##.',
-  '.....####.....',
+  '...########...',
+  '..##########..',
+  '..##.####.##..',
   '......##......',
   '......##......',
 ]
