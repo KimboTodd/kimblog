@@ -20,5 +20,5 @@ export const createRng = (seed: number): Rng => {
   }
 }
 
-/** Unseeded source backed by Math.random (for the React game). */
+/** Unseeded source backed by Math.random (default when no rng is passed). */
 export const mathRandomRng: Rng = { next: () => Math.random(), state: 0 }

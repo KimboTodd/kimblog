@@ -1,13 +1,11 @@
 /**
- * Pure DropChain rules engine: no React, no Phaser, no timers.
+ * Pure DropChain rules engine: no Phaser, no React, no timers.
  *
  * Every action takes a state and returns a new state plus an ordered list of
  * events for a view to animate. Inputs are never mutated. All randomness comes
- * from a seeded PRNG whose position is stored in `state.rngState`.
- *
- * Rules come from the React game: `useBoard.ts` (chains, gravity, row push),
- * `useScore.ts` (score and level) and `dropchain.tsx` (drop step). See
- * `tests/e2e/engine.spec.ts` for the behavior changes vs. that game.
+ * from a seeded PRNG whose position is stored in `state.rngState`. Covers
+ * chains, gravity, row pushes, scoring and levels; the rules are pinned in
+ * `engine.unit.spec.ts`.
  */
 
 import { checkCollision } from './checkCollision'

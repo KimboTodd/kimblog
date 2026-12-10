@@ -41,7 +41,7 @@ const FX_DEPTH = 10
 const colorOf = (value: number): string => LINK_COLOR[value] ?? LINK_COLOR[0]
 const hexOf = (value: number): number =>
   Number.parseInt(colorOf(value).slice(1), 16)
-// Unbreakable links show a 0, as in the React game and its instructions.
+// Unbreakable links show a 0, as in its instructions.
 const numeralOf = (value: number): string =>
   String(value === UNBREAKABLE ? 0 : value)
 
