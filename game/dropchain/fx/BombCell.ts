@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser'
 import type { Position } from '../../../lib/dropchain/types'
+import { BRACKET_WIDTH } from '../ui/BoardView'
 import { drawBombIcon } from '../ui/bombIcon'
 import { CELL, cellCenterX, cellCenterY } from '../ui/layout'
 import { cellFill, linkOrange, linkYellow } from '../ui/palette'
@@ -11,6 +12,8 @@ const WHITE = 0xffffff
 const SPARK_COLORS = [linkYellow, linkOrange, WHITE]
 const SPARK_EVERY_MS = 70
 const POP_MS = 160
+/** The icon's half-size: with its outline it fills about 78% of the cell. */
+const ICON_HALF = CELL * 0.34
 
 /**
  * The bomb that appears on the board before it blows: the target cell turns
@@ -35,7 +38,7 @@ export class BombCell {
     // A dark cell over the link below, so only the bomb reads.
     g.fillStyle(cellFill, 1)
     g.fillRect(-CELL / 2, -CELL / 2, CELL, CELL)
-    const tip = drawBombIcon(g, 0, 0, CELL * 0.3, 6)
+    const tip = drawBombIcon(g, 0, 0, ICON_HALF, BRACKET_WIDTH)
     const root = this.scene.add
       .container(cellCenterX(at.x), cellCenterY(at.y), [g])
       .setDepth(BOMB_DEPTH)

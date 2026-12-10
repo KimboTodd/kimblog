@@ -68,7 +68,7 @@ const NUMERAL_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
 const BRACKET_RADIUS = 52
 const BRACKET_REACH = 34
 const BRACKET_HALF = 32
-const BRACKET_WIDTH = 4
+export const BRACKET_WIDTH = 4
 /** The staging link's heavier brackets. */
 const BRACKET_WIDTH_EMPHASIS = 6
 
