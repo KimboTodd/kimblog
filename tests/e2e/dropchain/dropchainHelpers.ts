@@ -23,13 +23,6 @@ export const SCORING_SEED = 79
 export const QUIET_SEED = 1
 
 /**
- * Seed 123: dropping in these columns makes the last drop a 5-beat cascade
- * (about 3 s at real speed), long enough to send input while it plays.
- */
-export const CASCADE_SEED = 123
-export const CASCADE_PLAN = [4, 0, 3, 6, 2, 5]
-
-/**
  * Starts a game and drops in each column of `plan` through the test API,
  * waiting for `idle` after each drop. Setup only: key and tap handling have
  * their own tests. With `untilOver`, keeps dropping in the spawn column
@@ -106,31 +99,6 @@ export const playOut = async (page: Page, daily = false) => {
 }
 
 /**
- * Seeds seed 123 and plays every drop of CASCADE_PLAN but the last (fast),
- * then aims the last link and switches animations to `scale` (default real
- * speed; a test that only needs a cascade in flight can pass less). The page
- * must be open (`openGame`, or a shared page after its reset).
- */
-export const setUpCascade = async (page: Page, scale = 1) => {
-  await seedGame(page, CASCADE_SEED)
-  await playDrops(page, CASCADE_PLAN.slice(0, -1))
-  const last = CASCADE_PLAN[CASCADE_PLAN.length - 1]
-  await page.evaluate(
-    ({ column, scale }) => {
-      const api = window.__DROPCHAIN__
-      if (!api) throw new Error('no test API')
-      for (let i = 0; i < 7; i++) {
-        const x = api.state()?.active?.x ?? column
-        if (x === column) break
-        api.act(x < column ? 'right' : 'left')
-      }
-      api.setTimingScale(scale)
-    },
-    { column: last, scale },
-  )
-}
-
-/**
  * Stages a game from `preset` (its `grid` as 8 strings of 7 characters, see
  * `gridOf`) and aims the active link at `column`. Setup for a spec that only
  * checks the next move or two: no scripted drops. The page must be open.
@@ -153,6 +121,17 @@ export const stageAt = (
     },
     { preset, grid: rows && gridOf(rows), column },
   )
+
+/**
+ * Stages CHAIN_STAGE with its first link aimed at the chain's column and
+ * switches animations to `scale` (default real speed; a test that only needs
+ * a cascade in flight can pass less). The page must be open (`openGame`, or a
+ * shared page after its reset). The next drop is a multi-beat cascade.
+ */
+export const setUpCascade = async (page: Page, scale = 1) => {
+  await stageAt(page, CHAIN_STAGE, CHAIN_COLUMN)
+  await page.evaluate(s => window.__DROPCHAIN__?.setTimingScale(s), scale)
+}
 
 /** Drops the active link and waits until its replay finished. */
 export const dropAndSettle = (page: Page) =>
