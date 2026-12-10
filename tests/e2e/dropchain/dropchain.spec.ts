@@ -53,9 +53,20 @@ test.describe('DropChain (Phaser)', () => {
 
     // Queued, not rejected and not sped up: the replay still runs.
     const rejected = await counter(page, 'rejected')
-    await page.keyboard.press('ArrowDown')
-    expect(await isIdle(page)).toBe(false)
-    expect((await getState(page))?.linksDropped).toBe(dropped?.linksDropped)
+    // Read in the same page task, so a slow machine cannot finish the cascade between.
+    const queued = await page.evaluate(() => {
+      const api = window.__DROPCHAIN__
+      return {
+        accepted: api?.act('drop'),
+        idle: api?.idle,
+        linksDropped: api?.state()?.linksDropped,
+      }
+    })
+    expect(queued).toEqual({
+      accepted: true,
+      idle: false,
+      linksDropped: dropped?.linksDropped,
+    })
 
     // Once the cascade ends the queued drop runs on the real state.
     await page.waitForFunction(
