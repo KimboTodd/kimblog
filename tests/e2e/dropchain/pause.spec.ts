@@ -1,8 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { nextPaused } from '../../../game/dropchain/pause'
 import {
-  CHAIN_COLUMN,
-  CHAIN_STAGE,
   columnPoint,
   getState,
   playDrops,
@@ -12,6 +10,21 @@ import {
   stageAt,
   sharedTest as test,
 } from './dropchainHelpers'
+
+/** The next drop scores once: a single beat. */
+const ONE_BEAT_STAGE = {
+  rows: [
+    '.......',
+    '.......',
+    '.......',
+    '.......',
+    '.......',
+    '.......',
+    '.......',
+    '...2...',
+  ],
+  queue: [1, 5, 5],
+}
 
 const isPaused = (page: Page) =>
   page.evaluate(() => window.__DROPCHAIN__?.paused)
@@ -158,15 +171,19 @@ test.describe('pause on hidden or blur', () => {
   }) => {
     const info = () => page.evaluate(() => window.__DROPCHAIN__?.score())
     await seedGame(page)
-    await stageAt(page, CHAIN_STAGE, CHAIN_COLUMN)
+    // One beat only: the count-up is long enough to catch, and little is left
+    // to play after the resume (a loaded machine runs few frames a second).
+    await stageAt(page, ONE_BEAT_STAGE)
     await page.evaluate(() => {
-      window.__DROPCHAIN__?.setTimingScale(0.5)
+      window.__DROPCHAIN__?.setTimingScale(0.3)
       window.__DROPCHAIN__?.act('drop')
     })
     await hideWhenCounting(page)
     await page.waitForFunction(() => window.__DROPCHAIN__?.paused)
     const held = (await info())?.displayed
-    await idleFor(page, 20, 0)
+    // A running game moves up to 200 ms per frame, so three frames would carry
+    // the whole show (about 500 ms at this scale) if the pause did not hold.
+    await idleFor(page, 3, 0)
     const after = await info()
     expect(after?.displayed).toBe(held)
     expect(after?.counting).toBe(true)
