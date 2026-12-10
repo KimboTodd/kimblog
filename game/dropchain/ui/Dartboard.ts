@@ -1,4 +1,4 @@
-import type * as Phaser from 'phaser'
+import * as Phaser from 'phaser'
 import { pipMeter } from '../../../lib/dropchain/pips'
 import { bonusMeter } from '../../../lib/dropchain/powers'
 import type {
@@ -29,6 +29,16 @@ const GAP = 8
 const RING_FROM = 0.76
 const DISC_TO = 0.64
 const HUB_TO = 0.12
+/**
+ * The wheel is drawn smooth, then into a texture 1/PIXEL as big and shown
+ * scaled up with NEAREST filtering: one logical px stepped PIXEL by PIXEL.
+ * 1 is the smooth vector look, 4 the old chunky one.
+ */
+const PIXEL = 3
+const TEXTURE_KEY = 'dartboard-pixels'
+/** Room around the ring in the texture: the pointer above, a margin around. */
+const POINTER_ROOM = 28
+const MARGIN = 10
 /** The spin: whole turns before the stop, and how far off-centre it may stop. */
 const SPIN_TURNS = 4
 const STOP_JITTER = 36
@@ -69,12 +79,15 @@ type Mode = { kind: 'rest' } | { kind: 'wheel'; rotation: number }
  * The bottom gauge: an outer ring of 7 green segments (the row push) around a
  * disc of 5 gold wedges (the bonus). When the bonus is full the disc turns
  * into a prize wheel that spins and stops on the power the engine rolled.
- * Drawn as smooth vector arcs with bold gaps, like the board's links; it
- * carries no wording.
+ * Drawn as vector arcs with bold gaps into a low-res texture (see `PIXEL`),
+ * so it reads pixelated; it carries no wording.
  */
 export class Dartboard {
   private readonly root: Phaser.GameObjects.Container
+  /** The smooth drawing, off the display list: it feeds `texture`. */
   private readonly gfx: Phaser.GameObjects.Graphics
+  private texture: Phaser.Textures.DynamicTexture | null = null
+  private readonly image: Phaser.GameObjects.Image
   private readonly sparkGfx: Phaser.GameObjects.Graphics
   private readonly sparks: Spark[] = Array.from({ length: SPARK_POOL }, () => ({
     x: 0,
@@ -96,9 +109,10 @@ export class Dartboard {
   spins = 0
 
   constructor(private readonly scene: Phaser.Scene) {
-    this.gfx = scene.add.graphics()
+    this.gfx = scene.make.graphics({}, false)
+    this.image = scene.add.image(0, 0, '__DEFAULT').setVisible(false)
     this.sparkGfx = scene.add.graphics()
-    this.root = scene.add.container(0, 0, [this.gfx, this.sparkGfx])
+    this.root = scene.add.container(0, 0, [this.image, this.sparkGfx])
     scene.time.addEvent({
       delay: SPARK_TICK_MS,
       loop: true,
@@ -145,7 +159,32 @@ export class Dartboard {
     const { x, y, radius } = HUD[orientation].dartboard
     this.radius = radius
     this.root.setPosition(x, y)
+    this.resizeTexture()
     this.draw()
+  }
+
+  /** A texture sized for the current radius (fresh: textures cannot be resized in place). */
+  private resizeTexture(): void {
+    const { textures } = this.scene
+    const reach = this.radius + MARGIN
+    const width = Math.ceil((2 * reach) / PIXEL)
+    const height = Math.ceil((reach + this.radius + POINTER_ROOM) / PIXEL)
+    if (textures.exists(TEXTURE_KEY)) textures.remove(TEXTURE_KEY)
+    const texture = textures.addDynamicTexture(
+      TEXTURE_KEY,
+      width,
+      height,
+      false,
+    )
+    if (!texture) return
+    texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
+    this.texture = texture
+    // The wheel's centre sits `radius + POINTER_ROOM` px below the top edge.
+    this.image
+      .setTexture(TEXTURE_KEY)
+      .setOrigin(0.5, (this.radius + POINTER_ROOM) / (height * PIXEL))
+      .setScale(PIXEL)
+      .setVisible(true)
   }
 
   setRing(meter: PipMeter): void {
@@ -324,6 +363,18 @@ export class Dartboard {
     }
     this.drawPointer()
     if (mode.kind === 'wheel') this.drawIcons(mode.rotation)
+    this.bake()
+  }
+
+  /** Renders the smooth drawing into the low-res texture. */
+  private bake(): void {
+    const { texture, gfx } = this
+    if (!texture) return
+    gfx.setScale(1 / PIXEL)
+    gfx.setPosition(texture.width / 2, (this.radius + POINTER_ROOM) / PIXEL)
+    texture.clear()
+    texture.draw(gfx)
+    texture.render()
   }
 
   /** A pointer above the ring, tip down: a fixed mark the wheel stops under. */
