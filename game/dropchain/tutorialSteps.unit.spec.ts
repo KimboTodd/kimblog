@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { createState, drop, move } from '../../lib/dropchain/engine'
 import type { EngineEvent, ScoredEvent } from '../../lib/dropchain/types'
+import { splitPoints } from './score'
+import { demoShares } from './tutorialDemo'
 import { gridOf, TUTORIAL, TUTORIAL_SEED } from './tutorialSteps'
 
 const kinds = (events: EngineEvent[]) => events.map(e => e.type)
@@ -49,6 +51,26 @@ const playStep = (id: string) => {
 const values = (e: ScoredEvent) => e.cells.map(c => c.value).sort()
 
 test.describe('tutorial steps', () => {
+  test('every demo shows the engine points, split over the breaking cells', () => {
+    const withDemo = TUTORIAL.filter(s => s.demo)
+    expect(withDemo.length).toBeGreaterThan(0)
+    for (const step of withDemo) {
+      const { scored } = playStep(step.id)
+      const engine = splitPoints(
+        scored[0].points,
+        step.demo?.breaks.length ?? 0,
+      )
+      expect(demoShares(step.demo as NonNullable<typeof step.demo>)).toEqual(
+        engine,
+      )
+    }
+  })
+
+  test('any: two cells breaking score 10, so 5 over each', () => {
+    const { scored } = playStep('any')
+    expect(scored[0].points).toBe(10)
+  })
+
   test('one: a lone 1 is a run of 1 and breaks', () => {
     const { scored } = playStep('one')
     expect(scored.map(values)).toEqual([[1]])

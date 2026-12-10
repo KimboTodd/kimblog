@@ -13,7 +13,7 @@ const demo = {
   cells: [2, 3, 3],
   run: [0, 2] as [number, number],
   breaks: [1, 2],
-  points: 30,
+  points: 10,
   afterLabel: 'BOTH BREAK',
 }
 
@@ -25,7 +25,7 @@ test.describe('tutorial demo strip', () => {
   })
 
   test('the points are split over the breaking cells', () => {
-    expect(demoShares(demo)).toEqual([15, 15])
+    expect(demoShares(demo)).toEqual([5, 5])
   })
 
   test('the first frame is captioned with the length of the run', () => {

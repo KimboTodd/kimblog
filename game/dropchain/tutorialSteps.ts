@@ -3,6 +3,7 @@
  * Pure TS (no Phaser, no Next) so specs can import it.
  */
 
+import { createState, drop, move } from '../../lib/dropchain/engine'
 import { EMPTY } from '../../lib/dropchain/links'
 import type { InputMode, Preset, TutorialStep } from '../../lib/dropchain/types'
 import { type Cell, CellState, type Grid } from '../../lib/dropchain/types'
@@ -24,12 +25,35 @@ export const gridOf = (rows: string[]): Grid =>
     }),
   )
 
+/**
+ * The points the engine scores when the step's drop is played from `preset`
+ * at column `target` (the first scoring beat), so a demo shows the real number.
+ */
+export const stagedPoints = (preset: Preset, target: number): number => {
+  let state = createState(TUTORIAL_SEED, preset)
+  while (state.active && state.active.x !== target) {
+    state = move(state, target - state.active.x).state
+  }
+  const scored = drop(state).events.find(e => e.type === 'scored')
+  return scored?.type === 'scored' ? scored.points : 0
+}
+
 const EMPTY_ROWS = ['.......', '.......', '.......', '.......']
 
 const same = (text: string): Record<InputMode, string> => ({
   keys: text,
   touch: text,
 })
+
+const ANY_PRESET: Preset = {
+  grid: gridOf([...EMPTY_ROWS, '.......', '.......', '.......', '2.3....']),
+  queue: [3],
+}
+
+const ZERO_PRESET: Preset = {
+  grid: gridOf([...EMPTY_ROWS, '.......', '.......', '.......', '8......']),
+  queue: [2],
+}
 
 export const TUTORIAL: TutorialStep[] = [
   {
@@ -84,15 +108,12 @@ export const TUTORIAL: TutorialStep[] = [
     prompt: same('Both break. Drop the 3.'),
     target: 1,
     goal: 'drop',
-    preset: {
-      grid: gridOf([...EMPTY_ROWS, '.......', '.......', '.......', '2.3....']),
-      queue: [3],
-    },
+    preset: ANY_PRESET,
     demo: {
       cells: [2, 3, 3],
       run: [0, 2],
       breaks: [1, 2],
-      points: 30,
+      points: stagedPoints(ANY_PRESET, 1),
       afterLabel: 'BOTH 3s BREAK',
     },
   },
@@ -102,16 +123,13 @@ export const TUTORIAL: TutorialStep[] = [
     prompt: same('The 0 cracks into a number. Drop the 2.'),
     target: 1,
     goal: 'drop',
-    preset: {
-      grid: gridOf([...EMPTY_ROWS, '.......', '.......', '.......', '8......']),
-      queue: [2],
-    },
+    preset: ZERO_PRESET,
     demo: {
       cells: [8, 2],
       run: [0, 1],
       breaks: [1],
       cracks: [{ index: 0, value: 3 }],
-      points: 20,
+      points: stagedPoints(ZERO_PRESET, 1),
       afterLabel: 'THE 0 CRACKS OPEN',
     },
   },
