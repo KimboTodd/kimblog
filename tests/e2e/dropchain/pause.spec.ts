@@ -79,7 +79,7 @@ test.describe('pause on hidden or blur', () => {
     await seedGame(page)
     await stageAt(page, CHAIN_STAGE, CHAIN_COLUMN)
     await page.evaluate(() => {
-      window.__DROPCHAIN__?.setTimingScale(0.1)
+      window.__DROPCHAIN__?.setTimingScale(0.25)
       window.__DROPCHAIN__?.act('drop')
     })
     // Blur in the same page task that sees the first beat.
@@ -194,6 +194,8 @@ test.describe('pause on hidden or blur', () => {
 
     // Resume with a tap on the cover (the page is "visible" again).
     await showPage(page)
+    // Setup: the rest need not play at a watchable speed.
+    await page.evaluate(() => window.__DROPCHAIN__?.setTimingScale(0.02))
     await page.evaluate(() => window.__DROPCHAIN__?.act('left'))
     // The score tail may outlive the replay, so wait for both.
     await page.waitForFunction(
