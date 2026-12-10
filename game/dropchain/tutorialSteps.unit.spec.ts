@@ -92,9 +92,12 @@ test.describe('tutorial steps', () => {
     expect(kinds(playStep('push').events)).toContain('rowPushed')
   })
 
-  test('every prompt is short enough for the hint area', () => {
+  test('every prompt is two short lines at most, and every title fits the header', () => {
     for (const step of TUTORIAL) {
-      expect(step.prompt.keys.length).toBeLessThanOrEqual(130)
+      for (const text of Object.values(step.prompt)) {
+        expect(text.split(/\s+/).length).toBeLessThanOrEqual(16)
+      }
+      expect(step.title.length).toBeLessThanOrEqual(24)
     }
   })
 })

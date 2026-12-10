@@ -36,9 +36,8 @@ export const TUTORIAL: TutorialStep[] = [
     id: 'move',
     title: 'MOVE',
     prompt: {
-      keys: 'Press ← → to move the (3) over the marked column.',
-      touch:
-        'Tap the column you want to drop in (or swipe left or right). Tap the marked column to move the (3) over it.',
+      keys: 'Press ← → to put the (3) over the marked column.',
+      touch: 'Tap the marked column to move the (3). Swipes work too.',
     },
     target: 1,
     goal: 'move',
@@ -52,18 +51,15 @@ export const TUTORIAL: TutorialStep[] = [
     title: 'DROP',
     prompt: {
       keys: 'Press ↓ to drop it.',
-      touch:
-        'Tap the same column again (or swipe down) to drop the link there.',
+      touch: 'Tap the same column again, or swipe down.',
     },
     target: 1,
     goal: 'drop',
   },
   {
     id: 'one',
-    title: 'RUN = NUMBER',
-    prompt: same(
-      'A link breaks when its row or column is a run of links as long as its number. A lone 1 is a run of 1. Drop it.',
-    ),
+    title: 'A 1 BREAKS ALONE',
+    prompt: same('A 1 needs a run of 1: itself. Drop it.'),
     target: 3,
     goal: 'drop',
     preset: {
@@ -73,8 +69,8 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     id: 'pair',
-    title: 'A PAIR',
-    prompt: same('A 2 needs a run of 2. Drop the 2 beside the other 2.'),
+    title: 'A 2 NEEDS A RUN OF 2',
+    prompt: same('Drop the 2 beside the other 2.'),
     target: 1,
     goal: 'drop',
     preset: {
@@ -84,10 +80,8 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     id: 'any',
-    title: 'ANY ORDER',
-    prompt: same(
-      'Numbers need not match, and place in the run does not matter. In [7][3][3] both 3s break and the 7 stays. Drop the 3.',
-    ),
+    title: 'THE WHOLE RUN BREAKS',
+    prompt: same('Both 3s break and the 7 stays. Drop the 3.'),
     target: 1,
     goal: 'drop',
     preset: {
@@ -97,10 +91,8 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     id: 'zero',
-    title: '0 BLOCKS',
-    prompt: same(
-      'A 0 block counts toward the run. Break a link next to it and it cracks open. Drop the 2.',
-    ),
+    title: 'BREAK NEXT TO A 0',
+    prompt: same('The 0 cracks into a number. Drop the 2.'),
     target: 1,
     goal: 'drop',
     preset: {
@@ -110,10 +102,8 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     id: 'crack',
-    title: 'CRACKED',
-    prompt: same(
-      'The 0 block cracked into a 3. Now break it: drop the 3 to make a run of 3.',
-    ),
+    title: 'THE 0 BECAME A 3',
+    prompt: same('Drop the 3 to make a run of 3.'),
     target: 2,
     goal: 'drop',
     preset: {
@@ -123,10 +113,8 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     id: 'cascade',
-    title: 'CASCADE',
-    prompt: same(
-      'Breaks make links fall, and a fall can break more: a cascade. Drop the 5.',
-    ),
+    title: 'FALLS BREAK MORE',
+    prompt: same('One break can set off the next. Drop the 5.'),
     target: 4,
     goal: 'drop',
     preset: {
@@ -136,10 +124,8 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     id: 'push',
-    title: 'ROW PUSH',
-    prompt: same(
-      'Every 7 links a row of 0 blocks pushes up. If the stack tops out, game over. Drop the 4.',
-    ),
+    title: 'ROW PUSH EVERY 7',
+    prompt: same('A full stack ends the game. Drop the 4.'),
     target: 5,
     goal: 'drop',
     preset: {
