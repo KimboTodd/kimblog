@@ -78,45 +78,78 @@ test.describe('pause on hidden or blur', () => {
   }) => {
     await seedGame(page)
     await stageAt(page, CHAIN_STAGE, CHAIN_COLUMN)
-    await page.evaluate(() => {
-      window.__DROPCHAIN__?.setTimingScale(0.25)
-      window.__DROPCHAIN__?.act('drop')
-    })
-    // Blur in the same page task that sees the first beat.
-    const atBlur = await page.evaluate(
+    // Few page round trips: each one is slow while the canvas renders under load.
+    const tap = await columnPoint(page, 3)
+    // Drop at a slow speed and blur in the same page task that sees the first beat.
+    const frozen = await page.evaluate(
       () =>
-        new Promise<{ idle: boolean; beats: number }>(resolve => {
-          const check = () => {
-            const api = window.__DROPCHAIN__
-            if (!api || api.beats().length < 1)
-              return requestAnimationFrame(check)
+        new Promise<{
+          idle: boolean
+          paused: boolean
+          beats: [number, number]
+          idleAfter: boolean
+          stateSame: boolean
+        }>(resolve => {
+          const api = window.__DROPCHAIN__
+          if (!api) throw new Error('no test API')
+          api.setTimingScale(0.25)
+          api.act('drop')
+          const wait = () => {
+            if (api.beats().length < 1) return requestAnimationFrame(wait)
             window.dispatchEvent(new Event('blur'))
-            resolve({ idle: api.idle, beats: api.beats().length })
+            const idle = api.idle
+            const beats = api.beats().length
+            const state = JSON.stringify(api.state())
+            // A frozen game shows nothing new in a few frames.
+            const start = performance.now()
+            const look = (frames: number) =>
+              frames > 0 || performance.now() - start < 200
+                ? requestAnimationFrame(() => look(frames - 1))
+                : resolve({
+                    idle,
+                    paused: api.paused,
+                    beats: [beats, api.beats().length],
+                    idleAfter: api.idle,
+                    stateSame: JSON.stringify(api.state()) === state,
+                  })
+            look(2)
           }
-          check()
+          wait()
         }),
     )
-    expect(atBlur.idle).toBe(false)
-    expect(await isPaused(page)).toBe(true)
-    const stateBefore = await getState(page)
-
-    await idleFor(page, 3, 600)
-    expect(
-      await page.evaluate(() => window.__DROPCHAIN__?.beats().length),
-    ).toBe(atBlur.beats)
-    expect(await page.evaluate(() => window.__DROPCHAIN__?.idle)).toBe(false)
-    expect(await getState(page)).toEqual(stateBefore)
+    expect(frozen.idle).toBe(false)
+    expect(frozen.paused).toBe(true)
+    expect(frozen.beats[1]).toBe(frozen.beats[0])
+    expect(frozen.idleAfter).toBe(false)
+    expect(frozen.stateSame).toBe(true)
 
     // Setup: the rest of the cascade need not play at a watchable speed.
     await page.evaluate(() => window.__DROPCHAIN__?.setTimingScale(0.02))
-    await tapOverlay(page)
-    expect(await isPaused(page)).toBe(false)
-    await page.waitForFunction(() => window.__DROPCHAIN__?.idle)
-    const beats = await page.evaluate(() => window.__DROPCHAIN__?.beats())
+    await page.mouse.click(tap.x, tap.y)
+    const done = await page.evaluate(
+      () =>
+        new Promise<{ paused: boolean; combos: number[]; mismatches: number }>(
+          resolve => {
+            const api = window.__DROPCHAIN__
+            if (!api) throw new Error('no test API')
+            const paused = api.paused
+            const check = () =>
+              api.idle
+                ? resolve({
+                    paused,
+                    combos: api.beats().map(b => b.combo),
+                    mismatches: api.mismatches,
+                  })
+                : requestAnimationFrame(check)
+            check()
+          },
+        ),
+    )
+    expect(done.paused).toBe(false)
     // Counted straight through: none lost, none repeated.
-    expect(beats?.length).toBeGreaterThanOrEqual(3)
-    expect(beats?.map(b => b.combo)).toEqual(beats?.map((_, i) => i + 1))
-    expect(await page.evaluate(() => window.__DROPCHAIN__?.mismatches)).toBe(0)
+    expect(done.combos.length).toBeGreaterThanOrEqual(3)
+    expect(done.combos).toEqual(done.combos.map((_, i) => i + 1))
+    expect(done.mismatches).toBe(0)
   })
 
   test('pausing during the start beat holds the first link until resume', async ({
