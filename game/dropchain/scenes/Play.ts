@@ -169,7 +169,12 @@ export class Play extends Phaser.Scene {
     this.tutorial = new TutorialFlow(
       this.rig.build(
         'hud',
-        () => new TutorialView(this, () => this.skipTutorial()),
+        () =>
+          new TutorialView(
+            this,
+            () => this.skipTutorial(),
+            make => this.rig.build('hud', make),
+          ),
       ),
       {
         loadPreset: preset => this.loadTutorialBoard(preset),

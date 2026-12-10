@@ -31,7 +31,11 @@ export class TutorialView {
   private readonly marker: Phaser.GameObjects.Rectangle
   private readonly demo: TutorialDemo
 
-  constructor(scene: Phaser.Scene, onSkip: () => void) {
+  constructor(
+    scene: Phaser.Scene,
+    onSkip: () => void,
+    onHud: <T>(make: () => T) => T,
+  ) {
     this.scene = scene
     const { top, height, skip } = TUTORIAL_PANEL
     const style = (size: number): Phaser.Types.GameObjects.Text.TextStyle => ({
@@ -87,6 +91,7 @@ export class TutorialView {
       scene,
       BOARD_LEFT + BOARD_WIDTH / 2,
       top + DEMO_TOP,
+      onHud,
     )
     this.root = scene.add
       .container(0, 0, [bg, this.header, button.bg, button.label, this.prompt])

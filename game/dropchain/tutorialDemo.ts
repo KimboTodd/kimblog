@@ -7,9 +7,9 @@ import type { TutorialDemo } from '../../lib/dropchain/types'
 import { splitPoints } from './score'
 
 /** Width of one mini cell, the gap between cells, and the gap holding the arrow. */
-export const DEMO_CELL = 60
+export const DEMO_CELL = 72
 export const DEMO_GAP = 4
-export const DEMO_ARROW = 76
+export const DEMO_ARROW = 80
 
 /** The loop of the second frame: its length, and how long the burst takes. */
 export const DEMO_LOOP_MS = 1800

@@ -18,10 +18,10 @@ import { LINK_COLOR } from './palette'
 
 /** Row offsets from the strip's top: points, cell centres, run bracket, caption. */
 const POINTS_Y = 14
-const CELL_Y = 58
-const BRACKET_Y = 92
-const LABEL_Y = 114
-const CELL_HALF_H = 25
+const CELL_Y = 62
+const BRACKET_Y = 100
+const LABEL_Y = 122
+const CELL_HALF_H = 30
 /** The board's link brackets, scaled down to a mini cell. */
 const SCALE = DEMO_CELL / 92
 const BRACKET_RADIUS = 52 * SCALE
@@ -29,8 +29,8 @@ const BRACKET_REACH = 34 * SCALE
 const BRACKET_HALF = 32 * SCALE
 /** Burst particles per breaking cell, how far they fly and their side. */
 const SPARKS = 8
-const SPARK_FLY = 30
-const SPARK_SIZE = 5
+const SPARK_FLY = 42
+const SPARK_SIZE = 8
 
 const FONT = 'VT323, monospace'
 const hexOf = (value: number): number =>
@@ -55,7 +55,16 @@ export class TutorialDemo {
   private cracked: Phaser.GameObjects.Text[] = []
   private centres: { x: number; value: number }[] = []
 
-  constructor(scene: Phaser.Scene, x: number, top: number) {
+  /**
+   * `onHud` runs a function with the HUD camera layer current: the strip's
+   * objects are made on every `show`, after the layer was last switched.
+   */
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    top: number,
+    private readonly onHud: <T>(make: () => T) => T,
+  ) {
     this.scene = scene
     this.sparks = scene.add.graphics()
     this.root = scene.add.container(x, top).setDepth(6).setVisible(false)
@@ -67,7 +76,8 @@ export class TutorialDemo {
     this.demo = demo ?? null
     this.root.setVisible(this.demo !== null)
     if (!this.demo) return
-    this.build(this.demo)
+    const demoNow = this.demo
+    this.onHud(() => this.build(demoNow))
     this.scene.events.on('update', this.tick, this)
   }
 
@@ -161,7 +171,7 @@ export class TutorialDemo {
           items.push(pop)
           this.centres.push({ x: cx, value: shown })
         }
-        const text = this.label(cx, CELL_Y, numeralOf(shown), 42, color)
+        const text = this.label(cx, CELL_Y, numeralOf(shown), 50, color)
         if (crack) this.cracked.push(text)
         items.push(text)
       }
@@ -211,7 +221,7 @@ export class TutorialDemo {
     const { burst } = demoPhase(this.elapsed)
     const still = reducedEffects()
     const pulse = 0.5 + 0.5 * Math.sin(this.elapsed / 120)
-    for (const glow of this.glows) glow.setAlpha(0.2 + 0.25 * pulse)
+    for (const glow of this.glows) glow.setAlpha(0.3 + 0.35 * pulse)
     for (const { text, baseY } of this.pops)
       text.setY(baseY - (still ? 0 : 8 * burst))
     for (const text of this.cracked)
