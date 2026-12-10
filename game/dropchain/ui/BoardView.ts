@@ -80,6 +80,10 @@ const POWER_BREAK_BEAT = 3
 
 /** Grid line weight (logical px). */
 const LINE = 2
+/** Point shares: the base font size, the width of a glyph (em) and the block share they may fill. */
+const SHARE_BASE = 58
+const SHARE_GLYPH = 0.52
+const SHARE_FILL = 0.95
 
 /** One link on the board: a container centered on its cell, drawn as "(n)". */
 class Tile {
@@ -665,11 +669,15 @@ export class BoardView {
    * Returns the shares left to fly.
    */
   pop(cells: Position[], points: number, beat: number): Share[] {
-    const size = Math.round(34 + 22 * escalation(beat))
+    const shares = splitPoints(points, cells.length)
+    // Big for a phone, but the widest share still fits its block at the base size.
+    const widest = `+${Math.max(...shares)}`.length
+    const fit = (CELL * SHARE_FILL) / (widest * SHARE_GLYPH)
+    const size = Math.round(Math.min(SHARE_BASE, fit) + 36 * escalation(beat))
     const reduced = reducedEffects()
     const { scorePop, popHold } = this.timing
     const flying: Share[] = []
-    splitPoints(points, cells.length).forEach((share, i) => {
+    shares.forEach((share, i) => {
       if (share <= 0) return
       const { x, y } = cells[i]
       const cx = cellCenterX(x)
@@ -680,7 +688,7 @@ export class BoardView {
           fontSize: `${size}px`,
           color: colorOf(this.scoredValue.get(y * COLS + x) ?? EMPTY),
           stroke: COLORS.backgroundText,
-          strokeThickness: 7,
+          strokeThickness: 9,
         })
         .setOrigin(0.5)
         .setScale(0.4)
