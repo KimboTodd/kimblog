@@ -12,6 +12,7 @@ import { HUD } from './layout'
 import {
   gridGreen,
   linkBlue,
+  linkOrange,
   linkRed,
   linkYellow,
   NES_08,
@@ -38,8 +39,25 @@ const WEDGE_COLORS: Record<Power, number> = {
 }
 const DIM_ALPHA = 0.22
 const WHITE = 0xffffff
+/** The icons' outline: bracket green, drawn this much beyond the white shape. */
+const OUTLINE = STROKE
+/** The bomb's fuse sparks: a small pool reused, one new spark per tick. */
+const SPARK_COLORS = [linkYellow, linkOrange, WHITE]
+const SPARK_POOL = 8
+const SPARK_TICK_MS = 50
+const SPARK_LIFE_MS = 320
 /** Half-size of an icon, in logical px. */
 const ICON = 14
+
+/** One short-lived fuse spark (pooled; `life` <= 0 means free). */
+type Spark = {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  life: number
+  color: number
+}
 
 /** How the board looks: resting, or showing the prize wheel at `rotation`. */
 type Mode = { kind: 'rest' } | { kind: 'wheel'; rotation: number }
@@ -54,6 +72,17 @@ type Mode = { kind: 'rest' } | { kind: 'wheel'; rotation: number }
 export class Dartboard {
   private readonly root: Phaser.GameObjects.Container
   private readonly gfx: Phaser.GameObjects.Graphics
+  private readonly sparkGfx: Phaser.GameObjects.Graphics
+  private readonly sparks: Spark[] = Array.from({ length: SPARK_POOL }, () => ({
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    life: 0,
+    color: WHITE,
+  }))
+  /** Where the bomb's fuse tip is now (root space); null when no bomb shows. */
+  private fuseTip: { x: number; y: number } | null = null
   private ring: PipMeter = pipMeter(0)
   private bonus: BonusMeter = bonusMeter(1)
   private mode: Mode = { kind: 'rest' }
@@ -65,7 +94,42 @@ export class Dartboard {
 
   constructor(private readonly scene: Phaser.Scene) {
     this.gfx = scene.add.graphics()
-    this.root = scene.add.container(0, 0, [this.gfx])
+    this.sparkGfx = scene.add.graphics()
+    this.root = scene.add.container(0, 0, [this.gfx, this.sparkGfx])
+    scene.time.addEvent({
+      delay: SPARK_TICK_MS,
+      loop: true,
+      callback: () => this.tickSparks(),
+    })
+  }
+
+  /** Spawns a spark at the fuse tip (reduced effects: none), ages the rest. */
+  private tickSparks(): void {
+    const tip = reducedEffects() ? null : this.fuseTip
+    const live = this.sparks.filter(s => s.life > 0)
+    if (!tip && live.length === 0) return
+    const free = this.sparks.find(s => s.life <= 0)
+    if (tip && free) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.4
+      const speed = 0.03 + Math.random() * 0.04
+      free.x = tip.x
+      free.y = tip.y
+      free.vx = Math.cos(angle) * speed
+      free.vy = Math.sin(angle) * speed
+      free.life = SPARK_LIFE_MS
+      free.color = SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)]
+    }
+    const g = this.sparkGfx
+    g.clear()
+    for (const s of this.sparks) {
+      if (s.life <= 0) continue
+      s.x += s.vx * SPARK_TICK_MS
+      s.y += s.vy * SPARK_TICK_MS
+      s.life -= SPARK_TICK_MS
+      if (s.life <= 0) continue
+      g.fillStyle(s.color, Math.min(1, s.life / (SPARK_LIFE_MS / 2)))
+      g.fillCircle(s.x, s.y, 2 + (s.life / SPARK_LIFE_MS) * 2)
+    }
   }
 
   /** Forgets the landing and spin count (the test API's reset). */
@@ -195,6 +259,7 @@ export class Dartboard {
   private draw(): void {
     const { ring, bonus, mode } = this
     this.gfx.clear()
+    this.fuseTip = null
     for (let i = 0; i < ring.total; i++) {
       const alpha = i < ring.filled ? 1 : DIM_ALPHA
       this.sector(RING_FROM, 1, i, ring.total, 0, gridGreen, alpha)
@@ -247,30 +312,52 @@ export class Dartboard {
     })
   }
 
+  /** An icon: a white shape on a bracket-green outline, so it reads on any wedge. */
   private drawIcon(power: Power, cx: number, cy: number): void {
     const g = this.gfx
-    g.fillStyle(WHITE, 1)
-    g.lineStyle(STROKE, WHITE, 1)
+    const wide = STROKE + 2 * OUTLINE
     if (power === 'bomb') {
-      g.fillCircle(cx, cy + 3, ICON * 0.72)
-      g.lineBetween(cx + 4, cy - 6, cx + 8, cy - 12)
+      const r = ICON * 0.72
+      const fuse = [cx + 4, cy - 6, cx + 8, cy - 12] as const
+      g.fillStyle(gridGreen, 1)
+      g.lineStyle(wide, gridGreen, 1)
+      g.fillCircle(cx, cy + 3, r + OUTLINE)
+      g.lineBetween(...fuse)
+      g.fillCircle(cx + 9, cy - 13, 2.5 + OUTLINE)
+      g.fillStyle(WHITE, 1)
+      g.lineStyle(STROKE, WHITE, 1)
+      g.fillCircle(cx, cy + 3, r)
+      g.lineBetween(...fuse)
       g.fillCircle(cx + 9, cy - 13, 2.5)
+      this.fuseTip = { x: cx + 9, y: cy - 13 }
     } else if (power === 'bolt') {
-      g.beginPath()
-      g.moveTo(cx + 5, cy - ICON)
-      g.lineTo(cx - 5, cy + 1)
-      g.lineTo(cx + 5, cy + 1)
-      g.lineTo(cx - 5, cy + ICON)
-      g.strokePath()
+      const bolt = () => {
+        g.beginPath()
+        g.moveTo(cx + 5, cy - ICON)
+        g.lineTo(cx - 5, cy + 1)
+        g.lineTo(cx + 5, cy + 1)
+        g.lineTo(cx - 5, cy + ICON)
+        g.strokePath()
+      }
+      g.lineStyle(wide, gridGreen, 1)
+      bolt()
+      g.lineStyle(STROKE, WHITE, 1)
+      bolt()
     } else {
       // A die showing five: it is the "mix" power.
-      g.strokeRoundedRect(
-        cx - ICON + 2,
-        cy - ICON + 2,
-        2 * ICON - 4,
-        2 * ICON - 4,
-        5,
-      )
+      const die = () =>
+        g.strokeRoundedRect(
+          cx - ICON + 2,
+          cy - ICON + 2,
+          2 * ICON - 4,
+          2 * ICON - 4,
+          5,
+        )
+      g.lineStyle(wide, gridGreen, 1)
+      die()
+      g.lineStyle(STROKE, WHITE, 1)
+      die()
+      g.fillStyle(WHITE, 1)
       for (const [dx, dy] of [
         [-1, -1],
         [1, -1],
