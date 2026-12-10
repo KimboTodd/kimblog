@@ -81,7 +81,7 @@ export const TUTORIAL: TutorialStep[] = [
   {
     id: 'any',
     title: 'THE WHOLE RUN BREAKS',
-    prompt: same('Both 3s break and the 2 stays. Drop the 3.'),
+    prompt: same('Both break. Drop the 3.'),
     target: 1,
     goal: 'drop',
     preset: {
@@ -105,6 +105,14 @@ export const TUTORIAL: TutorialStep[] = [
     preset: {
       grid: gridOf([...EMPTY_ROWS, '.......', '.......', '.......', '8......']),
       queue: [2],
+    },
+    demo: {
+      cells: [8, 2],
+      run: [0, 1],
+      breaks: [1],
+      cracks: [{ index: 0, value: 3 }],
+      points: 20,
+      afterLabel: 'THE 0 CRACKS OPEN',
     },
   },
   {

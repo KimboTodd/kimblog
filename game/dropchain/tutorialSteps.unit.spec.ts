@@ -81,6 +81,15 @@ test.describe('tutorial steps', () => {
     expect(grid[7][0][0]).toBe(3)
   })
 
+  test('zero: the demo strip shows the break and the number the 0 becomes', () => {
+    const step = TUTORIAL.find(s => s.id === 'zero')
+    const { scored } = playStep('zero')
+    expect(step?.demo?.breaks).toEqual([1])
+    expect(step?.demo?.cracks).toEqual(
+      scored[0].unlocked.map((u, i) => ({ index: i, value: u.value })),
+    )
+  })
+
   test('crack: the cracked number breaks in a run of its own length', () => {
     const { scored } = playStep('crack')
     expect(scored.map(values)).toEqual([[3, 3]])
