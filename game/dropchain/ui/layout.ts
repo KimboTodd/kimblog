@@ -67,7 +67,7 @@ const DARTBOARD_PORTRAIT = {
 } as const
 
 // Mobile-first: the on-screen hint is touch only. Keyboard still works.
-const TOUCH_HINT = 'SELECT THE COLUMN TO DROP A LINK IN'
+const TOUCH_HINT = 'TAP A COLUMN TO DROP'
 
 const portraitHud = (): HudLayout => {
   // 88 logical px stays ≥ 44 CSS px down to a 360 px wide screen.

@@ -166,7 +166,7 @@ export class Hud {
     })
 
     this.hint = scene.add
-      .text(0, 0, '', { ...text(22), lineSpacing: 10 })
+      .text(0, 0, '', { ...text(44), lineSpacing: 10 })
       .setOrigin(0.5)
       .setAlpha(0.75)
 
