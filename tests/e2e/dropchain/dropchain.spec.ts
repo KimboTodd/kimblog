@@ -1,6 +1,8 @@
 import { expect } from '@playwright/test'
 import { createState, drop } from '../../../lib/dropchain/engine'
 import {
+  CHAIN_COLUMN,
+  CHAIN_STAGE,
   counter,
   getMismatches,
   getPhase,
@@ -11,8 +13,8 @@ import {
   SCORING_SEED,
   seedGame,
   settle,
-  setUpCascade,
   shareGame,
+  stageAt,
   startButtonPoint,
   sharedTest as test,
 } from './dropchainHelpers'
@@ -39,7 +41,10 @@ test.describe('DropChain (Phaser)', () => {
   test('a drop made during a cascade is queued and lands after it', async ({
     page,
   }) => {
-    await setUpCascade(page)
+    await seedGame(page)
+    await stageAt(page, CHAIN_STAGE, CHAIN_COLUMN)
+    // Real speed, so the 3-chain is still playing for the second press.
+    await page.evaluate(() => window.__DROPCHAIN__?.setTimingScale(1))
     const before = await getState(page)
     await page.keyboard.press('ArrowDown')
     await page.waitForFunction(() => window.__DROPCHAIN__?.idle === false)
