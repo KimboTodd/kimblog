@@ -59,6 +59,8 @@ type Spark = {
   color: number
 }
 
+const REVEAL_SCALE = 1.25
+
 /** How the board looks: resting, or showing the prize wheel at `rotation`. */
 type Mode = { kind: 'rest' } | { kind: 'wheel'; rotation: number }
 
@@ -176,6 +178,12 @@ export class Dartboard {
    * effects it shows the result at once with a short pop.
    */
   spin(power: Power, ms: number, hold: number): void {
+    // A lead-in (`ms - hold`) shorter than the hold is the no-spin reveal of
+    // the intro powers (a ratio, so it survives the E2E timing scale).
+    if (ms - hold < hold && !reducedEffects()) {
+      this.reveal(power, ms, ms - hold)
+      return
+    }
     this.spins += 1
     const { tweens } = this.scene
     const offset = (Math.random() * 2 - 1) * STOP_JITTER
@@ -227,10 +235,34 @@ export class Dartboard {
     this.restAfter(ms)
   }
 
+  /**
+   * No spin: the wheel shows `power` under the pointer at once, pops large
+   * over `pop`, holds, then (`ms` after the start) the power fires.
+   */
+  private reveal(power: Power, ms: number, pop: number): void {
+    this.spins += 1
+    const { tweens } = this.scene
+    tweens.killTweensOf(this.root)
+    this.mode = { kind: 'wheel', rotation: spinTarget(power, 0, 0) }
+    this.root.setScale(0.9)
+    this.draw()
+    tweens.add({
+      targets: this.root,
+      scale: REVEAL_SCALE,
+      duration: pop,
+      ease: 'Back.easeOut',
+      onComplete: () => {
+        this.landed = power
+      },
+    })
+    this.restAfter(ms)
+  }
+
   /** Back to the resting disc `ms` after the spin started (the power fires). */
   private restAfter(ms: number): void {
     this.scene.time.delayedCall(ms, () => {
       this.mode = { kind: 'rest' }
+      this.root.setScale(1)
       this.draw()
     })
   }

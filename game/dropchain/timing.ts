@@ -53,6 +53,8 @@ export const TIMING = {
   /** Power roll: the wheel spins, lands and holds (`rollHold`) before the power fires. */
   roll: 5850,
   rollHold: 900,
+  /** No-spin power reveal (powers 1-3): the pop in, before the same `rollHold`. */
+  revealPop: 380,
   /** Row push: the board slides up one row. */
   rowPush: 220,
   /** Full meter: wait after the warning tick so it reads before the push. */
@@ -76,6 +78,7 @@ export type Timing = { readonly [K in keyof typeof TIMING]: number }
 const REDUCED_POWER = {
   roll: 2200,
   rollHold: 550,
+  revealPop: 200,
   blast: 320,
   strike: 360,
   scramble: 420,

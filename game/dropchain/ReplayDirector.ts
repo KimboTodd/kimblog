@@ -197,7 +197,7 @@ export class ReplayDirector {
           break
         }
         case 'powerRoll':
-          cursor = this.rollPower(cursor, e.power)
+          cursor = this.rollPower(cursor, e.power, e.spin)
           // The cascade after the power is a fresh one.
           combo = 0
           break
@@ -393,16 +393,18 @@ export class ReplayDirector {
 
   /**
    * The roll: a brief pause after the drop settles, then the rolled power is
-   * revealed over the board (a banner for now) before it fires.
+   * revealed (spun on the wheel, or popped for the intro powers) before it fires.
    */
-  private rollPower(start: number, power: Power): number {
+  private rollPower(start: number, power: Power, spin: boolean): number {
     const { host } = this
     const t = effectTiming(host.timing(), reducedEffects())
+    // The intro powers skip the spin: a short pop, then the same hold.
+    const length = spin ? t.roll : t.revealPop + t.rollHold
     this.at(start, () => {
       host.cue({ type: 'powerRoll', power })
-      host.hud.revealPower(power, t.roll, t.rollHold)
+      host.hud.revealPower(power, length, t.rollHold)
     })
-    return start + t.roll
+    return start + length
   }
 
   /** Meter full: a short quiet tick and a pulse; the push follows. */

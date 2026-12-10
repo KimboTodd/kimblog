@@ -11,7 +11,14 @@
 import { checkCollision } from './checkCollision'
 import { createGrid, GRID_HEIGHT, GRID_WIDTH, newMergedRow } from './grid'
 import { EMPTY, randomLink, UNBREAKABLE } from './links'
-import { blast, isPowerLevel, isSpinPower, powerFor, scramble, strike } from './powers'
+import {
+  blast,
+  isPowerLevel,
+  isSpinPower,
+  powerFor,
+  scramble,
+  strike,
+} from './powers'
 import { createRng } from './rng'
 import type {
   ActiveLink,
