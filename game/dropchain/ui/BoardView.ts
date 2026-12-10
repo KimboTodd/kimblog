@@ -617,19 +617,26 @@ export class BoardView {
     const bottom = cellTop(ROWS - 1) + CELL
     const cx = cellCenterX(x)
     const zig = this.scene.add.graphics()
+    // Jagged: a kink at each row centre and one between rows, jittered.
+    const kink = (y: number, side: number) =>
+      new Phaser.Math.Vector2(
+        cx + side * CELL * (0.18 + Math.random() * 0.14),
+        y + (Math.random() - 0.5) * CELL * 0.2,
+      )
     const points = [new Phaser.Math.Vector2(cx, top)]
     for (let y = 1; y < ROWS; y++) {
       const side = y % 2 === 0 ? -1 : 1
-      points.push(
-        new Phaser.Math.Vector2(cx + side * CELL * 0.28, cellCenterY(y)),
-      )
+      points.push(kink(cellCenterY(y) - CELL * 0.5, -side))
+      points.push(kink(cellCenterY(y), side))
     }
     points.push(new Phaser.Math.Vector2(cx, bottom))
-    for (const [width, color] of [
-      [10, powerBolt],
-      [4, 0xffffff],
+    // A wide soft glow, a yellow body and a bright white-yellow core.
+    for (const [width, color, alpha] of [
+      [28, powerBolt, 0.3],
+      [18, powerBolt, 0.7],
+      [9, 0xfffbd0, 1],
     ] as const) {
-      zig.lineStyle(width, color, 1)
+      zig.lineStyle(width, color, alpha)
       zig.strokePoints(points, false)
     }
     this.fx.add(zig)
