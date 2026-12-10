@@ -148,7 +148,7 @@ export class Play extends Phaser.Scene {
         }),
     )
     this.hud.setReducedEffects(reducedEffects())
-    this.director = new ReplayDirector(this, this.rig, {
+    this.director = new ReplayDirector(this, {
       board: this.board,
       hud: this.hud,
       timing: () => this.timing,

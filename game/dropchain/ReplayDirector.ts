@@ -38,7 +38,6 @@ import {
   type Timing,
 } from './timing'
 import type { BoardView } from './ui/BoardView'
-import type { CameraRig } from './ui/CameraRig'
 import type { Hud } from './ui/Hud'
 import { COLORS } from './ui/layout'
 import { beatsOf, mergeFalls, viewOrder } from './ui/replay'
@@ -83,8 +82,6 @@ export class ReplayDirector {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    // Kept so Play.ts's construction need not change; no longer used.
-    _rig: CameraRig,
     private readonly host: DirectorHost,
   ) {
     this.score = new ScoreDisplay(scene, host.board, host.hud, () =>
