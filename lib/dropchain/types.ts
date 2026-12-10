@@ -115,7 +115,7 @@ export type Cue =
   /** The level went up. */
   | { type: 'levelUp' }
   /** The power roll reveals `power`; it fires next. */
-  | { type: 'powerRoll'; power: Power }
+  | { type: 'powerRoll'; power: Power; spin: boolean }
   /** A bomb appears on the board cell `at` (the blast follows after a beat). */
   | { type: 'bomb'; at: Position }
   /** A bomb blew up: `cells` are the numbered cells it cleared. */

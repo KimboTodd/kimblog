@@ -386,10 +386,10 @@ export class Hud {
    * stops on it (the wheel is the whole reveal: no wording). The bonus empties
    * as the wheel gives way to the disc, `ms` after the spin starts.
    */
-  revealPower(power: Power, ms: number, hold: number): void {
+  revealPower(power: Power, spin: boolean, ms: number, hold: number): void {
     this.bonusArmed = false
     this.dartboard.setBonus(bonusMeter(this.level, false))
-    this.dartboard.spin(power, ms, hold)
+    this.dartboard.spin(power, spin, ms, hold)
   }
 
   /** Pulses the full meter (the push is due). */

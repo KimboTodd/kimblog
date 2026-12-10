@@ -174,14 +174,13 @@ export class Dartboard {
 
   /**
    * The roll: the disc becomes a prize wheel that spins and stops with
-   * `power` under the pointer, holds there for `hold`, then (`ms` after the
+   * `power` (`spin` false: a no-spin pop instead) under the pointer, holds there for `hold`, then (`ms` after the
    * spin started) goes back to the (now empty) bonus disc. With reduced
    * effects it shows the result at once with a short pop.
    */
-  spin(power: Power, ms: number, hold: number): void {
-    // A lead-in (`ms - hold`) shorter than the hold is the no-spin reveal of
-    // the intro powers (a ratio, so it survives the E2E timing scale).
-    if (ms - hold < hold && !reducedEffects()) {
+  spin(power: Power, spin: boolean, ms: number, hold: number): void {
+    // The intro powers (`spin` false) get the no-spin reveal.
+    if (!spin && !reducedEffects()) {
       this.reveal(power, ms, ms - hold)
       return
     }

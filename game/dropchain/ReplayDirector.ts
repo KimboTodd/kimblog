@@ -406,8 +406,8 @@ export class ReplayDirector {
     // The intro powers skip the spin: a short pop, then the same hold.
     const length = spin ? t.roll : t.revealPop + t.rollHold
     this.at(start, () => {
-      host.cue({ type: 'powerRoll', power })
-      host.hud.revealPower(power, length, t.rollHold)
+      host.cue({ type: 'powerRoll', power, spin })
+      host.hud.revealPower(power, spin, length, t.rollHold)
     })
     return start + length
   }

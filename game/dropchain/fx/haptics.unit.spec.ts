@@ -67,7 +67,7 @@ test.describe('haptic rules (pure)', () => {
 
   test('every other cue is silent', () => {
     for (const cue of [
-      { type: 'powerRoll', power: 'bomb' },
+      { type: 'powerRoll', power: 'bomb', spin: true },
       { type: 'scramble' },
       { type: 'rowPush' },
       { type: 'gameOver' },
