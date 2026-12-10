@@ -780,10 +780,11 @@ export class BoardView {
   combo(n: number, total: number): void {
     this.scene.tweens.killTweensOf(this.comboText)
     this.comboText.setText(`CHAIN ×${n}  +${total}`).setAlpha(1)
-    const fit = this.comboCap
-      ? Math.min(1, this.comboCap / this.comboText.width)
-      : 1
-    this.comboText.setScale(fit * 1.35)
+    const { width } = this.comboText
+    const cap = this.comboCap ?? Number.POSITIVE_INFINITY
+    const fit = Math.min(1, cap / width)
+    // The punch never swells past the cap (it would touch the dartboard).
+    this.comboText.setScale(Math.max(fit, Math.min(fit * 1.35, cap / width)))
     this.scene.tweens.add({
       targets: this.comboText,
       scale: fit,
@@ -815,7 +816,6 @@ export class BoardView {
       )
       .setAngle(0)
       .setAlpha(1)
-      .setScale(1.6)
     // A long label shrinks to its spot's width instead of running off it.
     if (fixed?.width && label.width > fixed.width) {
       label.setFontSize(
@@ -824,6 +824,10 @@ export class BoardView {
         ),
       )
     }
+    // The pop swells only as far as the spot's width allows.
+    label.setScale(
+      Math.min(1.6, (fixed?.width ?? Number.POSITIVE_INFINITY) / label.width),
+    )
     tweens.add({
       targets: label,
       scale: 1,

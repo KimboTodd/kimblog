@@ -72,7 +72,7 @@ export const WORLD = {
  */
 const DARTBOARD_PORTRAIT = { x: GAME_WIDTH / 2, y: 152, radius: 64 } as const
 /** Clear space either side of the portrait dartboard (its radius plus a margin). */
-const DARTBOARD_CLEAR = DARTBOARD_PORTRAIT.radius + 16
+const DARTBOARD_CLEAR = DARTBOARD_PORTRAIT.radius + 24
 
 // Mobile-first: the on-screen hint is touch only. Keyboard still works.
 const TOUCH_HINT = 'TAP A COLUMN TO DROP'
