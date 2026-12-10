@@ -54,7 +54,7 @@ const emptyCell = (): Cell => [EMPTY, CellState.Clear]
 const spawn = (rng: Rng, queue?: number[]): ActiveLink => ({
   x: SPAWN_X,
   y: 0,
-  value: queue?.shift() ?? randomLink(rng).content,
+  value: queue?.shift() ?? randomLink(rng),
 })
 
 /**
@@ -208,7 +208,7 @@ const resolveCascade = (w: Working): void => {
           continue
         }
         if (w.grid[n.y][n.x][0] === UNBREAKABLE) {
-          const value = randomLink(w.rng).content
+          const value = randomLink(w.rng)
           w.grid[n.y][n.x] = [value, CellState.Merged]
           unlocked.push({ ...n, value })
         }

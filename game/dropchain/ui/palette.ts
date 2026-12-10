@@ -98,5 +98,18 @@ export const linkTeal = NES_1C
 /** The unbreakable (0) block: the same green as the grid. */
 export const unbreakable = gridGreen
 
+/** CSS colour by link value; index 8 is the unbreakable block. */
+export const LINK_COLOR: readonly string[] = [
+  css(linkBlack),
+  css(linkYellow),
+  css(linkRed),
+  css(linkBlue),
+  css(linkPink),
+  css(linkPurple),
+  css(linkOrange),
+  css(linkTeal),
+  css(unbreakable),
+]
+
 // Powers: the bolt's yellow, for its strike.
 export const powerBolt = NES_18

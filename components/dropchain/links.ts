@@ -1,9 +1,5 @@
-import { LINK as LIB_LINK } from '../../lib/dropchain/links'
-import type { Link } from '../../lib/dropchain/types'
-
-export { EMPTY, randomLink, UNBREAKABLE } from '../../lib/dropchain/links'
-
-// Tailwind text classes for the React game's cells, by link index.
+// Tailwind text classes for the instructions modal's example cells, by link
+// value. Index 8 is the unbreakable block, which shows a 0.
 const COLOR_CLASSES = [
   'text-slate-900',
   'text-yellow-600',
@@ -16,8 +12,7 @@ const COLOR_CLASSES = [
   'text-green-600',
 ]
 
-/** LINK with Tailwind class names as `color` (the lib version uses hex). */
-export const LINK: Link[] = LIB_LINK.map((link, i) => ({
-  ...link,
-  color: COLOR_CLASSES[i],
+export const LINK = COLOR_CLASSES.map((color, i) => ({
+  content: i === 8 ? 0 : i,
+  color,
 }))

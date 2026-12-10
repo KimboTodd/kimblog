@@ -7,11 +7,6 @@ export type Grid = Cell[][]
 
 export type Cell = [content: number, cellState: CellState]
 
-export type Link = {
-  content: number
-  color: string
-}
-
 export enum CellState {
   Clear = 'clear',
   Merged = 'merged',

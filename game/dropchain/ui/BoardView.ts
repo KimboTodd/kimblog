@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser'
-import { EMPTY, LINK, UNBREAKABLE } from '../../../lib/dropchain/links'
+import { EMPTY, UNBREAKABLE } from '../../../lib/dropchain/links'
 import type {
   ActiveLink,
   BoardModel,
@@ -33,12 +33,12 @@ import {
   GAP,
   ROWS,
 } from './layout'
-import { powerBolt } from './palette'
+import { LINK_COLOR, powerBolt } from './palette'
 
 /** Draw depth of the burst particles: over tiles and glow groups (depth 0). */
 const FX_DEPTH = 10
 
-const colorOf = (value: number): string => LINK[value]?.color ?? LINK[0].color
+const colorOf = (value: number): string => LINK_COLOR[value] ?? LINK_COLOR[0]
 const hexOf = (value: number): number =>
   Number.parseInt(colorOf(value).slice(1), 16)
 // Unbreakable links show a 0, as in the React game and its instructions.

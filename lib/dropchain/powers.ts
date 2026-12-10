@@ -71,7 +71,7 @@ export const blast = (
       const value = grid[y][x][0]
       if (value === EMPTY) continue
       if (value === UNBREAKABLE) {
-        const next = randomLink(rng).content
+        const next = randomLink(rng)
         grid[y][x] = [next, CellState.Merged]
         cracked.push({ x, y, value: next })
       } else {
