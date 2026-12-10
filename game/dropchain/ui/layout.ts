@@ -38,7 +38,12 @@ type HudLayout = {
   /** Label centre of each stat; the value is `STAT_VALUE_DY` below it. */
   stats: Record<StatName, StatSlot>
   /** The CHAIN readout: just under the score (move it here to move it). */
-  combo: { x: number; y: number; originX: number }
+  combo: { x: number; y: number; originX: number; width?: number }
+  /**
+   * Where the COMBO label pops, when it does not just follow the tally
+   * (portrait: right of the centred dartboard).
+   */
+  comboLabel?: { x: number; y: number; originX: number; width?: number }
   /** The dartboard meter: its centre and outer radius. */
   dartboard: { x: number; y: number; radius: number }
   /** The gear (top bar, far right) that opens the settings panel. */
@@ -61,11 +66,13 @@ export const WORLD = {
 } as const
 
 /**
- * Dartboard meter (row push ring, bonus disc), in the top band right of the
- * combo line, left of the gear glyph: its pointer rides 24 px above the ring
- * and clears the gear. 72% of its old 88 px radius.
+ * Dartboard meter (row push ring, bonus disc), centred in the top band under
+ * the stats row. The CHAIN tally sits left of it and the COMBO label right
+ * of it. 72% of its old 88 px radius.
  */
-const DARTBOARD_PORTRAIT = { x: 600, y: 152, radius: 64 } as const
+const DARTBOARD_PORTRAIT = { x: GAME_WIDTH / 2, y: 152, radius: 64 } as const
+/** Clear space either side of the portrait dartboard (its radius plus a margin). */
+const DARTBOARD_CLEAR = DARTBOARD_PORTRAIT.radius + 16
 
 // Mobile-first: the on-screen hint is touch only. Keyboard still works.
 const TOUCH_HINT = 'TAP A COLUMN TO DROP'
@@ -80,6 +87,8 @@ const portraitHud = (): HudLayout => {
     height: size,
   }
   const y = STAT_LABEL_Y
+  // Room either side of the centred dartboard for the tally and the label.
+  const sideWidth = GAME_WIDTH / 2 - DARTBOARD_CLEAR - BOARD_LEFT
   return {
     stats: {
       score: { x: BOARD_LEFT, y, originX: 0 },
@@ -87,8 +96,15 @@ const portraitHud = (): HudLayout => {
       level: { x: 420, y, originX: 0 },
       link: { x: 500, y, originX: 0 },
     },
-    // Its own line under the stats, left of the dartboard.
-    combo: { x: BOARD_LEFT, y: 150, originX: 0 },
+    // Its own line under the stats: the tally left of the dartboard, the
+    // COMBO label right of it.
+    combo: { x: BOARD_LEFT, y: 150, originX: 0, width: sideWidth },
+    comboLabel: {
+      x: GAME_WIDTH - BOARD_LEFT,
+      y: 150,
+      originX: 1,
+      width: sideWidth,
+    },
     dartboard: DARTBOARD_PORTRAIT,
     settings,
     hint: {
@@ -122,7 +138,19 @@ const landscapeHud = (): HudLayout => {
       level: { x: left + 150, y: row2, originX: 0 },
       link: { x: left + 250, y: row2, originX: 0 },
     },
-    combo: { x: left, y: top + STAT_VALUE_DY + 52, originX: 0 },
+    // The tally stops short of the gear; the COMBO label sits under the wheel.
+    combo: {
+      x: left,
+      y: top + STAT_VALUE_DY + 52,
+      originX: 0,
+      width: colWidth - size - 20,
+    },
+    comboLabel: {
+      x: left + colWidth / 2,
+      y: scrollY + 570,
+      originX: 0.5,
+      width: colWidth,
+    },
     // Below the stats and the combo line, in the side column.
     dartboard: { x: left + colWidth / 2, y: scrollY + 430, radius: 80 },
     settings,

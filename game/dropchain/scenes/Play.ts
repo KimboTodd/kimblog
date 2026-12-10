@@ -191,7 +191,7 @@ export class Play extends Phaser.Scene {
     bindAutoPause(this, () => this.pause())
     this.orientationNow = bindOrientation(this, this.rig, o => {
       this.hud.place(o)
-      this.board.placeCombo(HUD[o].combo)
+      this.board.placeCombo(HUD[o].combo, HUD[o].comboLabel)
     })
     this.autoTutorial = this.registry.get(REGISTRY.tutorial) ?? true
     // Before bindControls, so a prompt reads right when the input advances it.

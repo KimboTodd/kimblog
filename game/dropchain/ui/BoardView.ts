@@ -76,6 +76,9 @@ const BRACKET_WIDTH_EMPHASIS = 6
 const COMBO_GAP = 26
 const COMBO_WOBBLE = 4
 
+/** A HUD text spot: its anchor, horizontal origin and the width it may fill. */
+type Spot = { x: number; y: number; originX: number; width?: number }
+
 /** The beat a power's cleared cells break at (a mid-size break and burst). */
 const POWER_BREAK_BEAT = 3
 
@@ -184,6 +187,10 @@ export class BoardView {
   private readonly comboText: Phaser.GameObjects.Text
   /** The "COMBO ×n" label beside the tally, from beat 2 of a cascade. */
   private readonly comboLabel: Phaser.GameObjects.Text
+  /** Where the COMBO label pops; null: right after the tally. */
+  private comboLabelSpot: Spot | null = null
+  /** The widest the tally may be drawn (it shrinks to fit); null: no cap. */
+  private comboCap: number | null = null
   timing: Timing
 
   constructor(scene: Phaser.Scene, timing: Timing) {
@@ -772,10 +779,14 @@ export class BoardView {
    */
   combo(n: number, total: number): void {
     this.scene.tweens.killTweensOf(this.comboText)
-    this.comboText.setText(`CHAIN ×${n}  +${total}`).setAlpha(1).setScale(1.35)
+    this.comboText.setText(`CHAIN ×${n}  +${total}`).setAlpha(1)
+    const fit = this.comboCap
+      ? Math.min(1, this.comboCap / this.comboText.width)
+      : 1
+    this.comboText.setScale(fit * 1.35)
     this.scene.tweens.add({
       targets: this.comboText,
-      scale: 1,
+      scale: fit,
       duration: this.timing.break,
       ease: 'Back.easeOut',
     })
@@ -790,16 +801,29 @@ export class BoardView {
     const { tweens } = this.scene
     const { text, size, color } = comboLabelFor(n)
     const { comboText: tally, comboLabel: label } = this
-    const left = tally.x - tally.width * tally.originX
+    const left = tally.x - tally.displayWidth * tally.originX
+    const fixed = this.comboLabelSpot
     tweens.killTweensOf(label)
     label
       .setText(text)
       .setFontSize(Math.round(size * COMBO_TEXT_SCALE))
       .setColor(color)
-      .setPosition(left + tally.width + COMBO_GAP, tally.y)
+      .setOrigin(fixed?.originX ?? 0, 0.5)
+      .setPosition(
+        fixed?.x ?? left + tally.width * tally.scaleX + COMBO_GAP,
+        fixed?.y ?? tally.y,
+      )
       .setAngle(0)
       .setAlpha(1)
       .setScale(1.6)
+    // A long label shrinks to its spot's width instead of running off it.
+    if (fixed?.width && label.width > fixed.width) {
+      label.setFontSize(
+        Math.floor(
+          Math.round(size * COMBO_TEXT_SCALE) * (fixed.width / label.width),
+        ),
+      )
+    }
     tweens.add({
       targets: label,
       scale: 1,
@@ -820,8 +844,10 @@ export class BoardView {
   }
 
   /** Puts the combo readout at a HUD layout's spot (just under the score). */
-  placeCombo({ x, y, originX }: { x: number; y: number; originX: number }) {
+  placeCombo({ x, y, originX, width }: Spot, labelSpot?: Spot) {
     this.comboText.setPosition(x, y).setOrigin(originX, 0.5)
+    this.comboCap = width ?? null
+    this.comboLabelSpot = labelSpot ?? null
   }
 
   /** Where the combo readout sits (the cascade total flies from here). */
