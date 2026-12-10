@@ -180,6 +180,8 @@ test('S after the daily is played starts practice, never a saved daily', async (
   expect(await storedDaily(page)).toEqual(stored)
 })
 
+const shareUrl = (page: Page) => `${new URL(page.url()).origin}/dropchain`
+
 const shareAfterDaily = async (page: Page) => {
   await playDaily(page)
   const { x, y } = await toPage(page, SHARE_BUTTON.x, SHARE_BUTTON.y)
@@ -197,7 +199,10 @@ test('SHARE shows the share text when the clipboard is unavailable', async ({
     Object.defineProperty(navigator, 'clipboard', { value: undefined }),
   )
   const { saved, share } = await shareAfterDaily(page)
-  expect(share).toEqual({ text: shareText(saved), copied: false })
+  expect(share).toEqual({
+    text: shareText(saved, shareUrl(page)),
+    copied: false,
+  })
 })
 
 test('SHARE copies the share text to the clipboard', async ({ page }) => {
@@ -213,10 +218,13 @@ test('SHARE copies the share text to the clipboard', async ({ page }) => {
     })
   })
   const { saved, share } = await shareAfterDaily(page)
-  expect(share).toEqual({ text: shareText(saved), copied: true })
+  expect(share).toEqual({
+    text: shareText(saved, shareUrl(page)),
+    copied: true,
+  })
   expect(
     await page.evaluate(
       () => (window as unknown as { copied: string[] }).copied,
     ),
-  ).toEqual([shareText(saved)])
+  ).toEqual([shareText(saved, shareUrl(page))])
 })

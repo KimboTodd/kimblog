@@ -481,7 +481,10 @@ export class Play extends Phaser.Scene {
    */
   private share(): void {
     if (this.blocked() || this.mode !== 'daily' || !this.dailyDone) return
-    const text = shareText(this.dailyDone)
+    const text = shareText(
+      this.dailyDone,
+      `${window.location.origin}/dropchain`,
+    )
     const show = (copied: boolean) => {
       this.shared = { text, copied }
       this.hud.setShareNote(copied ? 'COPIED TO CLIPBOARD' : text)

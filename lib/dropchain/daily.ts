@@ -29,22 +29,39 @@ export const dailySeed = (date: string): number => {
   return hash >>> 0
 }
 
-export const SHARE_SQUARES = 5
+/**
+ * One square per link value. The palette has no pink or teal square, so 4
+ * (pink) is white and 7 (teal) is brown; shells (8) are green.
+ */
+const SQUARES: Record<number, string> = {
+  0: '⬛',
+  1: '🟨',
+  2: '🟥',
+  3: '🟦',
+  4: '⬜',
+  5: '🟪',
+  6: '🟧',
+  7: '🟫',
+  8: '🟩',
+}
+
+/** One square row per board row; an unknown value reads as empty. */
+export const boardGrid = (board: number[][]): string =>
+  board
+    .map(row => row.map(value => SQUARES[value] ?? SQUARES[0]).join(''))
+    .join('\n')
 
 /**
- * Spoiler-free share text, e.g.
- *   DropChain 2026-12-07 · score 1234 · level 3
- *   🟩🟩🟩⬛⬛
- * The squares show the longest chain, capped at SHARE_SQUARES (one green
- * square per link in that cascade). No seed, no board. Under 80 characters.
+ * Plain-text share, e.g.
+ *   DropChain 2026-12-07 · score 1234 · level 3 · best combo ×4
+ *   <the 7 x 7 board as squares, when the result has one>
+ *   https://example.com/dropchain
+ * `url` is the game's address, built by the caller at runtime.
  */
-export const shareText = (result: DailyResult): string => {
-  const filled = Math.max(
-    0,
-    Math.min(SHARE_SQUARES, Math.floor(result.longestChain)),
-  )
-  const row = '🟩'.repeat(filled) + '⬛'.repeat(SHARE_SQUARES - filled)
-  return `DropChain ${result.date} · score ${result.score} · level ${result.level}\n${row}`
+export const shareText = (result: DailyResult, url: string): string => {
+  const header = `DropChain ${result.date} · score ${result.score} · level ${result.level} · best combo ×${result.longestChain}`
+  const grid = result.board?.length ? [boardGrid(result.board)] : []
+  return [header, ...grid, url].join('\n')
 }
 
 const count = (value: unknown): number =>

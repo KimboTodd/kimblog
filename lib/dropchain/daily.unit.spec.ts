@@ -66,22 +66,39 @@ test.describe('dailySeed', () => {
   })
 })
 
+const URL = 'https://example.com/dropchain'
+
+const board = (): number[][] =>
+  Array.from({ length: 7 }, (_, y) =>
+    Array.from({ length: 7 }, (_, x) => (y === 6 ? 8 : (x + y) % 8)),
+  )
+
 test.describe('shareText', () => {
-  test('shows date, score, level and a square row', () => {
-    expect(shareText(result())).toBe(
-      'DropChain 2026-12-07 · score 1234 · level 3\n🟩🟩🟩⬛⬛',
+  test('without a board: header with best combo, then the link', () => {
+    expect(shareText(result({ longestChain: 4 }), URL)).toBe(
+      `DropChain 2026-12-07 · score 1234 · level 3 · best combo ×4\n${URL}`,
     )
   })
 
-  test('caps squares at five and floors at none', () => {
-    expect(shareText(result({ longestChain: 99 }))).toContain('🟩🟩🟩🟩🟩')
-    expect(shareText(result({ longestChain: 0 }))).toContain('⬛⬛⬛⬛⬛')
+  test('with a board: header, 7 rows of squares, then the link', () => {
+    const lines = shareText(result({ board: board() }), URL).split('\n')
+    expect(lines).toHaveLength(9)
+    expect(lines[1]).toBe('⬛🟨🟥🟦⬜🟪🟧')
+    expect(lines[7]).toBe('🟩🟩🟩🟩🟩🟩🟩')
+    expect(lines[8]).toBe(URL)
   })
 
-  test('is short and leaks no seed', () => {
-    const text = shareText(result())
-    expect(text.length).toBeLessThan(80)
-    expect(text).not.toContain(String(dailySeed('2026-12-07')))
+  test('gives every link value its own square', () => {
+    const all = [[0, 1, 2, 3, 4, 5, 6, 7, 8]]
+    const row = shareText(result({ board: all }), URL).split('\n')[1]
+    expect(new Set(row).size).toBe(9)
+    expect(row).toBe('⬛🟨🟥🟦⬜🟪🟧🟫🟩')
+  })
+
+  test('leaks no seed', () => {
+    expect(shareText(result({ board: board() }), URL)).not.toContain(
+      String(dailySeed('2026-12-07')),
+    )
   })
 })
 

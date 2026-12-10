@@ -144,6 +144,11 @@ export type DailyResult = {
   score: number
   level: number
   longestChain: number
+  /**
+   * The playfield at game over for the share: rows 1-7 (no staging row) of
+   * link values, `board[y][x]`. Absent on results stored before the grid.
+   */
+  board?: number[][]
 }
 
 export type DailyStorage = {
