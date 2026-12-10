@@ -12,8 +12,11 @@ import {
   ROWS,
   TUTORIAL_PANEL,
 } from './layout'
+import { TutorialDemo } from './TutorialDemo'
 
 const PAD_X = 24
+/** Where the demo strip starts, from the top of the panel. */
+const DEMO_TOP = 128
 
 /**
  * Tutorial overlay: a panel over the (empty) top rows of the board with the
@@ -26,6 +29,7 @@ export class TutorialView {
   private readonly header: Phaser.GameObjects.Text
   private readonly prompt: Phaser.GameObjects.Text
   private readonly marker: Phaser.GameObjects.Rectangle
+  private readonly demo: TutorialDemo
 
   constructor(scene: Phaser.Scene, onSkip: () => void) {
     this.scene = scene
@@ -55,8 +59,8 @@ export class TutorialView {
       .setFillStyle(COLORS.background, 0.94)
       .setStrokeStyle(2, COLORS.green, 1)
     this.header = scene.add
-      .text(BOARD_LEFT + PAD_X, skip.y, '', {
-        ...style(28),
+      .text(BOARD_LEFT + PAD_X, top + 28, '', {
+        ...style(30),
         fontStyle: 'bold',
       })
       .setOrigin(0, 0.5)
@@ -70,15 +74,19 @@ export class TutorialView {
       onSkip,
       30,
     )
-    this.prompt = scene.add.text(
-      BOARD_LEFT + PAD_X,
-      skip.y + skip.height / 2 + 16,
-      '',
-      {
-        ...style(28),
-        lineSpacing: 8,
-        wordWrap: { width: BOARD_WIDTH - 2 * PAD_X, useAdvancedWrap: true },
+    // Beside SKIP, so the demo strip gets the rest of the panel.
+    this.prompt = scene.add.text(BOARD_LEFT + PAD_X, top + 54, '', {
+      ...style(28),
+      lineSpacing: 8,
+      wordWrap: {
+        width: skip.x - skip.width / 2 - BOARD_LEFT - PAD_X - 12,
+        useAdvancedWrap: true,
       },
+    })
+    this.demo = new TutorialDemo(
+      scene,
+      BOARD_LEFT + BOARD_WIDTH / 2,
+      top + DEMO_TOP,
     )
     this.root = scene.add
       .container(0, 0, [bg, this.header, button.bg, button.label, this.prompt])
@@ -88,7 +96,8 @@ export class TutorialView {
 
   /** Shows step `index` (0-based) of `total`, worded for `mode`. */
   show(step: TutorialStep, index: number, total: number, mode: InputMode) {
-    this.header.setText(`TUTORIAL ${index + 1}/${total}  ${step.title}`)
+    this.header.setText(`${index + 1}/${total}  ${step.title}`)
+    this.demo.show(step.demo)
     this.setPrompt(step, mode)
     this.root.setVisible(true)
     this.marker.setX(cellCenterX(step.target)).setVisible(true).setAlpha(1)
@@ -111,6 +120,7 @@ export class TutorialView {
   hide(): void {
     this.scene.tweens.killTweensOf(this.marker)
     this.marker.setVisible(false)
+    this.demo.hide()
     this.root.setVisible(false)
   }
 }

@@ -299,6 +299,24 @@ export type TutorialInfo = {
   prompt: string
 }
 
+/**
+ * A step's demo strip: a row of links before a drop and after it. Values are
+ * link numbers, 8 for a locked (0) block.
+ */
+export type TutorialDemo = {
+  cells: number[]
+  /** First and last cell (inclusive) of the run that breaks. */
+  run: [number, number]
+  /** Cells that break. */
+  breaks: number[]
+  /** Locked cells that crack open into a number. */
+  cracks?: { index: number; value: number }[]
+  /** Points shown split over the breaking cells (illustrative). */
+  points: number
+  /** Caption under the second frame. */
+  afterLabel: string
+}
+
 export type TutorialStep = {
   id:
     | 'move'
@@ -322,4 +340,6 @@ export type TutorialStep = {
   goal: 'move' | 'drop'
   /** A fresh board for this step; without one the step continues the last. */
   preset?: Preset
+  /** A demo strip shown in the panel before the player drops. */
+  demo?: TutorialDemo
 }
