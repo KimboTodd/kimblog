@@ -464,20 +464,23 @@ export class Play extends Phaser.Scene {
    */
   private saveDaily(): void {
     const run = this.record.info?.run
-    if (!run) return
+    if (!run || !this.state) return
     const result: DailyResult = {
       date: this.dailyDay,
       score: run.score,
       level: run.level,
       longestChain: run.longestChain,
+      // Rows 1-7: the staging row is not part of the playfield.
+      board: this.state.grid.slice(1).map(row => row.map(([value]) => value)),
     }
     saveDailyOnce(result)
     this.dailyDone = result
   }
 
   /**
-   * SHARE: copy the spoiler-free text, or show it when the clipboard is
-   * missing or refuses. Never throws.
+   * SHARE: open the phone's share sheet when there is one, else copy the
+   * text, else show it. A cancelled sheet is not an error and shows nothing.
+   * Never throws.
    */
   private share(): void {
     if (this.blocked() || this.mode !== 'daily' || !this.dailyDone) return
@@ -489,15 +492,32 @@ export class Play extends Phaser.Scene {
       this.shared = { text, copied }
       this.hud.setShareNote(copied ? 'COPIED TO CLIPBOARD' : text)
     }
+    const copy = () => {
+      try {
+        const write = navigator.clipboard?.writeText(text)
+        if (!write) return show(false)
+        write.then(
+          () => show(true),
+          () => show(false),
+        )
+      } catch {
+        show(false)
+      }
+    }
+    if (typeof navigator.share !== 'function') return copy()
     try {
-      const write = navigator.clipboard?.writeText(text)
-      if (!write) return show(false)
-      write.then(
-        () => show(true),
-        () => show(false),
+      navigator.share({ text }).then(
+        () => {
+          this.shared = { text, copied: false }
+        },
+        (error: unknown) => {
+          // Dismissing the sheet rejects with AbortError: not a failure.
+          if (!(error instanceof DOMException && error.name === 'AbortError'))
+            copy()
+        },
       )
     } catch {
-      show(false)
+      copy()
     }
   }
 

@@ -93,6 +93,7 @@ test('game over in a daily saves the result once, across a reload', async ({
     score: info.state?.score,
     level: info.bests?.run.level,
     longestChain: info.bests?.run.longestChain,
+    board: info.state?.grid.slice(1).map(row => row.map(([value]) => value)),
   })
   expect(await dailyWrites(page)).toBe(1)
 
@@ -227,4 +228,35 @@ test('SHARE copies the share text to the clipboard', async ({ page }) => {
       () => (window as unknown as { copied: string[] }).copied,
     ),
   ).toEqual([shareText(saved, shareUrl(page))])
+})
+
+test('SHARE opens the share sheet with the text; a cancelled sheet is no error', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { sheets: unknown[] }
+    w.sheets = []
+    Object.defineProperty(navigator, 'share', {
+      value: async (data: unknown) => {
+        w.sheets.push(data)
+        throw new DOMException('cancelled', 'AbortError')
+      },
+    })
+    Object.defineProperty(navigator, 'clipboard', { value: undefined })
+  })
+  await playDaily(page)
+  const { x, y } = await toPage(page, SHARE_BUTTON.x, SHARE_BUTTON.y)
+  await page.mouse.click(x, y)
+  await page.waitForFunction(
+    () => (window as unknown as { sheets: unknown[] }).sheets.length > 0,
+  )
+  const saved = await storedDaily(page)
+  if (!saved) throw new Error('no stored daily')
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { sheets: unknown[] }).sheets,
+    ),
+  ).toEqual([{ text: shareText(saved, shareUrl(page)) }])
+  // Cancelled: no clipboard fallback, so nothing is shown.
+  expect((await daily(page))?.share).toBeNull()
 })
