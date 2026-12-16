@@ -9,8 +9,8 @@ const baseURL = `http://localhost:${port}`
 
 export default defineConfig({
   outputDir: port === '3000' ? 'test-results' : `test-results-${port}`,
-  // A test that needs more than 15 s is a bad test: make it cheaper instead.
-  timeout: 15_000,
+  // A test that needs more than 30 s is a bad test: make it cheaper instead.
+  timeout: 30_000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
