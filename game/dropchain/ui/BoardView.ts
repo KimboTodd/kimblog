@@ -592,7 +592,12 @@ export class BoardView {
    * The numbers shuffle: each changed cell flips (scaleX to 0, new number,
    * back to 1), one column after another from the left.
    */
-  scramble(cells: { to: Position; value: number }[]): void {
+  scramble(
+    cells: { to: Position; value: number }[],
+    after: (ms: number, run: () => void) => void = (ms, run) => {
+      this.scene.time.delayedCall(ms, run)
+    },
+  ): void {
     const { scramble } = effectTiming(this.timing, reducedEffects())
     const flip = scramble / 3
     const stagger = (scramble - flip) / COLS
@@ -607,11 +612,9 @@ export class BoardView {
         yoyo: true,
         ease: 'Sine.easeIn',
       })
-      // On the clock, not the tween: a slow frame must not let the replay end
-      // (also a clock event) before the number has flipped.
-      this.scene.time.delayedCall(to.x * stagger + flip / 2, () =>
-        tile.setValue(value),
-      )
+      // On the replay scheduler, not Phaser's Clock: a slow frame must not let
+      // the replay finish before the tile's number has flipped.
+      after(to.x * stagger + flip / 2, () => tile.setValue(value))
     }
   }
 

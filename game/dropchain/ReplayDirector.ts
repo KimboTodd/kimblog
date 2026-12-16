@@ -381,7 +381,7 @@ export class ReplayDirector {
         board.clearByPower(e.cleared, [], t.strike)
         host.cue({ type: 'strike', x: e.x, cells: e.cleared })
       } else {
-        board.scramble(e.cells)
+        board.scramble(e.cells, (ms, run) => this.at(ms, run))
         host.cue({ type: 'scramble' })
       }
     })
