@@ -9,7 +9,7 @@
         "gray-matter": "^4.0.3",
         "markdown-to-jsx": "^9.12.0",
         "next": "^16.5.2",
-        "openai": "^7.76.0",
+        "openai": "^7.77.0",
         "phaser": "^4.3.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -314,7 +314,7 @@
 
     "next": ["next@16.5.2", "", { "dependencies": { "@next/env": "16.5.2", "@next/safe-image-optimization": "0.0.5", "@swc/helpers": "0.5.24", "baseline-browser-mapping": "^2.9.19", "caniuse-lite": "^1.0.30001579", "postcss": "8.5.23", "styled-jsx": "5.1.6" }, "optionalDependencies": { "@next/swc-darwin-arm64": "16.5.2", "@next/swc-darwin-x64": "16.5.2", "@next/swc-linux-arm64-gnu": "16.5.2", "@next/swc-linux-arm64-musl": "16.5.2", "@next/swc-linux-x64-gnu": "16.5.2", "@next/swc-linux-x64-musl": "16.5.2", "@next/swc-win32-arm64-msvc": "16.5.2", "@next/swc-win32-x64-msvc": "16.5.2", "sharp": "^0.35.6" }, "peerDependencies": { "@opentelemetry/api": "^1.1.0", "@playwright/test": "^1.51.1", "babel-plugin-react-compiler": "*", "react": "^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0", "react-dom": "^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0", "sass": "^1.3.0" }, "optionalPeers": ["@opentelemetry/api", "@playwright/test", "babel-plugin-react-compiler", "sass"], "bin": { "next": "./dist/bin/next" } }, "sha512-FyzA37Qy2PyYXfu8otcZVJc/qnKlzfruypVegdfeSUmA34QQOQHDZ1iYcKLlLMOCDa7i72FE9M3FfhyZblYuYw=="],
 
-    "openai": ["openai@7.76.0", "", { "peerDependencies": { "@aws-sdk/credential-provider-node": ">=3.972.0 <4", "@smithy/hash-node": ">=4.3.0 <5", "@smithy/signature-v4": ">=5.4.0 <6", "google-auth-library": ">=9.15.1 <12", "undici": ">=5 <9", "ws": "^8.21.0", "zod": "^3.25 || ^4.0" }, "optionalPeers": ["@aws-sdk/credential-provider-node", "@smithy/hash-node", "@smithy/signature-v4", "google-auth-library", "undici", "ws", "zod"] }, "sha512-eZdNlBzrTE0z0Hc98HmSSxd2a+Tlwgwul+IRBgxK6EOXAGwe6FuIPaWyHWo5CVvD3n11Djdl2EOXbrxofqVyqA=="],
+    "openai": ["openai@7.77.0", "", { "peerDependencies": { "@aws-sdk/credential-provider-node": ">=3.972.0 <4", "@smithy/hash-node": ">=4.3.0 <5", "@smithy/signature-v4": ">=5.4.0 <6", "google-auth-library": ">=9.15.1 <12", "undici": ">=5 <9", "ws": "^8.21.0", "zod": "^3.25 || ^4.0" }, "optionalPeers": ["@aws-sdk/credential-provider-node", "@smithy/hash-node", "@smithy/signature-v4", "google-auth-library", "undici", "ws", "zod"] }, "sha512-+AIX9mYIEaI8aFPf7F9CMKgPUuvMYz1GknTiNb37+gXYrXy7R1eKCCKzGayFoFNnpqYIqhmMW0t2X4qI1+DDTQ=="],
 
     "phaser": ["phaser@4.3.0", "", { "dependencies": { "eventemitter3": "^5.0.4" } }, "sha512-3/VFxWdV8JAS2CFrvYkvnzVb893g4fKEhFaSpcYCJZ58vxDFYrdVi8/q8dVrI0+bvYON4emLxDf2s0uirufBgQ=="],
 
