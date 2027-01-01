@@ -18,7 +18,7 @@
     "gray-matter": "^4.0.3",
     "markdown-to-jsx": "^9.12.0",
     "next": "^16.5.2",
-    "openai": "^7.76.0",
+    "openai": "^7.77.0",
     "phaser": "^4.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
